@@ -1,9 +1,15 @@
 # Despliegue común de una asignatura a GitHub Pages.
 # Cada asignatura lo llama desde su propio flujo (ver README).
+# Si la asignatura aún no tiene GitHub Pages activado, lo activa con el secreto PAGES_TOKEN
+# de la organización.
 name: Desplegar asignatura
 
 on:
   workflow_call:
+    secrets:
+      PAGES_TOKEN:
+        description: Token con permiso de escritura en Pages, para activar Pages en repositorios nuevos.
+        required: true
 
 jobs:
   build:
@@ -32,6 +38,12 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Activar GitHub Pages si hace falta
+        uses: actions/configure-pages@v6
+        with:
+          enablement: true
+          token: ${{ secrets.PAGES_TOKEN }}
+
       - name: Publicar en GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5

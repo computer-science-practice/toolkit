@@ -46,4 +46,13 @@ permissions:
 jobs:
   deploy:
     uses: computer-science-practice/toolkit/.github/workflows/deploy-subject.yml@main
+    secrets: inherit
 ```
+
+## Despliegue automático
+
+El flujo común activa GitHub Pages en la asignatura la primera vez que se despliega, así que
+no hace falta configurar nada a mano en cada repositorio. Para ello usa `PAGES_TOKEN`, un
+secreto de la organización: un token de acceso personal *fine-grained* cuyo propietario es
+la organización, con acceso a todos los repositorios y permiso de lectura y escritura en
+**Pages**.
