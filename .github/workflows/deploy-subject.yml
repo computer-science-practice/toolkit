@@ -1,0 +1,37 @@
+# Despliegue común de una asignatura a GitHub Pages.
+# Cada asignatura lo llama desde su propio flujo (ver README).
+name: Desplegar asignatura
+
+on:
+  workflow_call:
+
+jobs:
+  build:
+    name: Compilar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v7
+
+      - name: Instalar, compilar y preparar la web
+        uses: withastro/action@v6
+
+  deploy:
+    name: Publicar
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publicar en GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
