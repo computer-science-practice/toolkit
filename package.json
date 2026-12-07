@@ -13,7 +13,8 @@
     ".": "./src/index.js",
     "./project": "./src/project.js",
     "./components/*": "./src/components/*",
-    "./routes/*": "./src/routes/*"
+    "./routes/*": "./src/routes/*",
+    "./i18n/*": "./src/i18n/*"
   },
   "files": [
     "src"
