@@ -1,0 +1,23 @@
+{
+  "name": "@computer-science-practice/toolkit",
+  "version": "0.1.0",
+  "description": "Base compartida de las asignaturas de Computer Science Practice.",
+  "license": "UNLICENSED",
+  "private": true,
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/computer-science-practice/toolkit.git"
+  },
+  "exports": {
+    ".": "./src/index.js",
+    "./components/*": "./src/components/*"
+  },
+  "files": [
+    "src"
+  ],
+  "peerDependencies": {
+    "@astrojs/starlight": "^0.43.2",
+    "astro": "^7.4.14"
+  }
+}
