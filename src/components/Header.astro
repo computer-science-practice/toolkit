@@ -1,0 +1,133 @@
+---
+// Encabezado común y fijo de todas las asignaturas.
+import LanguageSelect from 'virtual:starlight/components/LanguageSelect';
+import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
+import subject from 'virtual:csp/subject';
+
+const { locale, siteTitle } = Astro.locals.starlightRoute;
+const t = Astro.locals.t;
+
+const localePrefix = locale ? `/${locale}` : '';
+const subjectBase = `${import.meta.env.BASE_URL.replace(/\/$/, '')}${localePrefix}`;
+const portalHref = new URL(`${localePrefix}/`, Astro.site).href;
+const subjectName = subject.name[locale ?? 'es'];
+
+const sections = subject.sections.map((section: string) => {
+	const href = `${subjectBase}/${section}/`;
+	return {
+		href,
+		label: t(`csp.section.${section}` as any),
+		current: Astro.url.pathname.startsWith(href),
+	};
+});
+---
+
+<div class="csp-header">
+	<div class="csp-titles">
+		<a class="csp-project" href={portalHref} title={t('csp.header.portalLabel' as any)} translate="no">
+			{siteTitle}
+		</a>
+		<span class="csp-separator" aria-hidden="true">/</span>
+		<a class="csp-subject" href={`${subjectBase}/`}>{subjectName}</a>
+	</div>
+
+	<nav class="csp-sections sl-hidden md:sl-flex print:hidden" aria-label={t('csp.header.sectionsLabel' as any)}>
+		<ul>
+			{
+				sections.map(({ href, label, current }) => (
+					<li>
+						<a href={href} aria-current={current ? 'page' : undefined}>
+							{label}
+						</a>
+					</li>
+				))
+			}
+		</ul>
+	</nav>
+
+	<div class="csp-controls sl-hidden md:sl-flex print:hidden">
+		<ThemeSelect />
+		<LanguageSelect />
+	</div>
+</div>
+
+<style>
+	@layer starlight.core {
+		.csp-header {
+			display: flex;
+			align-items: center;
+			gap: var(--sl-nav-gap);
+			height: 100%;
+		}
+
+		.csp-titles {
+			display: flex;
+			align-items: baseline;
+			gap: 0.5rem;
+			min-width: 0;
+			white-space: nowrap;
+			overflow: clip;
+			/* Evita recortar el anillo de foco de los enlaces. */
+			padding: 0.25rem;
+			margin: -0.25rem;
+		}
+
+		.csp-project {
+			font-size: var(--sl-text-sm);
+			color: var(--sl-color-gray-2);
+			text-decoration: none;
+		}
+
+		.csp-separator {
+			color: var(--sl-color-gray-4);
+		}
+
+		.csp-subject {
+			font-size: var(--sl-text-h4);
+			font-weight: 600;
+			color: var(--sl-color-text-accent);
+			text-decoration: none;
+		}
+
+		.csp-project:hover,
+		.csp-subject:hover {
+			text-decoration: underline;
+		}
+
+		.csp-sections {
+			flex: 1;
+			justify-content: center;
+		}
+
+		.csp-sections ul {
+			display: flex;
+			gap: 1.25rem;
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		.csp-sections a {
+			color: var(--sl-color-gray-2);
+			text-decoration: none;
+			font-size: var(--sl-text-sm);
+		}
+
+		.csp-sections a:hover,
+		.csp-sections a[aria-current='page'] {
+			color: var(--sl-color-white);
+		}
+
+		.csp-sections a[aria-current='page'] {
+			font-weight: 600;
+			text-decoration: underline;
+			text-underline-offset: 0.35em;
+		}
+
+		.csp-controls {
+			gap: 1rem;
+			align-items: center;
+			margin-inline-start: auto;
+		}
+	}
+</style>
