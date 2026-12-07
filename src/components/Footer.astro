@@ -1,0 +1,43 @@
+---
+// Pie común y fijo de todas las asignaturas, debajo del pie propio de Starlight.
+import StarlightFooter from '@astrojs/starlight/components/Footer.astro';
+import subject from 'virtual:csp/subject';
+
+const t = Astro.locals.t;
+---
+
+<StarlightFooter />
+
+<div class="csp-footer">
+	<p>{t('csp.footer.notice' as any)}</p>
+	{
+		subject.authors.length > 0 && (
+			<p>
+				{t('csp.footer.authors' as any)}: {subject.authors.join(', ')}
+			</p>
+		)
+	}
+	<p>
+		<a href={subject.repository}>{t('csp.footer.repository' as any)}</a>
+	</p>
+</div>
+
+<style>
+	@layer starlight.core {
+		.csp-footer {
+			margin-top: 2rem;
+			padding-top: 1rem;
+			border-top: 1px solid var(--sl-color-gray-5);
+			font-size: var(--sl-text-xs);
+			color: var(--sl-color-gray-3);
+		}
+
+		.csp-footer p {
+			margin: 0.25rem 0;
+		}
+
+		.csp-footer a {
+			color: var(--sl-color-gray-2);
+		}
+	}
+</style>
