@@ -1,13 +1,16 @@
 # toolkit
 
-Base compartida de las asignaturas de **Computer Science Practice**. Cada asignatura es un
-repositorio propio que instala este paquete y lo usa para:
+Base compartida de **Computer Science Practice**. Cada asignatura es un repositorio propio
+que instala este paquete y lo usa para:
 
 - la configuración común (dirección de la web, idiomas, secciones);
 - el encabezado y el pie comunes;
 - el despliegue a GitHub Pages.
 
 Cada asignatura tiene libertad de estilo, pero estas partes son fijas.
+
+La portada usa solo los datos del proyecto (`@computer-science-practice/toolkit/project`) y el
+mismo flujo de despliegue.
 
 ## Uso en una asignatura
 
@@ -46,7 +49,7 @@ permissions:
 
 jobs:
   deploy:
-    uses: computer-science-practice/toolkit/.github/workflows/deploy-subject.yml@main
+    uses: computer-science-practice/toolkit/.github/workflows/deploy.yml@main
     secrets: inherit
 ```
 

@@ -1,8 +1,7 @@
-# Despliegue común de una asignatura a GitHub Pages.
-# Cada asignatura lo llama desde su propio flujo (ver README).
-# Si la asignatura aún no tiene GitHub Pages activado, lo activa con el secreto PAGES_TOKEN
+# Despliegue común a GitHub Pages: lo usan la portada y cada asignatura (ver README).
+# Si el repositorio aún no tiene GitHub Pages activado, lo activa con el secreto PAGES_TOKEN
 # de la organización.
-name: Desplegar asignatura
+name: Desplegar
 
 on:
   workflow_call:
@@ -23,6 +22,9 @@ jobs:
 
       - name: Instalar, compilar y preparar la web
         uses: withastro/action@v6
+        env:
+          # Solo lectura; la portada lo usa para listar las asignaturas en la API de GitHub.
+          GITHUB_TOKEN: ${{ github.token }}
 
   deploy:
     name: Publicar
