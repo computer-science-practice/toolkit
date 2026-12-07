@@ -58,5 +58,5 @@ jobs:
 El flujo común activa GitHub Pages en la asignatura la primera vez que se despliega, así que
 no hace falta configurar nada a mano en cada repositorio. Para ello usa `PAGES_TOKEN`, un
 secreto de la organización: un token de acceso personal *fine-grained* cuyo propietario es
-la organización, con acceso a todos los repositorios y permiso de lectura y escritura en
-**Pages**.
+la organización, con acceso a todos los repositorios y permisos de lectura y escritura en
+**Administration** y **Pages** (crear el sitio de Pages exige los dos).
