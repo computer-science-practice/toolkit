@@ -1,0 +1,78 @@
+/*
+ * Transiciones comunes de Computer Science Practice.
+ * Las usan la portada y todas las asignaturas. Cada asignatura puede usar estas variables en
+ * sus propios estilos para que todo se mueva igual.
+ */
+
+:root {
+	--csp-duration: 180ms;
+	--csp-duration-slow: 240ms;
+	--csp-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Elementos interactivos: cambios de color, fondo y borde suaves. */
+a,
+button,
+summary,
+select,
+input,
+textarea {
+	transition-property: color, background-color, border-color, text-decoration-color, box-shadow,
+		opacity;
+	transition-duration: var(--csp-duration);
+	transition-timing-function: var(--csp-ease);
+}
+
+/* Ventanas emergentes: entran y salen con un fundido. */
+dialog {
+	opacity: 0;
+	transform: translateY(0.5rem) scale(0.98);
+	transition:
+		opacity var(--csp-duration-slow) var(--csp-ease),
+		transform var(--csp-duration-slow) var(--csp-ease),
+		overlay var(--csp-duration-slow) allow-discrete,
+		display var(--csp-duration-slow) allow-discrete;
+}
+
+dialog[open] {
+	opacity: 1;
+	transform: none;
+}
+
+@starting-style {
+	dialog[open] {
+		opacity: 0;
+		transform: translateY(0.5rem) scale(0.98);
+	}
+}
+
+dialog::backdrop {
+	opacity: 0;
+	transition:
+		opacity var(--csp-duration-slow) var(--csp-ease),
+		overlay var(--csp-duration-slow) allow-discrete,
+		display var(--csp-duration-slow) allow-discrete;
+}
+
+dialog[open]::backdrop {
+	opacity: 1;
+}
+
+@starting-style {
+	dialog[open]::backdrop {
+		opacity: 0;
+	}
+}
+
+/* Accesibilidad: sin movimiento si el sistema lo pide. */
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after,
+	::backdrop {
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		scroll-behavior: auto !important;
+	}
+}

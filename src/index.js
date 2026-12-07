@@ -55,6 +55,7 @@ export function defineSubject({ slug, name, description, starlight: free = {}, a
 			starlight({
 				...free,
 				title: PROJECT_NAME,
+				customCss: ['@computer-science-practice/toolkit/styles/motion.css', ...(free.customCss ?? [])],
 				defaultLocale: 'root',
 				locales: LOCALES,
 				sidebar: SECTIONS.map((section) => ({

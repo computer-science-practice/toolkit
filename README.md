@@ -5,12 +5,13 @@ que instala este paquete y lo usa para:
 
 - la configuración común (dirección de la web, idiomas, secciones);
 - el encabezado y el pie comunes;
+- las transiciones comunes (`styles/motion.css`), que respetan «reducir movimiento»;
 - el despliegue a GitHub Pages.
 
 Cada asignatura tiene libertad de estilo, pero estas partes son fijas.
 
-La portada usa solo los datos del proyecto (`@computer-science-practice/toolkit/project`) y el
-mismo flujo de despliegue.
+La portada usa los datos del proyecto (`@computer-science-practice/toolkit/project`), las
+transiciones comunes y el mismo flujo de despliegue.
 
 ## Uso en una asignatura
 
