@@ -11,6 +11,7 @@
   },
   "exports": {
     ".": "./src/index.js",
+    "./project": "./src/project.js",
     "./components/*": "./src/components/*"
   },
   "files": [
@@ -19,5 +20,10 @@
   "peerDependencies": {
     "@astrojs/starlight": "^0.43.2",
     "astro": "^7.4.14"
+  },
+  "peerDependenciesMeta": {
+    "@astrojs/starlight": {
+      "optional": true
+    }
   }
 }

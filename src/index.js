@@ -3,27 +3,9 @@ import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 import en from './i18n/en.json' with { type: 'json' };
 import es from './i18n/es.json' with { type: 'json' };
+import { GITHUB_ORG, PROJECT_NAME, SECTIONS, SITE, TEAM_ANCHOR } from './project.js';
 
-/** Dirección de la web. Es el único sitio donde aparece. */
-export const SITE = 'https://computer-science-practice.github.io';
-
-/** Nombre visible del proyecto. Es un nombre propio: no se traduce. */
-export const PROJECT_NAME = 'Computer Science Practice';
-
-/** Ancla de la portada que abre la ventana emergente con el equipo del proyecto. */
-export const TEAM_ANCHOR = 'equipo';
-
-/** Organización de GitHub donde vive cada repositorio. */
-export const GITHUB_ORG = 'computer-science-practice';
-
-/** Los cinco tipos de contenido, en el orden fijo de la navegación. */
-export const SECTIONS = /** @type {const} */ ([
-	'temario',
-	'conceptos',
-	'resumen',
-	'ejercicios',
-	'recursos',
-]);
+export * from './project.js';
 
 /** Idiomas: español en la raíz (referencia) e inglés en /en/. */
 export const LOCALES = {
