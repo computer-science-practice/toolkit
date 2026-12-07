@@ -27,6 +27,7 @@ import { defineSubject } from '@computer-science-practice/toolkit';
 export default defineSubject({
   slug: 'logica',
   name: { es: 'Lógica', en: 'Logic' },
+  description: { es: 'Descripción corta…', en: 'Short description…' },
 });
 ```
 

@@ -12,7 +12,8 @@
   "exports": {
     ".": "./src/index.js",
     "./project": "./src/project.js",
-    "./components/*": "./src/components/*"
+    "./components/*": "./src/components/*",
+    "./routes/*": "./src/routes/*"
   },
   "files": [
     "src"

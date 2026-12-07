@@ -3,7 +3,7 @@ import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 import en from './i18n/en.json' with { type: 'json' };
 import es from './i18n/es.json' with { type: 'json' };
-import { GITHUB_ORG, PROJECT_NAME, SECTIONS, SITE, TEAM_ANCHOR } from './project.js';
+import { GITHUB_ORG, PROJECT_NAME, SECTIONS, SITE, SUBJECT_MANIFEST, TEAM_ANCHOR } from './project.js';
 
 export * from './project.js';
 
@@ -20,6 +20,7 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * @typedef {object} SubjectOptions
  * @property {string} slug Nombre del repositorio: español, minúsculas, sin tildes y con guiones.
  * @property {{ es: string; en: string }} name Nombre de la asignatura en los dos idiomas.
+ * @property {{ es: string; en: string }} description Descripción corta en los dos idiomas, para la portada.
  * @property {Partial<import('@astrojs/starlight/types').StarlightUserConfig>} [starlight]
  *   Opciones libres de Starlight (p. ej. `customCss`). Las partes fijas no se pueden cambiar.
  * @property {import('astro').AstroUserConfig} [astro] Opciones libres de Astro.
@@ -29,15 +30,18 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * Configuración completa de una asignatura: la usa su `astro.config.mjs`.
  * @param {SubjectOptions} options
  */
-export function defineSubject({ slug, name, starlight: free = {}, astro = {} }) {
+export function defineSubject({ slug, name, description, starlight: free = {}, astro = {} }) {
 	if (!SLUG_PATTERN.test(slug)) {
 		throw new Error(`slug «${slug}» no válido: minúsculas, sin tildes y con guiones.`);
 	}
 	if (!name?.es || !name?.en) {
 		throw new Error('name necesita el nombre de la asignatura en español (es) e inglés (en).');
 	}
+	if (!description?.es || !description?.en) {
+		throw new Error('description necesita una descripción corta en español (es) e inglés (en).');
+	}
 
-	const subject = { slug, name, sections: SECTIONS, teamAnchor: TEAM_ANCHOR, repository: `https://github.com/${GITHUB_ORG}/${slug}` };
+	const subject = { slug, name, description, sections: SECTIONS, teamAnchor: TEAM_ANCHOR, repository: `https://github.com/${GITHUB_ORG}/${slug}` };
 
 	return defineConfig({
 		...astro,
@@ -68,6 +72,7 @@ export function defineSubject({ slug, name, starlight: free = {}, astro = {} }) 
 				},
 				plugins: [...(free.plugins ?? []), translations()],
 			}),
+			subjectManifest(),
 			...(astro.integrations ?? []),
 		],
 	});
@@ -82,6 +87,21 @@ function translations() {
 				injectTranslations({ es, en });
 			},
 			'config:setup'() {},
+		},
+	};
+}
+
+/** Publica la ficha de la asignatura (`subject.json`) para la portada. */
+function subjectManifest() {
+	return {
+		name: 'csp-subject-manifest',
+		hooks: {
+			'astro:config:setup'(/** @type {any} */ { injectRoute }) {
+				injectRoute({
+					pattern: `/${SUBJECT_MANIFEST}`,
+					entrypoint: '@computer-science-practice/toolkit/routes/subject.json.js',
+				});
+			},
 		},
 	};
 }
