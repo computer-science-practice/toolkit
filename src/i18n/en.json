@@ -1,0 +1,12 @@
+{
+  "csp.section.temario": "Lessons",
+  "csp.section.conceptos": "Concepts",
+  "csp.section.resumen": "Summary",
+  "csp.section.ejercicios": "Exercises",
+  "csp.section.recursos": "Resources",
+  "csp.header.sectionsLabel": "Subject sections",
+  "csp.header.portalLabel": "Go to the home page",
+  "csp.footer.notice": "This content follows the Computer Engineering degree curricula of Spanish universities.",
+  "csp.footer.authors": "Authors",
+  "csp.footer.repository": "Subject source code"
+}
