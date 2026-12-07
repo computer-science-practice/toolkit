@@ -15,11 +15,15 @@
     "./components/*": "./src/components/*",
     "./routes/*": "./src/routes/*",
     "./i18n/*": "./src/i18n/*",
-    "./styles/*": "./src/styles/*"
+    "./styles/*": "./src/styles/*",
+    "./scripts/*": "./src/scripts/*"
   },
   "files": [
     "src"
   ],
+  "dependencies": {
+    "motion": "^15.0.1"
+  },
   "peerDependencies": {
     "@astrojs/starlight": "^0.43.2",
     "astro": "^7.4.14"

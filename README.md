@@ -6,6 +6,8 @@ que instala este paquete y lo usa para:
 - la configuración común (dirección de la web, idiomas, secciones);
 - el encabezado y el pie comunes;
 - las transiciones comunes (`styles/motion.css`), que respetan «reducir movimiento»;
+- abrir y cerrar ventanas emergentes con transición (`scripts/dialog.js`): CSS moderno y, en
+  navegadores antiguos, [Motion](https://motion.dev) cargado solo cuando hace falta;
 - el despliegue a GitHub Pages.
 
 Cada asignatura tiene libertad de estilo, pero estas partes son fijas.

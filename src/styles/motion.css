@@ -2,6 +2,9 @@
  * Transiciones comunes de Computer Science Practice.
  * Las usan la portada y todas las asignaturas. Cada asignatura puede usar estas variables en
  * sus propios estilos para que todo se mueva igual.
+ *
+ * Las ventanas emergentes se animan aquí con CSS moderno. En navegadores sin
+ * `@starting-style`, scripts/dialog.js carga Motion y hace la misma animación con JavaScript.
  */
 
 :root {
