@@ -10,6 +10,9 @@ export const SITE = 'https://computer-science-practice.github.io';
 /** Nombre visible del proyecto. Es un nombre propio: no se traduce. */
 export const PROJECT_NAME = 'Computer Science Practice';
 
+/** Ancla de la portada que abre la ventana emergente con el equipo del proyecto. */
+export const TEAM_ANCHOR = 'equipo';
+
 /** Organización de GitHub donde vive cada repositorio. */
 export const GITHUB_ORG = 'computer-science-practice';
 
@@ -35,7 +38,6 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * @typedef {object} SubjectOptions
  * @property {string} slug Nombre del repositorio: español, minúsculas, sin tildes y con guiones.
  * @property {{ es: string; en: string }} name Nombre de la asignatura en los dos idiomas.
- * @property {string[]} [authors] Personas que firman la asignatura.
  * @property {Partial<import('@astrojs/starlight/types').StarlightUserConfig>} [starlight]
  *   Opciones libres de Starlight (p. ej. `customCss`). Las partes fijas no se pueden cambiar.
  * @property {import('astro').AstroUserConfig} [astro] Opciones libres de Astro.
@@ -45,7 +47,7 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * Configuración completa de una asignatura: la usa su `astro.config.mjs`.
  * @param {SubjectOptions} options
  */
-export function defineSubject({ slug, name, authors = [], starlight: free = {}, astro = {} }) {
+export function defineSubject({ slug, name, starlight: free = {}, astro = {} }) {
 	if (!SLUG_PATTERN.test(slug)) {
 		throw new Error(`slug «${slug}» no válido: minúsculas, sin tildes y con guiones.`);
 	}
@@ -53,7 +55,7 @@ export function defineSubject({ slug, name, authors = [], starlight: free = {}, 
 		throw new Error('name necesita el nombre de la asignatura en español (es) e inglés (en).');
 	}
 
-	const subject = { slug, name, authors, sections: SECTIONS, repository: `https://github.com/${GITHUB_ORG}/${slug}` };
+	const subject = { slug, name, sections: SECTIONS, teamAnchor: TEAM_ANCHOR, repository: `https://github.com/${GITHUB_ORG}/${slug}` };
 
 	return defineConfig({
 		...astro,

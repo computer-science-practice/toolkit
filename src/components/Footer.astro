@@ -4,20 +4,16 @@ import StarlightFooter from '@astrojs/starlight/components/Footer.astro';
 import subject from 'virtual:csp/subject';
 
 const t = Astro.locals.t;
+const { locale } = Astro.locals.starlightRoute;
+const teamHref = new URL(`${locale ? `/${locale}` : ''}/#${subject.teamAnchor}`, Astro.site).href;
 ---
 
 <StarlightFooter />
 
 <div class="csp-footer">
 	<p>{t('csp.footer.notice' as any)}</p>
-	{
-		subject.authors.length > 0 && (
-			<p>
-				{t('csp.footer.authors' as any)}: {subject.authors.join(', ')}
-			</p>
-		)
-	}
-	<p>
+	<p class="csp-links">
+		<a href={teamHref}>{t('csp.footer.team' as any)}</a>
 		<a href={subject.repository}>{t('csp.footer.repository' as any)}</a>
 	</p>
 </div>
@@ -34,6 +30,12 @@ const t = Astro.locals.t;
 
 		.csp-footer p {
 			margin: 0.25rem 0;
+		}
+
+		.csp-links {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.25rem 1.5rem;
 		}
 
 		.csp-footer a {
