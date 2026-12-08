@@ -1,0 +1,130 @@
+---
+// Página de cada ficha de concepto, en los dos idiomas: /conceptos/<id>/ y /en/conceptos/<id>/.
+// Es un recordatorio: nombre, definición, fórmula, ejemplo, errores típicos y relacionados.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { getCollection, type CollectionEntry } from 'astro:content';
+import subject from 'virtual:csp/subject';
+import { conceptHref, parseReference } from '../concepts/links.js';
+
+export async function getStaticPaths() {
+	const concepts = await getCollection('conceptos');
+	return concepts.flatMap((concept) => [
+		{ params: { lang: undefined, concepto: concept.id }, props: { concept, lang: 'es' as const } },
+		{ params: { lang: 'en', concepto: concept.id }, props: { concept, lang: 'en' as const } },
+	]);
+}
+
+interface Props {
+	concept: CollectionEntry<'conceptos'>;
+	lang: 'es' | 'en';
+}
+
+const { concept, lang } = Astro.props;
+const { data } = concept;
+const t = Astro.locals.t;
+
+const all = new Map((await getCollection('conceptos')).map((entry) => [entry.id, entry.data]));
+const related = data.relacionados.map((reference: string) => {
+	const { subject: other, id } = parseReference(reference);
+	const local = other === null || other === subject.slug ? all.get(id) : undefined;
+	return { href: conceptHref(reference, lang, subject.slug), label: local ? local.nombre[lang] : reference };
+});
+
+// Secciones de la ficha, para «En esta página».
+const sections = [
+	data.ejemplo && { slug: 'ejemplo', text: t('csp.concept.example' as any) },
+	data.errores?.length && { slug: 'errores', text: t('csp.concept.mistakes' as any) },
+	related.length > 0 && { slug: 'relacionados', text: t('csp.concept.related' as any) },
+]
+	.filter(Boolean)
+	.map((section) => ({ depth: 2, ...(section as { slug: string; text: string }) }));
+---
+
+<StarlightPage frontmatter={{ title: data.nombre[lang], description: data.definicion[lang] }} headings={sections}>
+	<div class="csp-concept-page">
+		<p class="csp-concept-type">{t(`csp.concept.type.${data.tipo}` as any)}</p>
+
+		<p class="csp-concept-definition">{data.definicion[lang]}</p>
+
+		{
+			data.formula && (
+				<figure class="csp-concept-formula">
+					<figcaption class="sr-only">{t('csp.concept.formula' as any)}</figcaption>
+					<p>{data.formula}</p>
+				</figure>
+			)
+		}
+
+		{
+			data.ejemplo && (
+				<section>
+					<h2 id="ejemplo">{t('csp.concept.example' as any)}</h2>
+					<p>{data.ejemplo[lang]}</p>
+				</section>
+			)
+		}
+
+		{
+			data.errores && data.errores.length > 0 && (
+				<section>
+					<h2 id="errores">{t('csp.concept.mistakes' as any)}</h2>
+					<ul>
+						{data.errores.map((error: { es: string; en: string }) => (
+							<li>{error[lang]}</li>
+						))}
+					</ul>
+				</section>
+			)
+		}
+
+		{
+			related.length > 0 && (
+				<section>
+					<h2 id="relacionados">{t('csp.concept.related' as any)}</h2>
+					<ul class="csp-concept-related">
+						{related.map(({ href, label }: { href: string; label: string }) => (
+							<li>
+								<a href={href}>{label}</a>
+							</li>
+						))}
+					</ul>
+				</section>
+			)
+		}
+	</div>
+</StarlightPage>
+
+<style>
+	.csp-concept-type {
+		display: inline-block;
+		margin: 0;
+		padding: 0.125rem 0.625rem;
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-text-accent);
+		border: 1px solid var(--sl-color-text-accent);
+		border-radius: 999px;
+	}
+
+	.csp-concept-definition {
+		font-size: var(--sl-text-xl);
+		color: var(--sl-color-white);
+	}
+
+	.csp-concept-formula p {
+		margin: 0;
+		padding: 0.75rem 1rem;
+		font-size: var(--sl-text-xl);
+		text-align: center;
+		color: var(--sl-color-white);
+		background: var(--sl-color-gray-6);
+		border-radius: 0.5rem;
+	}
+
+	.csp-concept-related {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 1rem;
+		padding: 0;
+		list-style: none;
+	}
+</style>

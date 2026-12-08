@@ -1,0 +1,50 @@
+---
+// Glosario: todos los conceptos de la asignatura, por orden alfabético, con su definición.
+// Va en la portada de «Conceptos» de cada asignatura.
+import { getCollection } from 'astro:content';
+import subject from 'virtual:csp/subject';
+import { conceptHref } from '../concepts/links.js';
+
+const lang = Astro.locals.starlightRoute.locale === 'en' ? 'en' : 'es';
+const t = Astro.locals.t;
+
+const concepts = (await getCollection('conceptos'))
+	.map(({ id, data }) => ({
+		href: conceptHref(id, lang, subject.slug),
+		name: data.nombre[lang],
+		definition: data.definicion[lang],
+	}))
+	.sort((a, b) => a.name.localeCompare(b.name, lang));
+---
+
+{
+	concepts.length === 0 ? (
+		<p>{t('csp.concept.none' as any)}</p>
+	) : (
+		<dl class="csp-concept-list">
+			{concepts.map(({ href, name, definition }) => (
+				<div>
+					<dt>
+						<a href={href}>{name}</a>
+					</dt>
+					<dd>{definition}</dd>
+				</div>
+			))}
+		</dl>
+	)
+}
+
+<style>
+	.csp-concept-list > div + div {
+		margin-top: 1rem;
+	}
+
+	.csp-concept-list dt {
+		font-weight: 600;
+	}
+
+	.csp-concept-list dd {
+		margin: 0.25rem 0 0;
+		color: var(--sl-color-gray-2);
+	}
+</style>

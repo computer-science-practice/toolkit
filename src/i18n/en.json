@@ -9,5 +9,15 @@
   "csp.footer.team": "Project team",
   "csp.footer.repository": "Subject source code",
   "csp.menu.hide": "Hide the menu",
-  "csp.menu.show": "Show the menu"
+  "csp.menu.show": "Show the menu",
+  "csp.concept.type.definicion": "Definition",
+  "csp.concept.type.ley": "Law",
+  "csp.concept.type.regla": "Rule",
+  "csp.concept.type.teorema": "Theorem",
+  "csp.concept.type.metodo": "Method",
+  "csp.concept.formula": "Formula",
+  "csp.concept.example": "Example",
+  "csp.concept.mistakes": "Common mistakes",
+  "csp.concept.related": "Related concepts",
+  "csp.concept.none": "There are no concepts yet."
 }

@@ -82,6 +82,7 @@ export function defineSubject({ slug, name, description, headerControls, starlig
 				plugins: [...(free.plugins ?? []), translations()],
 			}),
 			subjectManifest(),
+			conceptPages(),
 			...(astro.integrations ?? []),
 		],
 	});
@@ -109,6 +110,21 @@ function subjectManifest() {
 				injectRoute({
 					pattern: `/${SUBJECT_MANIFEST}`,
 					entrypoint: '@computer-science-practice/toolkit/routes/subject.json.js',
+				});
+			},
+		},
+	};
+}
+
+/** Página de cada ficha de concepto, en los dos idiomas: /conceptos/<id>/ y /en/conceptos/<id>/. */
+function conceptPages() {
+	return {
+		name: 'csp-concept-pages',
+		hooks: {
+			'astro:config:setup'(/** @type {any} */ { injectRoute }) {
+				injectRoute({
+					pattern: '/[...lang]/conceptos/[concepto]',
+					entrypoint: '@computer-science-practice/toolkit/routes/concept.astro',
 				});
 			},
 		},
