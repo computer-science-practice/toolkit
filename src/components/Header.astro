@@ -32,7 +32,8 @@ const sections = subject.sections.map((section: string) => {
 		<a class="csp-subject" href={`${subjectBase}/`}>{subjectName}</a>
 	</div>
 
-	<nav class="csp-sections sl-hidden md:sl-flex print:hidden" aria-label={t('csp.header.sectionsLabel' as any)}>
+	{/* Por debajo de 72rem no cabe junto a los selectores: los cinco tipos siguen en la barra lateral. */}
+	<nav class="csp-sections sl-hidden lg:sl-flex print:hidden" aria-label={t('csp.header.sectionsLabel' as any)}>
 		<ul>
 			{
 				sections.map(({ href, label, current }) => (
