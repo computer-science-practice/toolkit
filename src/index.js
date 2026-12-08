@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import en from './i18n/en.json' with { type: 'json' };
 import es from './i18n/es.json' with { type: 'json' };
 import { conceptLinksIntegration } from './concepts/markdown.js';
+import { sectionItems } from './sidebar.js';
 import { GITHUB_ORG, PROJECT_NAME, SECTIONS, SITE, SUBJECT_MANIFEST, TEAM_ANCHOR } from './project.js';
 
 export * from './project.js';
@@ -31,6 +32,9 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * @property {Record<string, string>} [exerciseTypes] Tipos de ejercicio propios de la asignatura:
  *   para cada `tipo`, el componente de su respuesta, con la ruta desde la raíz del proyecto
  *   (p. ej. `{ formalizacion: './src/components/exercises/Formalization.astro' }`).
+ * @property {import('./sidebar.js').SubjectPart[]} [parts] Bloques en que se agrupan los temas en
+ *   el menú (p. ej. «Lógica de enunciados» y «Lógica de predicados»). Las páginas `tema-<n>` de cada sección se reparten por
+ *   bloques sin cambiar sus direcciones; las secciones sin temas no cambian.
  * @property {Partial<import('@astrojs/starlight/types').StarlightUserConfig>} [starlight]
  *   Opciones libres de Starlight (p. ej. `customCss`). Las partes fijas no se pueden cambiar.
  * @property {import('astro').AstroUserConfig} [astro] Opciones libres de Astro.
@@ -40,7 +44,7 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * Configuración completa de una asignatura: la usa su `astro.config.mjs`.
  * @param {SubjectOptions} options
  */
-export function defineSubject({ slug, name, description, headerControls, exerciseTypes = {}, starlight: free = {}, astro = {} }) {
+export function defineSubject({ slug, name, description, headerControls, exerciseTypes = {}, parts = [], starlight: free = {}, astro = {} }) {
 	if (!SLUG_PATTERN.test(slug)) {
 		throw new Error(`slug «${slug}» no válido: minúsculas, sin tildes y con guiones.`);
 	}
@@ -49,6 +53,11 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 	}
 	if (!description?.es || !description?.en) {
 		throw new Error('description necesita una descripción corta en español (es) e inglés (en).');
+	}
+	for (const part of parts) {
+		if (!part.label?.es || !part.label?.en || !part.topics?.length) {
+			throw new Error('Cada bloque de parts necesita label en español (es) e inglés (en) y la lista de topics.');
+		}
 	}
 
 	const subject = { slug, name, description, hasHeaderControls: Boolean(headerControls), sections: SECTIONS, teamAnchor: TEAM_ANCHOR, repository: `https://github.com/${GITHUB_ORG}/${slug}` };
@@ -75,7 +84,7 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 				sidebar: SECTIONS.map((section) => ({
 					label: es[`csp.section.${section}`],
 					translations: { en: en[`csp.section.${section}`] },
-					items: [{ autogenerate: { directory: section } }],
+					items: sectionItems(section, parts, resolve(projectRoot(astro.root), 'src/content/docs')),
 					// Plegados: al entrar solo se abre el grupo de la página actual.
 					collapsed: true,
 				})),
@@ -95,6 +104,15 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 			...(astro.integrations ?? []),
 		],
 	});
+}
+
+/**
+ * Carpeta raíz del proyecto, como la entiende Astro.
+ * @param {string | URL | undefined} root
+ */
+function projectRoot(root) {
+	if (root instanceof URL) return fileURLToPath(root);
+	return resolve(process.cwd(), root ?? '.');
 }
 
 /** Textos de la interfaz del toolkit, disponibles en los componentes con `Astro.locals.t`. */
