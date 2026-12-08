@@ -8,5 +8,10 @@
   "csp.header.portalLabel": "Go to the home page",
   "csp.footer.notice": "This content follows the Computer Engineering degree curricula of Spanish universities.",
   "csp.footer.team": "Project team",
-  "csp.footer.repository": "Subject source code"
+  "csp.footer.repository": "Subject source code",
+  "csp.convention.label": "Connective precedence convention",
+  "csp.convention.hint": "How formulas without brackets are read. Choose your university's; “Strict” asks for brackets wherever conventions differ.",
+  "csp.convention.estricto": "Strict",
+  "csp.convention.habitual": "Standard",
+  "csp.convention.uoc": "UOC"
 }

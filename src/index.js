@@ -21,6 +21,8 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * @property {string} slug Nombre del repositorio: español, minúsculas, sin tildes y con guiones.
  * @property {{ es: string; en: string }} name Nombre de la asignatura en los dos idiomas.
  * @property {{ es: string; en: string }} description Descripción corta en los dos idiomas, para la portada.
+ * @property {boolean} [formulas] Si la asignatura usa fórmulas lógicas: muestra en el encabezado
+ *   el selector del convenio de prioridad de las conectivas.
  * @property {Partial<import('@astrojs/starlight/types').StarlightUserConfig>} [starlight]
  *   Opciones libres de Starlight (p. ej. `customCss`). Las partes fijas no se pueden cambiar.
  * @property {import('astro').AstroUserConfig} [astro] Opciones libres de Astro.
@@ -30,7 +32,7 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * Configuración completa de una asignatura: la usa su `astro.config.mjs`.
  * @param {SubjectOptions} options
  */
-export function defineSubject({ slug, name, description, starlight: free = {}, astro = {} }) {
+export function defineSubject({ slug, name, description, formulas = false, starlight: free = {}, astro = {} }) {
 	if (!SLUG_PATTERN.test(slug)) {
 		throw new Error(`slug «${slug}» no válido: minúsculas, sin tildes y con guiones.`);
 	}
@@ -41,7 +43,7 @@ export function defineSubject({ slug, name, description, starlight: free = {}, a
 		throw new Error('description necesita una descripción corta en español (es) e inglés (en).');
 	}
 
-	const subject = { slug, name, description, sections: SECTIONS, teamAnchor: TEAM_ANCHOR, repository: `https://github.com/${GITHUB_ORG}/${slug}` };
+	const subject = { slug, name, description, formulas, sections: SECTIONS, teamAnchor: TEAM_ANCHOR, repository: `https://github.com/${GITHUB_ORG}/${slug}` };
 
 	return defineConfig({
 		...astro,
@@ -70,6 +72,7 @@ export function defineSubject({ slug, name, description, starlight: free = {}, a
 					...free.components,
 					Header: '@computer-science-practice/toolkit/components/Header.astro',
 					Footer: '@computer-science-practice/toolkit/components/Footer.astro',
+					MobileMenuFooter: '@computer-science-practice/toolkit/components/MobileMenuFooter.astro',
 				},
 				plugins: [...(free.plugins ?? []), translations()],
 			}),

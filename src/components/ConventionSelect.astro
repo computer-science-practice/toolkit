@@ -1,0 +1,66 @@
+---
+// Selector del convenio de prioridad de las conectivas. Va en el encabezado y en el menú
+// móvil de las asignaturas que usan fórmulas. Tiene el mismo aspecto que los selectores de
+// tema e idioma de Starlight.
+import Select from '@astrojs/starlight/components/Select.astro';
+import { CONVENTIONS, DEFAULT_CONVENTION } from '../logic/conventions.js';
+import { STORAGE_KEY } from '../scripts/convention.js';
+
+const t = Astro.locals.t;
+
+const options = Object.keys(CONVENTIONS).map((id) => ({
+	value: id,
+	label: t(`csp.convention.${id}` as any),
+	selected: id === DEFAULT_CONVENTION,
+}));
+---
+
+<csp-convention-select title={t('csp.convention.hint' as any)}>
+	<Select label={t('csp.convention.label' as any)} options={options} width="8em">
+		<span slot="icon" class="csp-convention-icon" aria-hidden="true">∧∨</span>
+	</Select>
+</csp-convention-select>
+
+{/* En línea para que el selector muestre el convenio guardado desde el primer momento. */}
+<script
+	is:inline
+	set:html={`(() => {
+		let id = null;
+		try { id = localStorage.getItem(${JSON.stringify(STORAGE_KEY)}); } catch {}
+		if (!id || !${JSON.stringify(Object.keys(CONVENTIONS))}.includes(id)) return;
+		document.querySelectorAll('csp-convention-select select').forEach((s) => { s.value = id; });
+	})();`}
+></script>
+
+<style>
+	/* El icono son dos símbolos: necesita más hueco que un icono de Starlight. */
+	csp-convention-select :global(label) {
+		--sl-label-icon-size: 1.1rem;
+	}
+
+	.csp-convention-icon {
+		font-size: 0.8rem;
+		font-weight: 600;
+		letter-spacing: -0.05em;
+		line-height: 1;
+	}
+</style>
+
+<script>
+	import { onConventionChange, setConvention } from '../scripts/convention.js';
+
+	class ConventionSelect extends HTMLElement {
+		connectedCallback() {
+			const select = this.querySelector('select');
+			if (!select) return;
+			onConventionChange((id) => {
+				select.value = id;
+			});
+			select.addEventListener('change', () => setConvention(select.value));
+		}
+	}
+
+	if (!customElements.get('csp-convention-select')) {
+		customElements.define('csp-convention-select', ConventionSelect);
+	}
+</script>

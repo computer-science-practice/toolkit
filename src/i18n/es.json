@@ -8,5 +8,10 @@
   "csp.header.portalLabel": "Ir a la portada",
   "csp.footer.notice": "El contenido sigue los planes de estudio del Grado en Ingeniería Informática de las universidades españolas.",
   "csp.footer.team": "Equipo del proyecto",
-  "csp.footer.repository": "Código fuente de la asignatura"
+  "csp.footer.repository": "Código fuente de la asignatura",
+  "csp.convention.label": "Convenio de prioridad de las conectivas",
+  "csp.convention.hint": "Cómo se leen las fórmulas sin paréntesis. Elige el de tu universidad; «Estricto» pide paréntesis donde los convenios difieren.",
+  "csp.convention.estricto": "Estricto",
+  "csp.convention.habitual": "Habitual",
+  "csp.convention.uoc": "UOC"
 }

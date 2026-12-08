@@ -3,6 +3,7 @@
 import LanguageSelect from 'virtual:starlight/components/LanguageSelect';
 import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
 import subject from 'virtual:csp/subject';
+import ConventionSelect from './ConventionSelect.astro';
 
 const { locale, siteTitle } = Astro.locals.starlightRoute;
 const t = Astro.locals.t;
@@ -46,6 +47,7 @@ const sections = subject.sections.map((section: string) => {
 	</nav>
 
 	<div class="csp-controls sl-hidden md:sl-flex print:hidden">
+		{subject.formulas && <ConventionSelect />}
 		<ThemeSelect />
 		<LanguageSelect />
 	</div>
