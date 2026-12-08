@@ -64,6 +64,8 @@ export function defineSubject({ slug, name, description, formulas = false, starl
 					label: es[`csp.section.${section}`],
 					translations: { en: en[`csp.section.${section}`] },
 					items: [{ autogenerate: { directory: section } }],
+					// Plegados: al entrar solo se abre el grupo de la página actual.
+					collapsed: true,
 				})),
 				editLink: { baseUrl: `${subject.repository}/edit/main/` },
 				pagefind: false,
