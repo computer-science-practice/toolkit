@@ -15,3 +15,8 @@ declare module 'virtual:csp/header-controls' {
 	const HeaderControls: (props: Record<string, unknown>) => unknown;
 	export default HeaderControls;
 }
+
+declare module 'virtual:csp/exercise-types' {
+	const types: Record<string, (props: Record<string, unknown>) => unknown>;
+	export default types;
+}

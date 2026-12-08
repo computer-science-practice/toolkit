@@ -18,6 +18,7 @@ export const LOCALES = {
 
 const SUBJECT_MODULE_ID = 'virtual:csp/subject';
 const HEADER_CONTROLS_ID = 'virtual:csp/header-controls';
+const EXERCISE_TYPES_ID = 'virtual:csp/exercise-types';
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
@@ -27,6 +28,9 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * @property {{ es: string; en: string }} description Descripción corta en los dos idiomas, para la portada.
  * @property {string} [headerControls] Componente propio de la asignatura para el encabezado (y el
  *   menú móvil), con la ruta desde la raíz del proyecto: p. ej. `./src/components/HeaderControls.astro`.
+ * @property {Record<string, string>} [exerciseTypes] Tipos de ejercicio propios de la asignatura:
+ *   para cada `tipo`, el componente de su respuesta, con la ruta desde la raíz del proyecto
+ *   (p. ej. `{ formalizacion: './src/components/exercises/Formalization.astro' }`).
  * @property {Partial<import('@astrojs/starlight/types').StarlightUserConfig>} [starlight]
  *   Opciones libres de Starlight (p. ej. `customCss`). Las partes fijas no se pueden cambiar.
  * @property {import('astro').AstroUserConfig} [astro] Opciones libres de Astro.
@@ -36,7 +40,7 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * Configuración completa de una asignatura: la usa su `astro.config.mjs`.
  * @param {SubjectOptions} options
  */
-export function defineSubject({ slug, name, description, headerControls, starlight: free = {}, astro = {} }) {
+export function defineSubject({ slug, name, description, headerControls, exerciseTypes = {}, starlight: free = {}, astro = {} }) {
 	if (!SLUG_PATTERN.test(slug)) {
 		throw new Error(`slug «${slug}» no válido: minúsculas, sin tildes y con guiones.`);
 	}
@@ -55,7 +59,7 @@ export function defineSubject({ slug, name, description, headerControls, starlig
 		base: `/${slug}`,
 		vite: {
 			...astro.vite,
-			plugins: [...(astro.vite?.plugins ?? []), subjectModule(subject), headerControlsModule(headerControls)],
+			plugins: [...(astro.vite?.plugins ?? []), subjectModule(subject), headerControlsModule(headerControls), exerciseTypesModule(exerciseTypes)],
 		},
 		integrations: [
 			starlight({
@@ -152,6 +156,34 @@ function subjectModule(subject) {
 		/** @param {string} id */
 		load(id) {
 			if (id === resolvedId) return `export default ${JSON.stringify(subject)};`;
+		},
+	};
+}
+
+/**
+ * Módulo virtual con los componentes de los tipos de ejercicio propios de la asignatura.
+ * @param {Record<string, string>} types
+ */
+function exerciseTypesModule(types) {
+	const resolved = `\0${EXERCISE_TYPES_ID}`;
+	let root = process.cwd();
+	return {
+		name: 'csp-exercise-types',
+		/** @param {{ root: string }} config */
+		configResolved(config) {
+			root = config.root;
+		},
+		/** @param {string} id */
+		resolveId(id) {
+			if (id === EXERCISE_TYPES_ID) return resolved;
+		},
+		/** @param {string} id */
+		load(id) {
+			if (id !== resolved) return;
+			const entries = Object.entries(types);
+			const imports = entries.map(([, path], i) => `import T${i} from ${JSON.stringify(resolve(root, path))};`);
+			const map = entries.map(([type], i) => `${JSON.stringify(type)}: T${i}`);
+			return `${imports.join('\n')}\nexport default { ${map.join(', ')} };`;
 		},
 	};
 }

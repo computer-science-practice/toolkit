@@ -1,0 +1,76 @@
+// @ts-check
+// Ejercicios: un archivo YAML por ejercicio, en una carpeta por tema
+// (`src/content/ejercicios/<tema>/<id>.yaml`). El tema sale de la carpeta. Los textos van en
+// los dos idiomas y admiten `fórmulas`, **negrita** y [[conceptos]].
+//
+// Aquí están los campos comunes y los tipos que sirven a cualquier asignatura (test y respuesta
+// corta). Cada asignatura añade los suyos con `exerciseSchema([...])`. En `src/content.config.ts`:
+//
+//   import { exerciseSchema, exercisesLoader } from '@computer-science-practice/toolkit/exercises';
+//   ejercicios: defineCollection({ loader: exercisesLoader(), schema: exerciseSchema() }),
+
+import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
+
+/** Carpeta de los ejercicios, desde la raíz del proyecto de la asignatura. */
+export const EXERCISES_DIR = 'src/content/ejercicios';
+
+/** Dificultades, de menor a mayor. */
+export const DIFFICULTIES = /** @type {const} */ (['baja', 'media', 'alta']);
+
+/** Texto en los dos idiomas. */
+export const text = z.object({ es: z.string().min(1), en: z.string().min(1) }).strict();
+
+/** Campos que tienen todos los ejercicios, sea cual sea su tipo. */
+export const exerciseFields = {
+	dificultad: z.enum(DIFFICULTIES),
+	/** Conceptos que practica (identificadores de fichas); al menos uno. */
+	conceptos: z.array(z.string().regex(/^(?:[a-z0-9-]+\/)?[a-z0-9]+(?:-[a-z0-9]+)*$/)).min(1),
+	enunciado: text,
+	/** Pistas graduales: de la más suave a la que casi da la respuesta. */
+	pistas: z.array(text).default([]),
+	/** Se muestra al acertar o al pedir la solución. */
+	explicacion: text,
+	/** De dónde sale, si es de un examen real. */
+	origen: z.object({ examen: z.string().min(1), anio: z.number().int() }).strict().optional(),
+};
+
+/** Test: una o varias opciones correctas; cada opción explica por qué lo es o no. */
+export const testExercise = z
+	.object({
+		tipo: z.literal('test'),
+		...exerciseFields,
+		opciones: z
+			.array(z.object({ texto: text, correcta: z.boolean().default(false), porque: text }).strict())
+			.min(2)
+			.refine((options) => options.some((option) => option.correcta), 'Al menos una opción tiene que ser correcta.'),
+	})
+	.strict();
+
+/** Respuesta corta: se acepta cualquiera de las respuestas (sin distinguir mayúsculas, tildes ni espacios). */
+export const shortAnswerExercise = z
+	.object({
+		tipo: z.literal('respuesta-corta'),
+		...exerciseFields,
+		respuestas: z.object({ es: z.array(z.string().min(1)).min(1), en: z.array(z.string().min(1)).min(1) }).strict(),
+	})
+	.strict();
+
+/**
+ * Esquema de la colección: los tipos comunes y los que añada la asignatura.
+ * @param {any[]} [types] Esquemas de los tipos propios, cada uno con `tipo: z.literal('…')`.
+ */
+export function exerciseSchema(types = []) {
+	return z.discriminatedUnion('tipo', [testExercise, shortAnswerExercise, ...types]);
+}
+
+/** Cargador de los ejercicios: `src/content/ejercicios/<tema>/<id>.yaml`. */
+export function exercisesLoader() {
+	return glob({ pattern: '*/*.{yaml,yml}', base: `./${EXERCISES_DIR}` });
+}
+
+/** Tema de un ejercicio a partir de su id (`tema-1/…` → `tema-1`). */
+export const topicOf = (/** @type {string} */ id) => id.split('/')[0];
+
+/** Nombre del ejercicio dentro de su tema (`tema-1/conectivas` → `conectivas`). */
+export const nameOf = (/** @type {string} */ id) => id.split('/').slice(1).join('/');
