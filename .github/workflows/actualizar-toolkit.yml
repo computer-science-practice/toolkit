@@ -1,0 +1,71 @@
+# Actualización común de toolkit: la usan la portada y cada asignatura (ver README).
+# Pone el lockfile en la última versión de toolkit, pasa las pruebas y compila; si todo va
+# bien, sube el commit, y ese push despliega la web. Si algo falla, no sube nada.
+# Sube con PAGES_TOKEN (Contents: Read and write): un push con el token automático de Actions
+# no lanzaría el despliegue.
+name: Actualizar toolkit
+
+on:
+  workflow_call:
+    secrets:
+      PAGES_TOKEN:
+        description: Token con Contents de lectura y escritura, para subir el commit del lockfile.
+        required: true
+
+jobs:
+  update:
+    name: Actualizar, comprobar y subir
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    concurrency:
+      group: actualizar-toolkit
+      cancel-in-progress: false
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PAGES_TOKEN }}
+
+      - name: Preparar Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Actualizar toolkit
+        id: update
+        run: |
+          npm ci
+          npm update @computer-science-practice/toolkit
+          if git diff --quiet package-lock.json; then
+            echo "Ya estaba en la última versión de toolkit."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            version=$(grep -o 'toolkit\.git#[0-9a-f]*' package-lock.json | head -1 | cut -d'#' -f2 | cut -c1-7)
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Pasar las pruebas
+        if: steps.update.outputs.changed == 'true'
+        run: npm test --if-present
+
+      - name: Compilar
+        if: steps.update.outputs.changed == 'true'
+        env:
+          # Solo lectura; la portada lo usa para listar las asignaturas en la API de GitHub.
+          GITHUB_TOKEN: ${{ github.token }}
+        run: npm run build
+
+      - name: Subir el lockfile
+        if: steps.update.outputs.changed == 'true'
+        env:
+          VERSION: ${{ steps.update.outputs.version }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add package-lock.json
+          git commit -m "Actualiza toolkit a $VERSION"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"

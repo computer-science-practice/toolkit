@@ -120,11 +120,42 @@ tipos comunes son `test` (una o varias opciones correctas, cada una con su porqu
 `defineSubject`); el componente es un elemento con `data-csp-answer` que ofrece `check()` y
 `reveal()` (ver `scripts/exercise.js`).
 
+## Actualización automática de toolkit
+
+Cada asignatura (y la portada) fija en su `package-lock.json` una versión concreta de toolkit,
+para que un cambio aquí no la rompa sin aviso. No hace falta actualizarla a mano: al subir a
+`main` un cambio en `src/` o `package.json`, el flujo «Avisar a la portada y a las asignaturas»
+avisa a la portada y a cada repositorio con la etiqueta `asignatura`. Cada uno ejecuta
+«Actualizar toolkit»: pone el lockfile en la última versión, pasa las pruebas y compila; si todo
+va bien, sube el commit, y ese push despliega la web. Si algo falla, no sube nada y el fallo
+queda en su pestaña Actions.
+
+En cada asignatura, `.github/workflows/actualizar-toolkit.yml`:
+
+```yaml
+on:
+  repository_dispatch:
+    types: [toolkit-actualizado]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    uses: computer-science-practice/toolkit/.github/workflows/actualizar-toolkit.yml@main
+    secrets: inherit
+```
+
+Si se cambian a la vez toolkit y una asignatura, primero se sube toolkit; cuando el robot haya
+actualizado la asignatura, `git pull --rebase` en ella y después su push.
+
 ## Despliegue automático
 
 El flujo común activa GitHub Pages en la asignatura la primera vez que se despliega, así que
 no hace falta configurar nada a mano en cada repositorio. Para ello usa `PAGES_TOKEN`, un
 secreto de la organización: un token de acceso personal *fine-grained* cuyo propietario es
 la organización, con acceso a todos los repositorios y permisos de lectura y escritura en
-**Administration** y **Pages** (crear el sitio de Pages exige los dos).
+**Administration** y **Pages** (crear el sitio de Pages exige los dos), y **Contents** para la
+actualización automática de toolkit (avisar a los repositorios y subir el lockfile).
 
