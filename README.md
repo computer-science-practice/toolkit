@@ -165,3 +165,6 @@ la organización, con acceso a todos los repositorios y permisos de lectura y es
 **Administration** y **Pages** (crear el sitio de Pages exige los dos), y **Contents** para la
 actualización automática de toolkit (avisar a los repositorios y subir el lockfile).
 
+## Licencia
+
+El código se publica con la [licencia MIT](LICENSE).
