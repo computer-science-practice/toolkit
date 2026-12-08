@@ -1,29 +1,22 @@
 ---
-// Encabezado común y fijo de todas las asignaturas.
+// Encabezado común de todas las asignaturas: botón del menú, nombres y selectores.
 import LanguageSelect from 'virtual:starlight/components/LanguageSelect';
 import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
 import subject from 'virtual:csp/subject';
 import ConventionSelect from './ConventionSelect.astro';
+import SidebarToggle from './SidebarToggle.astro';
 
-const { locale, siteTitle } = Astro.locals.starlightRoute;
+const { locale, siteTitle, hasSidebar } = Astro.locals.starlightRoute;
 const t = Astro.locals.t;
 
 const localePrefix = locale ? `/${locale}` : '';
 const subjectBase = `${import.meta.env.BASE_URL.replace(/\/$/, '')}${localePrefix}`;
 const portalHref = new URL(`${localePrefix}/`, Astro.site).href;
 const subjectName = subject.name[locale ?? 'es'];
-
-const sections = subject.sections.map((section: string) => {
-	const href = `${subjectBase}/${section}/`;
-	return {
-		href,
-		label: t(`csp.section.${section}` as any),
-		current: Astro.url.pathname.startsWith(href),
-	};
-});
 ---
 
 <div class="csp-header">
+	{hasSidebar && <SidebarToggle />}
 	<div class="csp-titles">
 		<a class="csp-project" href={portalHref} title={t('csp.header.portalLabel' as any)} translate="no">
 			{siteTitle}
@@ -31,21 +24,6 @@ const sections = subject.sections.map((section: string) => {
 		<span class="csp-separator" aria-hidden="true">/</span>
 		<a class="csp-subject" href={`${subjectBase}/`}>{subjectName}</a>
 	</div>
-
-	{/* Por debajo de 72rem no cabe junto a los selectores: los cinco tipos siguen en la barra lateral. */}
-	<nav class="csp-sections sl-hidden lg:sl-flex print:hidden" aria-label={t('csp.header.sectionsLabel' as any)}>
-		<ul>
-			{
-				sections.map(({ href, label, current }) => (
-					<li>
-						<a href={href} aria-current={current ? 'page' : undefined}>
-							{label}
-						</a>
-					</li>
-				))
-			}
-		</ul>
-	</nav>
 
 	<div class="csp-controls sl-hidden md:sl-flex print:hidden">
 		{subject.formulas && <ConventionSelect />}
@@ -95,36 +73,6 @@ const sections = subject.sections.map((section: string) => {
 		.csp-project:hover,
 		.csp-subject:hover {
 			text-decoration: underline;
-		}
-
-		.csp-sections {
-			flex: 1;
-			justify-content: center;
-		}
-
-		.csp-sections ul {
-			display: flex;
-			gap: 1.25rem;
-			margin: 0;
-			padding: 0;
-			list-style: none;
-		}
-
-		.csp-sections a {
-			color: var(--sl-color-gray-2);
-			text-decoration: none;
-			font-size: var(--sl-text-sm);
-		}
-
-		.csp-sections a:hover,
-		.csp-sections a[aria-current='page'] {
-			color: var(--sl-color-white);
-		}
-
-		.csp-sections a[aria-current='page'] {
-			font-weight: 600;
-			text-decoration: underline;
-			text-underline-offset: 0.35em;
 		}
 
 		.csp-controls {

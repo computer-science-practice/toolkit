@@ -1,0 +1,124 @@
+---
+// Botón para ocultar o mostrar el menú lateral en ordenador, para leer con más espacio. La
+// preferencia se recuerda. En móvil no aparece: allí el menú ya es desplegable.
+import { Icon } from '@astrojs/starlight/components';
+
+const t = Astro.locals.t;
+const STORAGE_KEY = 'csp-menu';
+---
+
+{/* En línea y antes del menú, para que no se vea un parpadeo al cargar la página. */}
+<script
+	is:inline
+	set:html={`(() => {
+		try {
+			if (localStorage.getItem(${JSON.stringify(STORAGE_KEY)}) === 'oculto') {
+				document.documentElement.dataset.cspMenu = 'oculto';
+			}
+		} catch {}
+	})();`}
+></script>
+
+<csp-sidebar-toggle
+	class="csp-sidebar-toggle sl-hidden md:sl-flex print:hidden"
+	data-hide={t('csp.menu.hide' as any)}
+	data-show={t('csp.menu.show' as any)}
+	data-storage-key={STORAGE_KEY}
+>
+	<button type="button" aria-controls="starlight__sidebar" aria-expanded="true" title={t('csp.menu.hide' as any)}>
+		<span class="sr-only">{t('csp.menu.hide' as any)}</span>
+		<Icon name="bars" />
+	</button>
+</csp-sidebar-toggle>
+
+<style is:global>
+	@media (min-width: 50em) {
+		html[data-csp-menu='oculto'] .sidebar-pane {
+			display: none;
+		}
+
+		/* El contenido empieza en el borde (más específico que la regla de Starlight). */
+		html[data-csp-menu='oculto'][data-has-sidebar] {
+			--sl-content-inline-start: 0rem;
+		}
+	}
+
+	/* Con «En esta página» a la derecha, el contenido ocupa el resto: su ancho es el de Starlight
+	   sin descontar el menú lateral. */
+	@media (min-width: 72rem) {
+		html[data-csp-menu='oculto'][data-has-toc] .main-pane {
+			width: min(
+				calc(100% - var(--sl-sidebar-width)),
+				calc((100% + var(--sl-content-width) - var(--sl-sidebar-width)) / 2)
+			);
+		}
+	}
+</style>
+
+<style>
+	@layer starlight.components {
+		.csp-sidebar-toggle {
+			align-items: center;
+		}
+
+		button {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			width: 2.25rem;
+			height: 2.25rem;
+			padding: 0;
+			font-size: 1.25rem;
+			color: var(--sl-color-gray-2);
+			background: transparent;
+			border: 1px solid transparent;
+			border-radius: 0.5rem;
+			cursor: pointer;
+		}
+
+		button:hover {
+			color: var(--sl-color-white);
+			border-color: var(--sl-color-gray-5);
+		}
+
+		button:focus-visible {
+			outline: 2px solid var(--sl-color-text-accent);
+			outline-offset: 1px;
+		}
+	}
+</style>
+
+<script>
+	class SidebarToggle extends HTMLElement {
+		connectedCallback() {
+			const button = this.querySelector('button');
+			const label = this.querySelector('.sr-only');
+			if (!button || !label) return;
+			const key = this.dataset.storageKey ?? 'csp-menu';
+
+			const render = () => {
+				const hidden = document.documentElement.dataset.cspMenu === 'oculto';
+				const text = (hidden ? this.dataset.show : this.dataset.hide) ?? '';
+				button.setAttribute('aria-expanded', String(!hidden));
+				button.title = text;
+				label.textContent = text;
+			};
+
+			button.addEventListener('click', () => {
+				const hidden = document.documentElement.dataset.cspMenu !== 'oculto';
+				if (hidden) document.documentElement.dataset.cspMenu = 'oculto';
+				else delete document.documentElement.dataset.cspMenu;
+				try {
+					localStorage.setItem(key, hidden ? 'oculto' : 'visible');
+				} catch {}
+				render();
+			});
+
+			render();
+		}
+	}
+
+	if (!customElements.get('csp-sidebar-toggle')) {
+		customElements.define('csp-sidebar-toggle', SidebarToggle);
+	}
+</script>

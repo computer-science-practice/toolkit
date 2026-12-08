@@ -4,7 +4,6 @@
   "csp.section.resumen": "Resumen",
   "csp.section.ejercicios": "Ejercicios",
   "csp.section.recursos": "Recursos",
-  "csp.header.sectionsLabel": "Secciones de la asignatura",
   "csp.header.portalLabel": "Ir a la portada",
   "csp.footer.notice": "El contenido sigue los planes de estudio del Grado en Ingeniería Informática de las universidades españolas.",
   "csp.footer.team": "Equipo del proyecto",
@@ -32,5 +31,7 @@
   "csp.formula.error.unexpected-end": "La fórmula está incompleta: falta algo al final.",
   "csp.formula.error.unclosed-paren": "Falta cerrar este paréntesis.",
   "csp.formula.error.ambiguous-mix": "Mezclar {a} y {b} sin paréntesis se lee distinto según el convenio. Añade paréntesis o elige tu convenio en el encabezado.",
-  "csp.formula.error.ambiguous-chain": "Encadenar {op} sin paréntesis se lee distinto según el convenio. Añade paréntesis o elige tu convenio en el encabezado."
+  "csp.formula.error.ambiguous-chain": "Encadenar {op} sin paréntesis se lee distinto según el convenio. Añade paréntesis o elige tu convenio en el encabezado.",
+  "csp.menu.hide": "Ocultar el menú",
+  "csp.menu.show": "Mostrar el menú"
 }

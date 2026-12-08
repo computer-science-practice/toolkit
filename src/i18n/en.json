@@ -4,7 +4,6 @@
   "csp.section.resumen": "Summary",
   "csp.section.ejercicios": "Exercises",
   "csp.section.recursos": "Resources",
-  "csp.header.sectionsLabel": "Subject sections",
   "csp.header.portalLabel": "Go to the home page",
   "csp.footer.notice": "This content follows the Computer Engineering degree curricula of Spanish universities.",
   "csp.footer.team": "Project team",
@@ -32,5 +31,7 @@
   "csp.formula.error.unexpected-end": "The formula is incomplete: something is missing at the end.",
   "csp.formula.error.unclosed-paren": "This bracket is never closed.",
   "csp.formula.error.ambiguous-mix": "Mixing {a} and {b} without brackets is read differently depending on the convention. Add brackets or choose your convention in the header.",
-  "csp.formula.error.ambiguous-chain": "Chaining {op} without brackets is read differently depending on the convention. Add brackets or choose your convention in the header."
+  "csp.formula.error.ambiguous-chain": "Chaining {op} without brackets is read differently depending on the convention. Add brackets or choose your convention in the header.",
+  "csp.menu.hide": "Hide the menu",
+  "csp.menu.show": "Show the menu"
 }
