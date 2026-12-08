@@ -1,8 +1,12 @@
 ---
-// Ejercicios de un tema, en tarjetas, con un filtro por dificultad. Va en la página del tema
-// dentro de «Ejercicios»: <ExerciseList tema="tema-1" />
+// Ejercicios de un tema: va en la página del tema dentro de «Ejercicios» (<ExerciseList tema="tema-1" />).
+//
+// Todo el banco del tema se prepara al compilar, cada tarjeta en una plantilla invisible. En el
+// navegador se sortean cuántos de cada nivel dice la configuración del tema
+// (`src/content/temas/<tema>.yaml`, campo `practica`); sin configuración, salen todos. «Otros
+// ejercicios» vuelve a sortear, y un enlace a un ejercicio (#ejercicio-…) lo muestra siempre.
 import { getCollection } from 'astro:content';
-import { DIFFICULTIES, topicOf } from '../exercises/schema.js';
+import { DIFFICULTIES, nameOf, topicOf } from '../exercises/schema.js';
 import Exercise from './exercises/Exercise.astro';
 
 interface Props {
@@ -20,46 +24,110 @@ const exercises = (await getCollection('ejercicios'))
 		(a, b) =>
 			DIFFICULTIES.indexOf(a.data.dificultad) - DIFFICULTIES.indexOf(b.data.dificultad) || a.id.localeCompare(b.id),
 	);
-const present = DIFFICULTIES.filter((level) => exercises.some((exercise) => exercise.data.dificultad === level));
+const topic = (await getCollection('temas')).find((entry) => entry.id === tema);
+const counts: Record<string, number> = topic
+	? topic.data.practica
+	: Object.fromEntries(DIFFICULTIES.map((level) => [level, exercises.length]));
+const levels = DIFFICULTIES.filter(
+	(level) => counts[level] > 0 && exercises.some((exercise) => exercise.data.dificultad === level),
+);
+const messages = { drawn: t('csp.exercise.drawn') };
 ---
 
 {
 	exercises.length === 0 ? (
 		<p>{t('csp.exercise.none')}</p>
 	) : (
-		<csp-exercise-list>
-			{present.length > 1 && (
-				<div class="csp-exercise-filter not-content" role="group" aria-label={t('csp.exercise.filter')}>
-					<span>{t('csp.exercise.filter')}:</span>
-					<button type="button" aria-pressed="true" data-level="">
-						{t('csp.exercise.filter.all')}
-					</button>
-					{present.map((level) => (
-						<button type="button" aria-pressed="false" data-level={level}>
-							{t(`csp.exercise.difficulty.${level}`)}
+		<csp-exercise-list
+			data-counts={JSON.stringify(counts)}
+			data-levels={JSON.stringify(DIFFICULTIES)}
+			data-messages={JSON.stringify(messages)}
+		>
+			<div class="csp-exercise-toolbar not-content">
+				{levels.length > 1 && (
+					<div class="csp-exercise-filter" role="group" aria-label={t('csp.exercise.filter')}>
+						<span>{t('csp.exercise.filter')}:</span>
+						<button type="button" aria-pressed="true" data-level="">
+							{t('csp.exercise.filter.all')}
 						</button>
-					))}
-				</div>
-			)}
+						{levels.map((level) => (
+							<button type="button" aria-pressed="false" data-level={level}>
+								{t(`csp.exercise.difficulty.${level}`)}
+							</button>
+						))}
+					</div>
+				)}
+				<button type="button" class="csp-exercise-redraw" data-action="redraw">
+					{t('csp.exercise.redraw')}
+				</button>
+			</div>
+			<p class="csp-exercise-summary" aria-live="polite" />
+			<div class="csp-exercise-cards" />
 			{exercises.map((exercise, index) => (
-				<Exercise exercise={exercise} number={index + 1} concepts={concepts} />
+				<template data-id={`ejercicio-${nameOf(exercise.id)}`} data-level={exercise.data.dificultad}>
+					<Exercise exercise={exercise} number={index + 1} concepts={concepts} />
+				</template>
 			))}
 		</csp-exercise-list>
 	)
 }
 
 <script>
+	import { draw } from '../exercises/draw.js';
+
 	class ExerciseList extends HTMLElement {
+		bank = [...this.querySelectorAll<HTMLTemplateElement>(':scope > template')].map((template) => ({
+			id: template.dataset.id as string,
+			level: template.dataset.level as string,
+			template,
+		}));
+		counts: Record<string, number> = JSON.parse(this.dataset.counts ?? '{}');
+		levels: string[] = JSON.parse(this.dataset.levels ?? '[]');
+		messages: Record<string, string> = JSON.parse(this.dataset.messages ?? '{}');
+		cards = this.querySelector('.csp-exercise-cards') as HTMLElement;
+		filters = [...this.querySelectorAll<HTMLButtonElement>('.csp-exercise-filter button')];
+
 		connectedCallback() {
-			const buttons = [...this.querySelectorAll<HTMLButtonElement>('.csp-exercise-filter button')];
-			for (const button of buttons) {
-				button.addEventListener('click', () => {
-					const level = button.dataset.level;
-					for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
-					for (const card of this.querySelectorAll<HTMLElement>('csp-exercise')) {
-						card.hidden = Boolean(level) && card.dataset.dificultad !== level;
-					}
-				});
+			for (const button of this.filters) button.addEventListener('click', () => this.filter(button));
+			this.querySelector('[data-action="redraw"]')?.addEventListener('click', () => this.render());
+			window.addEventListener('hashchange', () => this.follow());
+			this.render(this.target());
+			this.follow();
+		}
+
+		/** Ejercicio del banco al que apunta la dirección, si lo hay. */
+		target() {
+			const id = decodeURIComponent(location.hash.slice(1));
+			return this.bank.some((item) => item.id === id) ? [id] : [];
+		}
+
+		/** Si la dirección apunta a un ejercicio, lo muestra (sorteando de nuevo si no estaba) y va a él. */
+		follow() {
+			const [id] = this.target();
+			if (!id) return;
+			if (!this.cards.querySelector(`#${CSS.escape(id)}`)) this.render([id]);
+			document.getElementById(id)?.scrollIntoView();
+		}
+
+		render(required: string[] = []) {
+			const drawn = draw(this.bank, this.counts, { levels: this.levels, required });
+			this.cards.replaceChildren(...drawn.map((item) => item.template.content.cloneNode(true)));
+			this.cards.querySelectorAll<HTMLElement>('[data-label]').forEach((label, index) => {
+				label.textContent = (label.dataset.label as string).replace('{number}', String(index + 1));
+			});
+			const summary = this.querySelector('.csp-exercise-summary') as HTMLElement;
+			summary.textContent = this.messages.drawn
+				.replace('{shown}', String(drawn.length))
+				.replace('{total}', String(this.bank.length));
+			const all = this.filters.find((button) => !button.dataset.level);
+			if (all) this.filter(all);
+		}
+
+		filter(button: HTMLButtonElement) {
+			const level = button.dataset.level;
+			for (const other of this.filters) other.setAttribute('aria-pressed', String(other === button));
+			for (const card of this.cards.querySelectorAll<HTMLElement>('csp-exercise')) {
+				card.hidden = Boolean(level) && card.dataset.dificultad !== level;
 			}
 		}
 	}
@@ -72,6 +140,14 @@ const present = DIFFICULTIES.filter((level) => exercises.some((exercise) => exer
 		display: block;
 	}
 
+	.csp-exercise-toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+	}
+
 	.csp-exercise-filter {
 		display: flex;
 		flex-wrap: wrap;
@@ -81,9 +157,11 @@ const present = DIFFICULTIES.filter((level) => exercises.some((exercise) => exer
 		color: var(--sl-color-gray-3);
 	}
 
-	.csp-exercise-filter button {
+	.csp-exercise-filter button,
+	.csp-exercise-redraw {
 		padding: 0.2rem 0.75rem;
 		font: inherit;
+		font-size: var(--sl-text-sm);
 		color: var(--sl-color-gray-2);
 		background: transparent;
 		border: 1px solid var(--sl-color-gray-5);
@@ -95,5 +173,14 @@ const present = DIFFICULTIES.filter((level) => exercises.some((exercise) => exer
 		color: var(--sl-color-black);
 		background: var(--sl-color-text-accent);
 		border-color: var(--sl-color-text-accent);
+	}
+
+	.csp-exercise-redraw:hover {
+		border-color: var(--sl-color-text-accent);
+	}
+
+	.csp-exercise-summary {
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-3);
 	}
 </style>

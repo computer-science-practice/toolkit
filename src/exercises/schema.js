@@ -69,6 +69,31 @@ export function exercisesLoader() {
 	return glob({ pattern: '*/*.{yaml,yml}', base: `./${EXERCISES_DIR}` });
 }
 
+/** Carpeta de la configuración de cada tema, desde la raíz del proyecto de la asignatura. */
+export const TOPICS_DIR = 'src/content/temas';
+
+/** Cuántos ejercicios de cada nivel. */
+const perLevel = z
+	.object({
+		baja: z.number().int().min(0).default(0),
+		media: z.number().int().min(0).default(0),
+		alta: z.number().int().min(0).default(0),
+	})
+	.strict();
+
+/**
+ * Configuración de un tema (`src/content/temas/<tema>.yaml`): cuántos ejercicios de cada nivel
+ * se sortean en la práctica. En `src/content.config.ts`:
+ *
+ *   temas: defineCollection({ loader: topicsLoader(), schema: topicSchema }),
+ */
+export const topicSchema = z.object({ practica: perLevel }).strict();
+
+/** Cargador de la configuración de los temas: un YAML por tema en `src/content/temas/`. */
+export function topicsLoader() {
+	return glob({ pattern: '*.{yaml,yml}', base: `./${TOPICS_DIR}` });
+}
+
 /** Tema de un ejercicio a partir de su id (`tema-1/…` → `tema-1`). */
 export const topicOf = (/** @type {string} */ id) => id.split('/')[0];
 

@@ -40,5 +40,7 @@
   "csp.exercise.chooseOne": "Elige una opción.",
   "csp.exercise.chooseMany": "Puede haber varias opciones correctas: marca todas.",
   "csp.exercise.answer": "Tu respuesta",
-  "csp.exercise.none": "Todavía no hay ejercicios de este tema."
+  "csp.exercise.none": "Todavía no hay ejercicios de este tema.",
+  "csp.exercise.redraw": "Otros ejercicios",
+  "csp.exercise.drawn": "{shown} ejercicios elegidos al azar de un banco de {total}."
 }

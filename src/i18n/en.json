@@ -40,5 +40,7 @@
   "csp.exercise.chooseOne": "Choose one option.",
   "csp.exercise.chooseMany": "There may be several correct options: tick them all.",
   "csp.exercise.answer": "Your answer",
-  "csp.exercise.none": "There are no exercises for this topic yet."
+  "csp.exercise.none": "There are no exercises for this topic yet.",
+  "csp.exercise.redraw": "Other exercises",
+  "csp.exercise.drawn": "{shown} exercises picked at random from a bank of {total}."
 }

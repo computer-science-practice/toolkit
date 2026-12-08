@@ -109,7 +109,11 @@ export const collections = {
 ```
 
 `ExerciseList.astro` (`<ExerciseList tema="tema-1" />`) muestra los ejercicios de un tema en
-tarjetas, con filtro por dificultad: comprobar, pistas una a una, solución y explicación. Los
+tarjetas, con filtro por dificultad: comprobar, pistas una a una, solución y explicación. En
+cada carga sortea del banco del tema cuántos de cada nivel dice su configuración,
+`src/content/temas/<tema>.yaml` (`practica: { baja: 3, media: 4, alta: 3 }`, colección
+`temas` con `topicSchema` y `topicsLoader()`); sin configuración salen todos. «Otros
+ejercicios» vuelve a sortear y un enlace a `#ejercicio-<id>` muestra siempre ese ejercicio. Los
 tipos comunes son `test` (una o varias opciones correctas, cada una con su porqué) y
 `respuesta-corta`. Una asignatura añade los suyos con su esquema
 (`exerciseSchema([miTipo])`) y su componente de respuesta (`exerciseTypes` en

@@ -53,7 +53,9 @@ const messages = Object.fromEntries(
 	<article aria-labelledby={`${anchor}-title`}>
 		<header class="csp-exercise-header not-content">
 			<h3 id={`${anchor}-title`}>
-				<a href={`#${anchor}`}>{t('csp.exercise.label').replace('{number}', String(number))}</a>
+				<a href={`#${anchor}`} data-label={t('csp.exercise.label')}>
+					{t('csp.exercise.label').replace('{number}', String(number))}
+				</a>
 			</h3>
 			<span class={`csp-exercise-difficulty csp-exercise-difficulty-${data.dificultad}`}>
 				{t(`csp.exercise.difficulty.${data.dificultad}`)}
