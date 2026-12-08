@@ -1,0 +1,99 @@
+---
+// Ejercicios de un tema, en tarjetas, con un filtro por dificultad. Va en la página del tema
+// dentro de «Ejercicios»: <ExerciseList tema="tema-1" />
+import { getCollection } from 'astro:content';
+import { DIFFICULTIES, topicOf } from '../exercises/schema.js';
+import Exercise from './exercises/Exercise.astro';
+
+interface Props {
+	/** Carpeta del tema en `src/content/ejercicios/`. */
+	tema: string;
+}
+
+const { tema } = Astro.props;
+const t = (key: string) => Astro.locals.t(key as any) as string;
+
+const concepts = new Map((await getCollection('conceptos')).map((entry) => [entry.id, entry.data]));
+const exercises = (await getCollection('ejercicios'))
+	.filter((exercise) => topicOf(exercise.id) === tema)
+	.sort(
+		(a, b) =>
+			DIFFICULTIES.indexOf(a.data.dificultad) - DIFFICULTIES.indexOf(b.data.dificultad) || a.id.localeCompare(b.id),
+	);
+const present = DIFFICULTIES.filter((level) => exercises.some((exercise) => exercise.data.dificultad === level));
+---
+
+{
+	exercises.length === 0 ? (
+		<p>{t('csp.exercise.none')}</p>
+	) : (
+		<csp-exercise-list>
+			{present.length > 1 && (
+				<div class="csp-exercise-filter not-content" role="group" aria-label={t('csp.exercise.filter')}>
+					<span>{t('csp.exercise.filter')}:</span>
+					<button type="button" aria-pressed="true" data-level="">
+						{t('csp.exercise.filter.all')}
+					</button>
+					{present.map((level) => (
+						<button type="button" aria-pressed="false" data-level={level}>
+							{t(`csp.exercise.difficulty.${level}`)}
+						</button>
+					))}
+				</div>
+			)}
+			{exercises.map((exercise, index) => (
+				<Exercise exercise={exercise} number={index + 1} concepts={concepts} />
+			))}
+		</csp-exercise-list>
+	)
+}
+
+<script>
+	class ExerciseList extends HTMLElement {
+		connectedCallback() {
+			const buttons = [...this.querySelectorAll<HTMLButtonElement>('.csp-exercise-filter button')];
+			for (const button of buttons) {
+				button.addEventListener('click', () => {
+					const level = button.dataset.level;
+					for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
+					for (const card of this.querySelectorAll<HTMLElement>('csp-exercise')) {
+						card.hidden = Boolean(level) && card.dataset.dificultad !== level;
+					}
+				});
+			}
+		}
+	}
+
+	customElements.define('csp-exercise-list', ExerciseList);
+</script>
+
+<style>
+	csp-exercise-list {
+		display: block;
+	}
+
+	.csp-exercise-filter {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-3);
+	}
+
+	.csp-exercise-filter button {
+		padding: 0.2rem 0.75rem;
+		font: inherit;
+		color: var(--sl-color-gray-2);
+		background: transparent;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 999px;
+		cursor: pointer;
+	}
+
+	.csp-exercise-filter button[aria-pressed='true'] {
+		color: var(--sl-color-black);
+		background: var(--sl-color-text-accent);
+		border-color: var(--sl-color-text-accent);
+	}
+</style>

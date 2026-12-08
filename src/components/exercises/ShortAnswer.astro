@@ -1,0 +1,78 @@
+---
+// Respuesta corta: un campo de texto. Se acepta cualquiera de las respuestas del ejercicio sin
+// distinguir mayúsculas, tildes ni espacios de más.
+interface Props {
+	exercise: any;
+	lang: 'es' | 'en';
+	id: string;
+}
+
+const { exercise, lang, id } = Astro.props;
+const t = (key: string) => Astro.locals.t(key as any) as string;
+const answers: string[] = exercise.respuestas[lang];
+---
+
+<csp-short-answer class="not-content" data-csp-answer data-answers={JSON.stringify(answers)}>
+	<label class="csp-short" for={`${id}-respuesta`}>{t('csp.exercise.answer')}</label>
+	<input class="csp-short-input" id={`${id}-respuesta`} type="text" autocomplete="off" spellcheck="false" />
+</csp-short-answer>
+
+<script>
+	const normalize = (value: string) =>
+		value.normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().replace(/\s+/g, ' ').toLowerCase();
+
+	class ShortAnswer extends HTMLElement {
+		answers: string[] = JSON.parse(this.dataset.answers ?? '[]');
+		field = this.querySelector('input') as HTMLInputElement;
+
+		connectedCallback() {
+			this.field.addEventListener('keydown', (event) => {
+				if (event.key !== 'Enter') return;
+				event.preventDefault();
+				this.closest('csp-exercise')?.querySelector<HTMLButtonElement>('[data-action="check"]')?.click();
+			});
+		}
+
+		check() {
+			const value = normalize(this.field.value);
+			if (!value) return null;
+			const correct = this.answers.some((answer) => normalize(answer) === value);
+			return { correct, score: correct ? 1 : 0 };
+		}
+
+		reveal() {
+			this.field.value = this.answers[0];
+		}
+	}
+
+	customElements.define('csp-short-answer', ShortAnswer);
+</script>
+
+<style>
+	csp-short-answer {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 0.75rem;
+		align-items: center;
+		margin-top: 1rem;
+	}
+
+	.csp-short {
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-3);
+	}
+
+	.csp-short-input {
+		padding: 0.4rem 0.75rem;
+		font: inherit;
+		color: var(--sl-color-white);
+		background: var(--sl-color-black);
+		border: 1px solid var(--sl-color-gray-4);
+		border-radius: 0.5rem;
+	}
+
+	.csp-short-input:focus-visible {
+		outline: 2px solid var(--sl-color-text-accent);
+		outline-offset: 1px;
+	}
+</style>

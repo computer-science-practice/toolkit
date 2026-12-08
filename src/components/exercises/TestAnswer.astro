@@ -1,0 +1,137 @@
+---
+// Respuesta de test: botones de opción si solo hay una correcta y casillas si hay varias. Al
+// comprobar, cada opción marcada dice si es correcta y por qué; la solución las explica todas.
+interface Props {
+	exercise: any;
+	lang: 'es' | 'en';
+	inline: (text: string) => string;
+	id: string;
+}
+
+const { exercise, lang, inline, id } = Astro.props;
+const t = (key: string) => Astro.locals.t(key as any) as string;
+const multiple = exercise.opciones.filter((option: any) => option.correcta).length > 1;
+---
+
+<csp-test-answer data-csp-answer>
+	<fieldset class="csp-test not-content">
+		<legend class="csp-test-legend">{t(multiple ? 'csp.exercise.chooseMany' : 'csp.exercise.chooseOne')}</legend>
+		{
+			exercise.opciones.map((option: any, index: number) => (
+				<div class="csp-test-option" data-correct={String(option.correcta)}>
+					<label>
+						<input type={multiple ? 'checkbox' : 'radio'} name={`${id}-respuesta`} value={index} />
+						<span set:html={inline(option.texto[lang])} />
+					</label>
+					<p class="csp-test-why" hidden set:html={inline(option.porque[lang])} />
+				</div>
+			))
+		}
+	</fieldset>
+</csp-test-answer>
+
+<script>
+	class TestAnswer extends HTMLElement {
+		options = [...this.querySelectorAll<HTMLElement>('.csp-test-option')];
+
+		connectedCallback() {
+			this.addEventListener('change', () => this.clear());
+		}
+
+		input(option: HTMLElement) {
+			return option.querySelector('input') as HTMLInputElement;
+		}
+
+		/** null si no hay nada marcado; si no, si es correcto (y una nota de 0 a 1). */
+		check() {
+			const chosen = this.options.filter((option) => this.input(option).checked);
+			if (chosen.length === 0) return null;
+			const correct = this.options.every(
+				(option) => this.input(option).checked === (option.dataset.correct === 'true'),
+			);
+			for (const option of chosen) this.mark(option);
+			return { correct, score: correct ? 1 : 0 };
+		}
+
+		reveal() {
+			for (const option of this.options) {
+				this.input(option).checked = option.dataset.correct === 'true';
+				this.mark(option);
+			}
+		}
+
+		mark(option: HTMLElement) {
+			option.dataset.result = option.dataset.correct === 'true' ? 'correct' : 'incorrect';
+			(option.querySelector('.csp-test-why') as HTMLElement).hidden = false;
+		}
+
+		clear() {
+			for (const option of this.options) {
+				delete option.dataset.result;
+				(option.querySelector('.csp-test-why') as HTMLElement).hidden = true;
+			}
+		}
+	}
+
+	customElements.define('csp-test-answer', TestAnswer);
+</script>
+
+<style>
+	csp-test-answer {
+		display: block;
+		margin-top: 1rem;
+	}
+
+	.csp-test {
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+
+	.csp-test-legend {
+		margin-bottom: 0.5rem;
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-3);
+	}
+
+	.csp-test-option {
+		margin-top: 0.5rem;
+		padding: 0.5rem 0.75rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-left-width: 4px;
+		border-radius: 0.5rem;
+		transition: border-color var(--csp-duration, 150ms) var(--csp-ease, ease);
+	}
+
+	.csp-test-option:has(input:checked) {
+		border-color: var(--sl-color-text-accent);
+	}
+
+	.csp-test-option[data-result='correct'],
+	.csp-test-option[data-result='correct']:has(input:checked) {
+		border-color: var(--sl-color-green);
+	}
+
+	.csp-test-option[data-result='incorrect'],
+	.csp-test-option[data-result='incorrect']:has(input:checked) {
+		border-color: var(--sl-color-red);
+	}
+
+	.csp-test-option label {
+		display: flex;
+		gap: 0.75rem;
+		align-items: baseline;
+		cursor: pointer;
+	}
+
+	.csp-test-option input {
+		flex-shrink: 0;
+		accent-color: var(--sl-color-text-accent);
+	}
+
+	.csp-test-why {
+		margin: 0.25rem 0 0 1.75rem;
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-2);
+	}
+</style>

@@ -92,6 +92,30 @@ La explicación completa de cada concepto va en el temario, dentro de `Explica.a
 Cada concepto se explica en un solo sitio por idioma, y explicar uno sin ficha detiene la
 compilación.
 
+## Ejercicios
+
+Cada ejercicio es un archivo `src/content/ejercicios/<tema>/<id>.yaml` de la asignatura, con
+tipo, dificultad (`baja`, `media`, `alta`), conceptos que practica, enunciado, pistas graduales,
+explicación y, si sale de un examen, su origen. Los textos van en los dos idiomas y admiten
+`fórmulas`, **negrita** y `[[concepto]]`. La colección se declara en `src/content.config.ts`:
+
+```ts
+import { exerciseSchema, exercisesLoader } from '@computer-science-practice/toolkit/exercises';
+
+export const collections = {
+  // …
+  ejercicios: defineCollection({ loader: exercisesLoader(), schema: exerciseSchema() }),
+};
+```
+
+`ExerciseList.astro` (`<ExerciseList tema="tema-1" />`) muestra los ejercicios de un tema en
+tarjetas, con filtro por dificultad: comprobar, pistas una a una, solución y explicación. Los
+tipos comunes son `test` (una o varias opciones correctas, cada una con su porqué) y
+`respuesta-corta`. Una asignatura añade los suyos con su esquema
+(`exerciseSchema([miTipo])`) y su componente de respuesta (`exerciseTypes` en
+`defineSubject`); el componente es un elemento con `data-csp-answer` que ofrece `check()` y
+`reveal()` (ver `scripts/exercise.js`).
+
 ## Despliegue automático
 
 El flujo común activa GitHub Pages en la asignatura la primera vez que se despliega, así que

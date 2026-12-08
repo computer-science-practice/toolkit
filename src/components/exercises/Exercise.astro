@@ -1,0 +1,262 @@
+---
+// Tarjeta de un ejercicio: enunciado, respuesta (según el tipo), «Comprobar», pistas una a
+// una, solución y explicación, y los conceptos que practica. El comportamiento está en
+// scripts/exercise.js; cada tipo de respuesta es un elemento con `check()` y `reveal()`.
+import type { CollectionEntry } from 'astro:content';
+import subject from 'virtual:csp/subject';
+import subjectTypes from 'virtual:csp/exercise-types';
+import { conceptHref, parseReference } from '../../concepts/links.js';
+import { renderInline, renderParagraphs } from '../../concepts/inline.js';
+import { nameOf } from '../../exercises/schema.js';
+import TestAnswer from './TestAnswer.astro';
+import ShortAnswer from './ShortAnswer.astro';
+
+interface Props {
+	exercise: CollectionEntry<'ejercicios'>;
+	number: number;
+	concepts: Map<string, any>;
+	/** Ancla de la tarjeta; por defecto, `ejercicio-<nombre>`. */
+	anchor?: string;
+}
+
+const { exercise, number, concepts, anchor = `ejercicio-${nameOf(exercise.id)}` } = Astro.props;
+const data = exercise.data as any;
+const lang = Astro.locals.starlightRoute.locale === 'en' ? 'en' : 'es';
+const t = (key: string) => Astro.locals.t(key as any) as string;
+const context = { lang, subject: subject.slug, concepts, path: `src/content/ejercicios/${exercise.id}.yaml` } as const;
+const inline = (text: string) => renderInline(text, context);
+const paragraphs = (text: string) => renderParagraphs(text, context);
+
+const types: Record<string, any> = { test: TestAnswer, 'respuesta-corta': ShortAnswer, ...subjectTypes };
+const Answer = types[data.tipo];
+if (!Answer) throw new Error(`${context.path}: no hay componente para el tipo «${data.tipo}».`);
+
+const practised = data.conceptos.map((reference: string) => {
+	const { subject: other, id } = parseReference(reference);
+	const local = other === null || other === subject.slug;
+	if (local && !concepts.has(id)) throw new Error(`${context.path}: el concepto «${id}» no tiene ficha.`);
+	return { href: conceptHref(reference, lang, subject.slug), label: local ? concepts.get(id).nombre[lang] : reference };
+});
+
+const messages = Object.fromEntries(
+	['correct', 'incorrect', 'empty', 'revealed', 'hintCount'].map((key) => [key, t(`csp.exercise.${key}`)]),
+);
+---
+
+<csp-exercise
+	class="csp-exercise"
+	id={anchor}
+	data-tipo={data.tipo}
+	data-dificultad={data.dificultad}
+	data-messages={JSON.stringify(messages)}
+>
+	<article aria-labelledby={`${anchor}-title`}>
+		<header class="csp-exercise-header not-content">
+			<h3 id={`${anchor}-title`}>
+				<a href={`#${anchor}`}>{t('csp.exercise.label').replace('{number}', String(number))}</a>
+			</h3>
+			<span class={`csp-exercise-difficulty csp-exercise-difficulty-${data.dificultad}`}>
+				{t(`csp.exercise.difficulty.${data.dificultad}`)}
+			</span>
+			{
+				data.origen && (
+					<span class="csp-exercise-origin">
+						{t('csp.exercise.origin').replace('{exam}', data.origen.examen).replace('{year}', String(data.origen.anio))}
+					</span>
+				)
+			}
+		</header>
+
+		<div class="csp-exercise-statement" set:html={paragraphs(data.enunciado[lang])} />
+
+		<Answer exercise={data} lang={lang} inline={inline} paragraphs={paragraphs} id={anchor} />
+
+		<div class="csp-exercise-actions not-content">
+			<button type="button" class="csp-exercise-check" data-action="check">{t('csp.exercise.check')}</button>
+			{
+				data.pistas.length > 0 && (
+					<button type="button" data-action="hint">
+						{t('csp.exercise.hintCount').replace('{current}', '1').replace('{total}', String(data.pistas.length))}
+					</button>
+				)
+			}
+			<button type="button" data-action="solution">{t('csp.exercise.solution')}</button>
+		</div>
+
+		<p class="csp-exercise-feedback" role="status" aria-live="polite"></p>
+
+		{
+			data.pistas.length > 0 && (
+				<ol class="csp-exercise-hints">
+					{data.pistas.map((hint: { es: string; en: string }) => (
+						<li hidden set:html={inline(hint[lang])} />
+					))}
+				</ol>
+			)
+		}
+
+		<section class="csp-exercise-explanation" hidden>
+			<h4>{t('csp.exercise.explanation')}</h4>
+			<Fragment set:html={paragraphs(data.explicacion[lang])} />
+		</section>
+
+		<footer class="csp-exercise-concepts not-content">
+			<span>{t('csp.exercise.concepts')}:</span>
+			<ul>
+				{
+					practised.map(({ href, label }: { href: string; label: string }) => (
+						<li>
+							<a href={href}>{label}</a>
+						</li>
+					))
+				}
+			</ul>
+		</footer>
+	</article>
+</csp-exercise>
+
+<script>
+	import '../../scripts/exercise.js';
+</script>
+
+<style>
+	.csp-exercise {
+		display: block;
+		margin-block: 1.5rem;
+		padding: 1rem 1.25rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.75rem;
+		scroll-margin-top: calc(var(--sl-nav-height) + 1.5rem);
+	}
+
+	.csp-exercise[hidden] {
+		display: none;
+	}
+
+	.csp-exercise-header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.5rem 0.75rem;
+	}
+
+	.csp-exercise-header h3 {
+		margin: 0;
+		font-size: var(--sl-text-lg);
+	}
+
+	.csp-exercise-header h3 a {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.csp-exercise-difficulty,
+	.csp-exercise-origin {
+		padding: 0.05rem 0.6rem;
+		font-size: var(--sl-text-xs);
+		border-radius: 999px;
+		border: 1px solid currentColor;
+	}
+
+	.csp-exercise-difficulty-baja {
+		color: var(--sl-color-green);
+	}
+
+	.csp-exercise-difficulty-media {
+		color: var(--sl-color-orange);
+	}
+
+	.csp-exercise-difficulty-alta {
+		color: var(--sl-color-red);
+	}
+
+	.csp-exercise-origin {
+		color: var(--sl-color-gray-3);
+	}
+
+	.csp-exercise-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin-top: 1rem;
+	}
+
+	.csp-exercise-actions button {
+		padding: 0.4rem 0.9rem;
+		font: inherit;
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-white);
+		background: transparent;
+		border: 1px solid var(--sl-color-gray-4);
+		border-radius: 0.5rem;
+		cursor: pointer;
+		transition: border-color var(--csp-duration, 150ms) var(--csp-ease, ease);
+	}
+
+	.csp-exercise-actions button:hover {
+		border-color: var(--sl-color-text-accent);
+	}
+
+	.csp-exercise-actions .csp-exercise-check {
+		color: var(--sl-color-black);
+		background: var(--sl-color-text-accent);
+		border-color: var(--sl-color-text-accent);
+	}
+
+	.csp-exercise-actions button:disabled {
+		opacity: 0.5;
+		cursor: default;
+	}
+
+	.csp-exercise-feedback:empty {
+		display: none;
+	}
+
+	.csp-exercise-feedback {
+		margin-top: 0.75rem;
+		font-weight: 600;
+	}
+
+	.csp-exercise-feedback[data-result='correct'] {
+		color: var(--sl-color-green);
+	}
+
+	.csp-exercise-feedback[data-result='incorrect'] {
+		color: var(--sl-color-red);
+	}
+
+	.csp-exercise-hints {
+		margin-top: 0.75rem;
+		color: var(--sl-color-gray-2);
+	}
+
+	.csp-exercise-explanation {
+		margin-top: 1rem;
+		padding: 0.75rem 1rem;
+		background: var(--sl-color-gray-6);
+		border-radius: 0.5rem;
+	}
+
+	.csp-exercise-explanation h4 {
+		margin: 0;
+		font-size: var(--sl-text-base);
+	}
+
+	.csp-exercise-concepts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 0.5rem;
+		margin-top: 1rem;
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-3);
+	}
+
+	.csp-exercise-concepts ul {
+		display: contents;
+		list-style: none;
+	}
+
+	.csp-exercise-concepts li {
+		margin: 0;
+	}
+</style>
