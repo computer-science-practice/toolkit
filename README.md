@@ -17,6 +17,9 @@ que instala este paquete y lo usa para:
   - `formula.js`: lee fórmulas en notación española (`¬ ∧ ∨ → ↔`) o con teclado normal
     (`~ & | -> <->`) según el convenio, y las escribe con los paréntesis justos;
   - `semantics.js`: tablas de verdad, equivalencia, tautologías y contraejemplos.
+- el editor de fórmulas (`components/FormulaEditor.astro`): campo con botones de símbolos y de
+  los átomos del ejercicio; mientras se escribe, dice cómo se lee la fórmula con el convenio
+  elegido o qué falla, y resalta dónde. Expone `formula` y lanza el evento `csp:formula`.
 
 Cada asignatura tiene libertad de estilo, pero estas partes son fijas.
 
