@@ -1,22 +1,29 @@
 ---
-// Pie común y fijo de todas las asignaturas, debajo del pie propio de Starlight.
+// Pie común de todas las asignaturas, debajo del pie propio de Starlight. El aviso de los planes
+// de estudio y los enlaces al equipo y al código solo salen en la portada de la asignatura: en
+// el resto de páginas no aportan nada mientras se estudia.
 import StarlightFooter from '@astrojs/starlight/components/Footer.astro';
 import subject from 'virtual:csp/subject';
 
 const t = Astro.locals.t;
-const { locale } = Astro.locals.starlightRoute;
+const { locale, id } = Astro.locals.starlightRoute;
+const isHome = id === '' || id === locale;
 const teamHref = new URL(`${locale ? `/${locale}` : ''}/#${subject.teamAnchor}`, Astro.site).href;
 ---
 
 <StarlightFooter />
 
-<div class="csp-footer">
-	<p>{t('csp.footer.notice' as any)}</p>
-	<p class="csp-links">
-		<a href={teamHref}>{t('csp.footer.team' as any)}</a>
-		<a href={subject.repository}>{t('csp.footer.repository' as any)}</a>
-	</p>
-</div>
+{
+	isHome && (
+		<div class="csp-footer">
+			<p>{t('csp.footer.notice' as any)}</p>
+			<p class="csp-links">
+				<a href={teamHref}>{t('csp.footer.team' as any)}</a>
+				<a href={subject.repository}>{t('csp.footer.repository' as any)}</a>
+			</p>
+		</div>
+	)
+}
 
 <style>
 	@layer starlight.core {
@@ -45,6 +52,7 @@ const teamHref = new URL(`${locale ? `/${locale}` : ''}/#${subject.teamAnchor}`,
 </style>
 
 <script>
-	// Ventanita de los enlaces a conceptos ([[concepto]]): el pie está en todas las páginas.
+	// Ventanita de los enlaces a conceptos ([[concepto]]): el pie (aunque vaya vacío) está en todas
+	// las páginas, así que el script se carga siempre.
 	import '../scripts/concept-tooltip.js';
 </script>
