@@ -4,7 +4,9 @@ Base compartida de **Computer Science Practice**. Cada asignatura es un reposito
 que instala este paquete y lo usa para:
 
 - la configuración común (dirección de la web, idiomas, secciones);
-- el encabezado y el pie comunes;
+- el encabezado y el pie comunes; en las asignaturas con fórmulas, el encabezado incluye el
+  selector del convenio de prioridad de las conectivas, que se guarda en el navegador
+  (`scripts/convention.js`);
 - las transiciones comunes (`styles/motion.css`), que respetan «reducir movimiento»;
 - abrir y cerrar ventanas emergentes con transición (`scripts/dialog.js`): CSS moderno y, en
   navegadores antiguos, [Motion](https://motion.dev) cargado solo cuando hace falta;
@@ -40,6 +42,7 @@ export default defineSubject({
   slug: 'logica',
   name: { es: 'Lógica', en: 'Logic' },
   description: { es: 'Descripción corta…', en: 'Short description…' },
+  formulas: true, // opcional: selector del convenio de prioridad en el encabezado
 });
 ```
 
