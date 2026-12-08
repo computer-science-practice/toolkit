@@ -1,6 +1,8 @@
 // @ts-check
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import en from './i18n/en.json' with { type: 'json' };
 import es from './i18n/es.json' with { type: 'json' };
 import { GITHUB_ORG, PROJECT_NAME, SECTIONS, SITE, SUBJECT_MANIFEST, TEAM_ANCHOR } from './project.js';
@@ -14,6 +16,7 @@ export const LOCALES = {
 };
 
 const SUBJECT_MODULE_ID = 'virtual:csp/subject';
+const HEADER_CONTROLS_ID = 'virtual:csp/header-controls';
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
@@ -21,8 +24,8 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * @property {string} slug Nombre del repositorio: español, minúsculas, sin tildes y con guiones.
  * @property {{ es: string; en: string }} name Nombre de la asignatura en los dos idiomas.
  * @property {{ es: string; en: string }} description Descripción corta en los dos idiomas, para la portada.
- * @property {boolean} [formulas] Si la asignatura usa fórmulas lógicas: muestra en el encabezado
- *   el selector del convenio de prioridad de las conectivas.
+ * @property {string} [headerControls] Componente propio de la asignatura para el encabezado (y el
+ *   menú móvil), con la ruta desde la raíz del proyecto: p. ej. `./src/components/HeaderControls.astro`.
  * @property {Partial<import('@astrojs/starlight/types').StarlightUserConfig>} [starlight]
  *   Opciones libres de Starlight (p. ej. `customCss`). Las partes fijas no se pueden cambiar.
  * @property {import('astro').AstroUserConfig} [astro] Opciones libres de Astro.
@@ -32,7 +35,7 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * Configuración completa de una asignatura: la usa su `astro.config.mjs`.
  * @param {SubjectOptions} options
  */
-export function defineSubject({ slug, name, description, formulas = false, starlight: free = {}, astro = {} }) {
+export function defineSubject({ slug, name, description, headerControls, starlight: free = {}, astro = {} }) {
 	if (!SLUG_PATTERN.test(slug)) {
 		throw new Error(`slug «${slug}» no válido: minúsculas, sin tildes y con guiones.`);
 	}
@@ -43,7 +46,7 @@ export function defineSubject({ slug, name, description, formulas = false, starl
 		throw new Error('description necesita una descripción corta en español (es) e inglés (en).');
 	}
 
-	const subject = { slug, name, description, formulas, sections: SECTIONS, teamAnchor: TEAM_ANCHOR, repository: `https://github.com/${GITHUB_ORG}/${slug}` };
+	const subject = { slug, name, description, hasHeaderControls: Boolean(headerControls), sections: SECTIONS, teamAnchor: TEAM_ANCHOR, repository: `https://github.com/${GITHUB_ORG}/${slug}` };
 
 	return defineConfig({
 		...astro,
@@ -51,7 +54,7 @@ export function defineSubject({ slug, name, description, formulas = false, starl
 		base: `/${slug}`,
 		vite: {
 			...astro.vite,
-			plugins: [...(astro.vite?.plugins ?? []), subjectModule(subject)],
+			plugins: [...(astro.vite?.plugins ?? []), subjectModule(subject), headerControlsModule(headerControls)],
 		},
 		integrations: [
 			starlight({
@@ -127,6 +130,27 @@ function subjectModule(subject) {
 		/** @param {string} id */
 		load(id) {
 			if (id === resolvedId) return `export default ${JSON.stringify(subject)};`;
+		},
+	};
+}
+
+/**
+ * Módulo virtual con los controles propios de la asignatura para el encabezado. Si no tiene,
+ * un componente vacío.
+ * @param {string | undefined} path Ruta desde la raíz del proyecto.
+ */
+function headerControlsModule(path) {
+	let root = process.cwd();
+	const empty = fileURLToPath(new URL('./components/NoHeaderControls.astro', import.meta.url));
+	return {
+		name: 'csp-header-controls',
+		/** @param {{ root: string }} config */
+		configResolved(config) {
+			root = config.root;
+		},
+		/** @param {string} id */
+		resolveId(id) {
+			if (id === HEADER_CONTROLS_ID) return path ? resolve(root, path) : empty;
 		},
 	};
 }

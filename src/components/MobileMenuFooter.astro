@@ -1,23 +1,25 @@
 ---
 // Pie del menú móvil: los controles del encabezado, que en pantallas pequeñas se ocultan.
-// Igual que el de Starlight, más el selector del convenio en las asignaturas con fórmulas.
+// Igual que el de Starlight, más los controles propios de la asignatura, si tiene.
 import Default from '@astrojs/starlight/components/MobileMenuFooter.astro';
 import subject from 'virtual:csp/subject';
-import ConventionSelect from './ConventionSelect.astro';
+import HeaderControls from 'virtual:csp/header-controls';
 ---
 
 {
-	subject.formulas && (
-		<div class="csp-mobile-convention">
-			<ConventionSelect />
+	subject.hasHeaderControls && (
+		<div class="csp-mobile-controls">
+			<HeaderControls />
 		</div>
 	)
 }
 <Default />
 
 <style>
-	.csp-mobile-convention {
+	.csp-mobile-controls {
 		display: flex;
+		flex-wrap: wrap;
+		gap: 1rem;
 		border-top: 1px solid var(--sl-color-gray-6);
 		padding: 0.5rem 0;
 	}
