@@ -86,9 +86,12 @@ class Exercise extends HTMLElement {
 		this.report({ correct: false, score: 0, revealed: true });
 	}
 
+	/** La explicación y los conceptos que practica: solo después de resolverlo. */
 	showExplanation() {
-		const explanation = /** @type {HTMLElement | null} */ (this.querySelector('.csp-exercise-explanation'));
-		if (explanation) explanation.hidden = false;
+		for (const selector of ['.csp-exercise-explanation', '.csp-exercise-concepts']) {
+			const element = /** @type {HTMLElement | null} */ (this.querySelector(selector));
+			if (element) element.hidden = false;
+		}
 	}
 
 	/**

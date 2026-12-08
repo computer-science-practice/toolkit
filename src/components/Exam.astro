@@ -208,11 +208,6 @@ const anchor = (exercise: (typeof all)[number]) => `pregunta-${topicOf(exercise.
 		display: none;
 	}
 
-	/* Los conceptos que practica cada pregunta darían pistas: solo al corregir. */
-	.csp-exam-questions[data-mode='exam'] :global(.csp-exercise-concepts) {
-		display: none;
-	}
-
 	.csp-exam-questions :global(.csp-exam-review-badge) {
 		padding: 0.05rem 0.6rem;
 		font-size: var(--sl-text-xs);

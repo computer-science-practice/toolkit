@@ -1,6 +1,8 @@
 ---
 // Tarjeta de un ejercicio: enunciado, respuesta (según el tipo), «Comprobar», pistas una a
-// una, solución y explicación, y los conceptos que practica. El comportamiento está en
+// una, solución y explicación, y los conceptos que practica. La explicación y los conceptos se
+// ven después de resolverlo (al acertar, al ver la solución o al corregir el examen): antes
+// darían pistas sobre el camino. El comportamiento está en
 // scripts/exercise.js; cada tipo de respuesta es un elemento con `check()` y `reveal()`.
 import type { CollectionEntry } from 'astro:content';
 import subject from 'virtual:csp/subject';
@@ -102,7 +104,7 @@ const messages = Object.fromEntries(
 			<Fragment set:html={paragraphs(data.explicacion[lang])} />
 		</section>
 
-		<footer class="csp-exercise-concepts not-content">
+		<footer class="csp-exercise-concepts not-content" hidden>
 			<span>{t('csp.exercise.concepts')}:</span>
 			<ul>
 				{
@@ -255,6 +257,10 @@ const messages = Object.fromEntries(
 		margin-top: 1rem;
 		font-size: var(--sl-text-sm);
 		color: var(--sl-color-gray-3);
+	}
+
+	.csp-exercise-concepts[hidden] {
+		display: none;
 	}
 
 	.csp-exercise-concepts ul {
