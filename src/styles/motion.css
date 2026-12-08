@@ -26,6 +26,23 @@ textarea {
 	transition-timing-function: var(--csp-ease);
 }
 
+/*
+ * Contenido que aparece al interactuar (explicación, pistas, mensajes, filas nuevas): entra con un
+ * fundido corto y un desplazamiento mínimo. Se usa con la clase `csp-appear` o con
+ * `animation: csp-appear var(--csp-duration-slow) var(--csp-ease)` en el propio estilo. La animación
+ * se repite cada vez que el elemento pasa de oculto a visible.
+ */
+@keyframes csp-appear {
+	from {
+		opacity: 0;
+		transform: translateY(0.25rem);
+	}
+}
+
+.csp-appear {
+	animation: csp-appear var(--csp-duration-slow) var(--csp-ease);
+}
+
 /* Ventanas emergentes: entran y salen con un fundido. */
 dialog {
 	opacity: 0;

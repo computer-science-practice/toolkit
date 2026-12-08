@@ -219,6 +219,7 @@ const messages = Object.fromEntries(
 	.csp-exercise-feedback {
 		margin-top: 0.75rem;
 		font-weight: 600;
+		animation: csp-appear var(--csp-duration-slow) var(--csp-ease);
 	}
 
 	.csp-exercise-feedback[data-result='correct'] {
@@ -238,11 +239,16 @@ const messages = Object.fromEntries(
 		color: var(--sl-color-gray-2);
 	}
 
+	.csp-exercise-hints > li {
+		animation: csp-appear var(--csp-duration-slow) var(--csp-ease);
+	}
+
 	.csp-exercise-explanation {
 		margin-top: 1rem;
 		padding: 0.75rem 1rem;
 		background: var(--sl-color-gray-6);
 		border-radius: 0.5rem;
+		animation: csp-appear var(--csp-duration-slow) var(--csp-ease);
 	}
 
 	.csp-exercise-explanation h4 {
@@ -257,6 +263,7 @@ const messages = Object.fromEntries(
 		margin-top: 1rem;
 		font-size: var(--sl-text-sm);
 		color: var(--sl-color-gray-3);
+		animation: csp-appear var(--csp-duration-slow) var(--csp-ease);
 	}
 
 	.csp-exercise-concepts[hidden] {
