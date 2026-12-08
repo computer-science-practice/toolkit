@@ -1,0 +1,269 @@
+---
+// Editor de fórmulas: campo de texto con botones de símbolos. Se puede escribir con la
+// notación española (¬ ∧ ∨ → ↔) o con teclado normal (~ & | -> <->). Mientras se escribe,
+// dice cómo se lee la fórmula con el convenio elegido o qué falla.
+//
+// Lo usan los ejercicios: el elemento expone `formula` (la fórmula leída, o null) y `text`, y
+// lanza `csp:formula` (con burbuja) cada vez que cambian.
+
+interface Props {
+	/** Texto de la etiqueta del campo. Por defecto, «Fórmula». */
+	label?: string;
+	/** Átomos del ejercicio, para tener un botón de cada uno. */
+	atoms?: string[];
+	/** Texto inicial. */
+	value?: string;
+}
+
+const { label, atoms = [], value = '' } = Astro.props;
+const t = Astro.locals.t;
+
+const id = `csp-formula-${Math.random().toString(36).slice(2, 9)}`;
+
+const connectives = [
+	{ symbol: '¬', name: 'not' },
+	{ symbol: '∧', name: 'and' },
+	{ symbol: '∨', name: 'or' },
+	{ symbol: '→', name: 'imp' },
+	{ symbol: '↔', name: 'iff' },
+	{ symbol: '(', name: 'open' },
+	{ symbol: ')', name: 'close' },
+].map((item) => ({ ...item, label: t(`csp.formula.symbol.${item.name}` as any) }));
+
+const messageKeys = [
+	'csp.formula.reading',
+	...['empty', 'invalid-character', 'unexpected-token', 'unexpected-end', 'unclosed-paren', 'ambiguous-mix', 'ambiguous-chain'].map(
+		(code) => `csp.formula.error.${code}`,
+	),
+];
+const messages = Object.fromEntries(messageKeys.map((key) => [key, t(key as any)]));
+---
+
+<csp-formula-editor class="csp-formula-editor not-content" data-messages={JSON.stringify(messages)}>
+	<label class="csp-formula-label" for={id}>{label ?? t('csp.formula.label' as any)}</label>
+	<input
+		id={id}
+		class="csp-formula-input"
+		type="text"
+		value={value}
+		autocomplete="off"
+		autocapitalize="off"
+		spellcheck="false"
+		aria-describedby={`${id}-feedback ${id}-keyboard`}
+	/>
+
+	<div class="csp-formula-toolbar" role="group" aria-label={t('csp.formula.symbols' as any)}>
+		{
+			connectives.map(({ symbol, label }) => (
+				<button type="button" data-insert={symbol} aria-label={label} title={label}>
+					{symbol}
+				</button>
+			))
+		}
+		{
+			atoms.length > 0 && (
+				<span class="csp-formula-atoms" role="group" aria-label={t('csp.formula.atoms' as any)}>
+					{atoms.map((atom) => (
+						<button type="button" data-insert={atom}>
+							{atom}
+						</button>
+					))}
+				</span>
+			)
+		}
+	</div>
+
+	<p class="csp-formula-keyboard" id={`${id}-keyboard`}>{t('csp.formula.keyboard' as any)}</p>
+	<p class="csp-formula-feedback" id={`${id}-feedback`} aria-live="polite"></p>
+</csp-formula-editor>
+
+<style>
+	@layer starlight.components {
+		.csp-formula-editor {
+			display: grid;
+			gap: 0.5rem;
+			margin-block: 1rem;
+		}
+
+		.csp-formula-label {
+			font-weight: 600;
+			color: var(--sl-color-white);
+		}
+
+		.csp-formula-input {
+			width: 100%;
+			padding: 0.5rem 0.75rem;
+			font-size: var(--sl-text-lg);
+			color: var(--sl-color-white);
+			background: var(--sl-color-black);
+			border: 1px solid var(--sl-color-gray-5);
+			border-radius: 0.5rem;
+		}
+
+		.csp-formula-input:focus-visible {
+			outline: 2px solid var(--sl-color-text-accent);
+			outline-offset: 1px;
+		}
+
+		.csp-formula-input[aria-invalid='true'] {
+			border-color: var(--sl-color-red);
+		}
+
+		.csp-formula-toolbar,
+		.csp-formula-atoms {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.375rem;
+		}
+
+		.csp-formula-atoms {
+			padding-inline-start: 0.5rem;
+			border-inline-start: 1px solid var(--sl-color-gray-5);
+		}
+
+		.csp-formula-toolbar button {
+			min-width: 2.75rem;
+			min-height: 2.75rem;
+			padding: 0 0.5rem;
+			font-size: var(--sl-text-lg);
+			color: var(--sl-color-white);
+			background: var(--sl-color-gray-6);
+			border: 1px solid var(--sl-color-gray-5);
+			border-radius: 0.5rem;
+			cursor: pointer;
+		}
+
+		.csp-formula-toolbar button:hover {
+			border-color: var(--sl-color-text-accent);
+		}
+
+		.csp-formula-toolbar button:focus-visible {
+			outline: 2px solid var(--sl-color-text-accent);
+			outline-offset: 1px;
+		}
+
+		.csp-formula-keyboard {
+			margin: 0;
+			font-size: var(--sl-text-sm);
+			color: var(--sl-color-gray-3);
+		}
+
+		.csp-formula-feedback {
+			margin: 0;
+			min-height: 1.5em;
+		}
+
+		.csp-formula-feedback:empty {
+			display: none;
+		}
+
+		.csp-formula-feedback :global(.csp-formula-reading) {
+			font-size: var(--sl-text-lg);
+			color: var(--sl-color-white);
+		}
+
+		.csp-formula-feedback :global(.csp-formula-error) {
+			color: var(--sl-color-red-high);
+		}
+
+		.csp-formula-feedback :global(.csp-formula-source) {
+			display: block;
+			margin-top: 0.25rem;
+			font-size: var(--sl-text-lg);
+			color: var(--sl-color-white);
+			white-space: pre-wrap;
+		}
+
+		.csp-formula-feedback :global(mark) {
+			padding: 0 0.1em;
+			color: var(--sl-color-white);
+			background: var(--sl-color-red-low);
+			border-bottom: 2px solid var(--sl-color-red);
+		}
+	}
+</style>
+
+<script>
+	import { onConventionChange, loadConvention } from '../scripts/convention.js';
+	import { formulaFeedback, insertAt } from '../scripts/formula-feedback.js';
+	import type { Formula } from '../logic/formula.js';
+
+	class FormulaEditor extends HTMLElement {
+		formula: Formula | null = null;
+		text = '';
+		#convention = loadConvention();
+		#messages: Record<string, string> = {};
+
+		connectedCallback() {
+			const input = this.querySelector('input');
+			const feedback = this.querySelector('.csp-formula-feedback');
+			if (!input || !feedback) return;
+			this.#messages = JSON.parse(this.dataset.messages ?? '{}');
+
+			const update = () => this.#update(input, feedback as HTMLElement);
+			input.addEventListener('input', update);
+
+			this.querySelectorAll<HTMLButtonElement>('button[data-insert]').forEach((button) => {
+				// Que pulsar el botón no quite el foco ni la selección del campo.
+				button.addEventListener('mousedown', (event) => event.preventDefault());
+				button.addEventListener('click', () => {
+					const start = input.selectionStart ?? input.value.length;
+					const end = input.selectionEnd ?? start;
+					const result = insertAt(input.value, start, end, button.dataset.insert ?? '');
+					input.value = result.text;
+					input.focus();
+					input.setSelectionRange(result.cursor, result.cursor);
+					update();
+				});
+			});
+
+			onConventionChange((id) => {
+				this.#convention = id;
+				update();
+			});
+		}
+
+		#update(input: HTMLInputElement, feedback: HTMLElement) {
+			this.text = input.value;
+			const result = formulaFeedback(input.value, this.#convention, this.#messages);
+			this.formula = result.ok ? result.formula : null;
+
+			feedback.replaceChildren();
+			if (result.ok) {
+				input.removeAttribute('aria-invalid');
+				feedback.append(this.#messages['csp.formula.reading'] + ' ', span('csp-formula-reading', result.reading));
+			} else if (result.empty) {
+				input.removeAttribute('aria-invalid');
+			} else {
+				input.setAttribute('aria-invalid', 'true');
+				feedback.append(span('csp-formula-error', result.message), source(input.value, result.position, result.length));
+			}
+
+			this.dispatchEvent(
+				new CustomEvent('csp:formula', { bubbles: true, detail: { text: this.text, formula: this.formula } }),
+			);
+		}
+	}
+
+	function span(className: string, text: string) {
+		const element = document.createElement('span');
+		element.className = className;
+		element.textContent = text;
+		return element;
+	}
+
+	/** El texto escrito con la parte del problema resaltada. */
+	function source(text: string, position: number, length: number) {
+		const element = span('csp-formula-source', '');
+		const mark = document.createElement('mark');
+		// Si el problema está al final, se resalta un hueco donde falta algo.
+		mark.textContent = length > 0 ? text.slice(position, position + length) : ' ';
+		element.append(text.slice(0, position), mark, length > 0 ? text.slice(position + length) : '');
+		element.setAttribute('aria-hidden', 'true');
+		return element;
+	}
+
+	if (!customElements.get('csp-formula-editor')) {
+		customElements.define('csp-formula-editor', FormulaEditor);
+	}
+</script>
