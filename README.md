@@ -66,6 +66,27 @@ jobs:
     secrets: inherit
 ```
 
+## Fichas de concepto
+
+Cada concepto es un archivo `src/content/conceptos/<id>.yaml` de la asignatura, con nombre, tipo
+(`definicion`, `ley`, `regla`, `teorema` o `metodo`), definición y, si hace falta, fórmula,
+ejemplo, otros nombres, conceptos relacionados y errores frecuentes. La colección se declara en
+`src/content.config.ts`:
+
+```ts
+import { conceptSchema, conceptsLoader } from '@computer-science-practice/toolkit/concepts';
+
+export const collections = {
+  // …
+  conceptos: defineCollection({ loader: conceptsLoader(), schema: conceptSchema }),
+};
+```
+
+Con eso, cada ficha tiene su página (`/conceptos/<id>/`) y `ConceptList.astro` muestra el
+glosario. En el contenido, `[[id]]` o `[[id|texto]]` enlaza a la ficha y, al pasar el ratón,
+enfocar con el teclado o tocar una vez, muestra una ventanita con la definición; `[[otra/id]]`
+enlaza a la ficha de otra asignatura. Un `[[id]]` sin ficha detiene la compilación.
+
 ## Despliegue automático
 
 El flujo común activa GitHub Pages en la asignatura la primera vez que se despliega, así que

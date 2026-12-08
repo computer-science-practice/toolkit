@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import en from './i18n/en.json' with { type: 'json' };
 import es from './i18n/es.json' with { type: 'json' };
+import { conceptLinksIntegration } from './concepts/markdown.js';
 import { GITHUB_ORG, PROJECT_NAME, SECTIONS, SITE, SUBJECT_MANIFEST, TEAM_ANCHOR } from './project.js';
 
 export * from './project.js';
@@ -60,7 +61,11 @@ export function defineSubject({ slug, name, description, headerControls, starlig
 			starlight({
 				...free,
 				title: PROJECT_NAME,
-				customCss: ['@computer-science-practice/toolkit/styles/motion.css', ...(free.customCss ?? [])],
+				customCss: [
+					'@computer-science-practice/toolkit/styles/motion.css',
+					'@computer-science-practice/toolkit/styles/concepts.css',
+					...(free.customCss ?? []),
+				],
 				defaultLocale: 'root',
 				locales: LOCALES,
 				sidebar: SECTIONS.map((section) => ({
@@ -83,6 +88,7 @@ export function defineSubject({ slug, name, description, headerControls, starlig
 			}),
 			subjectManifest(),
 			conceptPages(),
+			conceptLinksIntegration(slug),
 			...(astro.integrations ?? []),
 		],
 	});
