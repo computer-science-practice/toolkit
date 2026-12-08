@@ -1,25 +1,38 @@
 ---
 // Página de cada ficha de concepto, en los dos idiomas: /conceptos/<id>/ y /en/conceptos/<id>/.
-// Es un recordatorio: nombre, definición, fórmula, ejemplo, errores típicos y relacionados.
+// Es un recordatorio: nombre, definición, fórmula, ejemplo, errores típicos y relacionados;
+// «Ver en el temario» lleva a la explicación completa, marcada con <Explica>.
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import subject from 'virtual:csp/subject';
 import { conceptHref, parseReference } from '../concepts/links.js';
+import { explanationAnchor, findExplanations } from '../concepts/explained.js';
 
 export async function getStaticPaths() {
 	const concepts = await getCollection('conceptos');
-	return concepts.flatMap((concept) => [
-		{ params: { lang: undefined, concepto: concept.id }, props: { concept, lang: 'es' as const } },
-		{ params: { lang: 'en', concepto: concept.id }, props: { concept, lang: 'en' as const } },
-	]);
+	const docs = await getCollection('docs');
+	const explanations = findExplanations(
+		docs.map((entry) => ({ id: entry.id, body: entry.body, title: entry.data.title })),
+	);
+	const explanation = (id: string, lang: 'es' | 'en') => {
+		const entry = explanations[lang].get(id);
+		return entry ? { title: entry.title, href: `/${subject.slug}/${entry.id}/#${explanationAnchor(id)}` } : null;
+	};
+	return concepts.flatMap((concept) =>
+		(['es', 'en'] as const).map((lang) => ({
+			params: { lang: lang === 'es' ? undefined : lang, concepto: concept.id },
+			props: { concept, lang, explanation: explanation(concept.id, lang) },
+		})),
+	);
 }
 
 interface Props {
 	concept: CollectionEntry<'conceptos'>;
 	lang: 'es' | 'en';
+	explanation: { title: string; href: string } | null;
 }
 
-const { concept, lang } = Astro.props;
+const { concept, lang, explanation } = Astro.props;
 const { data } = concept;
 const t = Astro.locals.t;
 
@@ -52,6 +65,17 @@ const sections = [
 					<figcaption class="sr-only">{t('csp.concept.formula' as any)}</figcaption>
 					<p>{data.formula}</p>
 				</figure>
+			)
+		}
+
+		{
+			explanation && (
+				<p class="csp-concept-more">
+					<a href={explanation.href}>
+						{t('csp.concept.more' as any)}
+						<span class="csp-concept-more-topic">{explanation.title}</span>
+					</a>
+				</p>
 			)
 		}
 
@@ -118,6 +142,26 @@ const sections = [
 		color: var(--sl-color-white);
 		background: var(--sl-color-gray-6);
 		border-radius: 0.5rem;
+	}
+
+	.csp-concept-more a {
+		display: inline-flex;
+		flex-direction: column;
+		padding: 0.5rem 1rem;
+		text-decoration: none;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.5rem;
+		transition: border-color var(--csp-duration, 150ms) var(--csp-ease, ease-out);
+	}
+
+	.csp-concept-more a:hover,
+	.csp-concept-more a:focus-visible {
+		border-color: var(--sl-color-text-accent);
+	}
+
+	.csp-concept-more-topic {
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-2);
 	}
 
 	.csp-concept-related {

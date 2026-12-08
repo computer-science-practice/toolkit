@@ -87,6 +87,11 @@ glosario. En el contenido, `[[id]]` o `[[id|texto]]` enlaza a la ficha y, al pas
 enfocar con el teclado o tocar una vez, muestra una ventanita con la definición; `[[otra/id]]`
 enlaza a la ficha de otra asignatura. Un `[[id]]` sin ficha detiene la compilación.
 
+La explicación completa de cada concepto va en el temario, dentro de `Explica.astro`
+(`<Explica concepto="id"> … </Explica>`, en MDX); la ficha enlaza allí con «Ver en el temario».
+Cada concepto se explica en un solo sitio por idioma, y explicar uno sin ficha detiene la
+compilación.
+
 ## Despliegue automático
 
 El flujo común activa GitHub Pages en la asignatura la primera vez que se despliega, así que

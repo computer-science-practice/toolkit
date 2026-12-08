@@ -1,0 +1,43 @@
+---
+// Marca la explicación completa de un concepto en el temario. La ficha del concepto enlaza aquí
+// con «Ver en el temario». Uso en MDX: <Explica concepto="id"> … </Explica>
+import { getEntry } from 'astro:content';
+import { explanationAnchor } from '../concepts/explained.js';
+
+interface Props {
+	concepto: string;
+}
+
+const { concepto } = Astro.props;
+if (!(await getEntry('conceptos', concepto))) {
+	throw new Error(
+		`<Explica concepto="${concepto}">: no existe la ficha src/content/conceptos/${concepto}.yaml`,
+	);
+}
+---
+
+<section id={explanationAnchor(concepto)} class="csp-explica" data-concepto={concepto}>
+	<slot />
+</section>
+
+<style>
+	.csp-explica {
+		scroll-margin-top: calc(var(--sl-nav-height) + 1.5rem);
+	}
+
+	.csp-explica:target {
+		animation: csp-explica-destaca 2s var(--csp-ease, ease-out);
+	}
+
+	@keyframes csp-explica-destaca {
+		from {
+			background: var(--sl-color-accent-low);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.csp-explica:target {
+			animation: none;
+		}
+	}
+</style>
