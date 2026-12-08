@@ -16,11 +16,15 @@
     "./routes/*": "./src/routes/*",
     "./i18n/*": "./src/i18n/*",
     "./styles/*": "./src/styles/*",
-    "./scripts/*": "./src/scripts/*"
+    "./scripts/*": "./src/scripts/*",
+    "./logic/*": "./src/logic/*"
   },
   "files": [
     "src"
   ],
+  "scripts": {
+    "test": "node --test 'test/**/*.test.js'"
+  },
   "dependencies": {
     "motion": "^15.0.1"
   },
