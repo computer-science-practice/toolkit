@@ -113,7 +113,13 @@ tarjetas, con filtro por dificultad: comprobar, pistas una a una, solución y ex
 cada carga sortea del banco del tema cuántos de cada nivel dice su configuración,
 `src/content/temas/<tema>.yaml` (`practica: { baja: 3, media: 4, alta: 3 }`, colección
 `temas` con `topicSchema` y `topicsLoader()`); sin configuración salen todos. «Otros
-ejercicios» vuelve a sortear y un enlace a `#ejercicio-<id>` muestra siempre ese ejercicio. Los
+ejercicios» vuelve a sortear y un enlace a `#ejercicio-<id>` muestra siempre ese ejercicio.
+
+`Exam.astro` (`<Exam tema="tema-1" />`, en `ejercicios/<tema>/examen`) es el examen del tema:
+en cada intento sortea las preguntas que dice `examen` en la configuración del tema
+(`{ baja, media, alta, anteriores }`; `anteriores` son preguntas de repaso de temas
+anteriores). Sin pistas ni soluciones durante el examen; al entregar se corrige todo y sale la
+nota de 0 a 10 (aprobado con 5). Los
 tipos comunes son `test` (una o varias opciones correctas, cada una con su porqué) y
 `respuesta-corta`. Una asignatura añade los suyos con su esquema
 (`exerciseSchema([miTipo])`) y su componente de respuesta (`exerciseTypes` en

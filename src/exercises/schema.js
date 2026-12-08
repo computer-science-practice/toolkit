@@ -83,11 +83,17 @@ const perLevel = z
 
 /**
  * Configuración de un tema (`src/content/temas/<tema>.yaml`): cuántos ejercicios de cada nivel
- * se sortean en la práctica. En `src/content.config.ts`:
+ * se sortean en la práctica y cómo es el examen. En `src/content.config.ts`:
  *
  *   temas: defineCollection({ loader: topicsLoader(), schema: topicSchema }),
  */
-export const topicSchema = z.object({ practica: perLevel }).strict();
+export const topicSchema = z
+	.object({
+		practica: perLevel,
+		/** Examen: cuántas preguntas de cada nivel del tema y cuántas de temas anteriores. */
+		examen: perLevel.extend({ anteriores: z.number().int().min(0).default(0) }).optional(),
+	})
+	.strict();
 
 /** Cargador de la configuración de los temas: un YAML por tema en `src/content/temas/`. */
 export function topicsLoader() {
@@ -96,6 +102,9 @@ export function topicsLoader() {
 
 /** Tema de un ejercicio a partir de su id (`tema-1/…` → `tema-1`). */
 export const topicOf = (/** @type {string} */ id) => id.split('/')[0];
+
+/** Número de un tema a partir de su carpeta (`tema-3` → 3), para saber cuáles van antes. */
+export const topicNumber = (/** @type {string} */ topic) => Number(/(\d+)$/.exec(topic)?.[1] ?? NaN);
 
 /** Nombre del ejercicio dentro de su tema (`tema-1/conectivas` → `conectivas`). */
 export const nameOf = (/** @type {string} */ id) => id.split('/').slice(1).join('/');

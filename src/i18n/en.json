@@ -42,5 +42,20 @@
   "csp.exercise.answer": "Your answer",
   "csp.exercise.none": "There are no exercises for this topic yet.",
   "csp.exercise.redraw": "Other exercises",
-  "csp.exercise.drawn": "{shown} exercises picked at random from a bank of {total}."
+  "csp.exercise.drawn": "{shown} exercises picked at random from a bank of {total}.",
+  "csp.exercise.unanswered": "Not answered.",
+  "csp.exercise.partial": "Partly right: {percent}% correct.",
+  "csp.exercise.graded": "Not correct.",
+  "csp.exam.summary": "{questions} questions. Marked from 0 to 10; 5 is a pass.",
+  "csp.exam.previous": "{count} of them review earlier topics.",
+  "csp.exam.rules": "There are no hints or solutions during the exam: everything is marked when you hand it in.",
+  "csp.exam.start": "Start the exam",
+  "csp.exam.again": "Take another exam",
+  "csp.exam.submit": "Hand in",
+  "csp.exam.grade": "Mark: {grade} out of 10",
+  "csp.exam.passed": "Pass",
+  "csp.exam.failed": "Fail",
+  "csp.exam.review": "Below, each question is marked, with its explanation.",
+  "csp.exam.fromPrevious": "Review",
+  "csp.exam.question": "Question {number}"
 }

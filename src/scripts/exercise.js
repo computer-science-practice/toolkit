@@ -61,6 +61,23 @@ class Exercise extends HTMLElement {
 		button.textContent = this.messages.hintCount.replace('{current}', String(next)).replace('{total}', String(total));
 	}
 
+	/**
+	 * Corrección de examen: comprueba la respuesta (sin responder cuenta 0), dice el resultado,
+	 * muestra la explicación y bloquea la respuesta. Devuelve la nota de 0 a 1.
+	 */
+	grade() {
+		const result = this.answer.check();
+		const score = result ? result.score : 0;
+		if (!result) this.say(this.messages.unanswered, 'incorrect');
+		else if (result.correct) this.say(this.messages.correct, 'correct');
+		else if (score > 0) {
+			this.say(this.messages.partial.replace('{percent}', String(Math.round(score * 100))), 'partial');
+		} else this.say(this.messages.graded, 'incorrect');
+		this.showExplanation();
+		/** @type {HTMLElement} */ (/** @type {unknown} */ (this.answer)).inert = true;
+		return score;
+	}
+
 	solution() {
 		this.revealed = true;
 		this.answer.reveal();

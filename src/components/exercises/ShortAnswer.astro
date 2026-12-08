@@ -29,7 +29,9 @@ const answers: string[] = exercise.respuestas[lang];
 			this.field.addEventListener('keydown', (event) => {
 				if (event.key !== 'Enter') return;
 				event.preventDefault();
-				this.closest('csp-exercise')?.querySelector<HTMLButtonElement>('[data-action="check"]')?.click();
+				// Solo si «Comprobar» está a la vista: en un examen está oculto y no se corrige hasta entregar.
+				const check = this.closest('csp-exercise')?.querySelector<HTMLButtonElement>('[data-action="check"]');
+				if (check && check.offsetParent !== null) check.click();
 			});
 		}
 

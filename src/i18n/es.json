@@ -42,5 +42,20 @@
   "csp.exercise.answer": "Tu respuesta",
   "csp.exercise.none": "Todavía no hay ejercicios de este tema.",
   "csp.exercise.redraw": "Otros ejercicios",
-  "csp.exercise.drawn": "{shown} ejercicios elegidos al azar de un banco de {total}."
+  "csp.exercise.drawn": "{shown} ejercicios elegidos al azar de un banco de {total}.",
+  "csp.exercise.unanswered": "Sin responder.",
+  "csp.exercise.partial": "En parte: {percent} % bien.",
+  "csp.exercise.graded": "No es correcto.",
+  "csp.exam.summary": "{questions} preguntas. Nota de 0 a 10; se aprueba con un 5.",
+  "csp.exam.previous": "{count} de ellas son de repaso de temas anteriores.",
+  "csp.exam.rules": "Durante el examen no hay pistas ni soluciones: todo se corrige al entregar.",
+  "csp.exam.start": "Empezar el examen",
+  "csp.exam.again": "Hacer otro examen",
+  "csp.exam.submit": "Entregar",
+  "csp.exam.grade": "Nota: {grade} sobre 10",
+  "csp.exam.passed": "Aprobado",
+  "csp.exam.failed": "Suspenso",
+  "csp.exam.review": "Debajo tienes cada pregunta corregida, con su explicación.",
+  "csp.exam.fromPrevious": "Repaso",
+  "csp.exam.question": "Pregunta {number}"
 }

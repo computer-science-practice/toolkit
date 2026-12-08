@@ -39,7 +39,7 @@ const practised = data.conceptos.map((reference: string) => {
 });
 
 const messages = Object.fromEntries(
-	['correct', 'incorrect', 'empty', 'revealed', 'hintCount'].map((key) => [key, t(`csp.exercise.${key}`)]),
+	['correct', 'incorrect', 'empty', 'revealed', 'hintCount', 'unanswered', 'partial', 'graded'].map((key) => [key, t(`csp.exercise.${key}`)]),
 );
 ---
 
@@ -225,6 +225,10 @@ const messages = Object.fromEntries(
 
 	.csp-exercise-feedback[data-result='incorrect'] {
 		color: var(--sl-color-red);
+	}
+
+	.csp-exercise-feedback[data-result='partial'] {
+		color: var(--sl-color-orange);
 	}
 
 	.csp-exercise-hints {
