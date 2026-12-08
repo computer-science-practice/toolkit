@@ -16,7 +16,8 @@
     "./routes/*": "./src/routes/*",
     "./i18n/*": "./src/i18n/*",
     "./styles/*": "./src/styles/*",
-    "./scripts/*": "./src/scripts/*"
+    "./scripts/*": "./src/scripts/*",
+    "./concepts": "./src/concepts/index.js"
   },
   "files": [
     "src"
