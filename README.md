@@ -8,7 +8,13 @@ que instala este paquete y lo usa para:
 - las transiciones comunes (`styles/motion.css`), que respetan «reducir movimiento»;
 - abrir y cerrar ventanas emergentes con transición (`scripts/dialog.js`): CSS moderno y, en
   navegadores antiguos, [Motion](https://motion.dev) cargado solo cuando hace falta;
-- el despliegue a GitHub Pages.
+- el despliegue a GitHub Pages;
+- la lógica de las fórmulas (`logic/`), sin dependencias:
+  - `conventions.js`: convenios de prioridad de las conectivas, de una lista cerrada
+    (estricto, que es el predeterminado, habitual y UOC);
+  - `formula.js`: lee fórmulas en notación española (`¬ ∧ ∨ → ↔`) o con teclado normal
+    (`~ & | -> <->`) según el convenio, y las escribe con los paréntesis justos;
+  - `semantics.js`: tablas de verdad, equivalencia, tautologías y contraejemplos.
 
 Cada asignatura tiene libertad de estilo, pero estas partes son fijas.
 
@@ -63,3 +69,11 @@ no hace falta configurar nada a mano en cada repositorio. Para ello usa `PAGES_T
 secreto de la organización: un token de acceso personal *fine-grained* cuyo propietario es
 la organización, con acceso a todos los repositorios y permisos de lectura y escritura en
 **Administration** y **Pages** (crear el sitio de Pages exige los dos).
+
+## Pruebas
+
+```sh
+npm test
+```
+
+Usa el ejecutor de pruebas de Node (`node --test`), sin dependencias.
