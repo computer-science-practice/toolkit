@@ -79,7 +79,6 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 					// Plegados: al entrar solo se abre el grupo de la página actual.
 					collapsed: true,
 				})),
-				editLink: { baseUrl: `${subject.repository}/edit/main/` },
 				pagefind: false,
 				credits: false,
 				components: {
