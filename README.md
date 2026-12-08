@@ -3,7 +3,9 @@
 Base compartida de **Computer Science Practice**. Cada asignatura es un repositorio propio
 que instala este paquete y lo usa para:
 
-- la configuración común (dirección de la web, idiomas, secciones);
+- la configuración común (dirección de la web, idiomas y los cinco tipos de contenido mínimos);
+- el menú lateral con los cinco tipos: cada uno es un grupo plegable y, en ordenador, un botón
+  del encabezado oculta o muestra el menú entero (la preferencia se recuerda);
 - el encabezado y el pie comunes; en las asignaturas con fórmulas, el encabezado incluye el
   selector del convenio de prioridad de las conectivas, que se guarda en el navegador
   (`scripts/convention.js`);
