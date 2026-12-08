@@ -9,6 +9,9 @@
     "type": "git",
     "url": "git+https://github.com/computer-science-practice/toolkit.git"
   },
+  "scripts": {
+    "test": "node --test 'test/**/*.test.js'"
+  },
   "exports": {
     ".": "./src/index.js",
     "./project": "./src/project.js",
