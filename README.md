@@ -220,7 +220,17 @@ actualizado la asignatura, `git pull --rebase` en ella y después su push.
 ## Despliegue automático
 
 Antes de publicar, el flujo comprueba el repositorio: instala, pasa las pruebas (`npm test`, si
-las hay) y compila. Si algo falla, no se publica y la web sigue con la versión anterior.
+las hay), compila y revisa la web compilada con `csp-comprobar`. Si algo falla, no se publica y la
+web sigue con la versión anterior.
+
+`csp-comprobar` (en `bin/`) revisa:
+
+- **Enlaces internos**: que cada enlace de la web lleve a una página que existe y, si tiene
+  `#ancla`, a un elemento con ese `id`. Se revisa el HTML final, así que entran los enlaces de los
+  componentes y los `[[concepto]]`. Los enlaces externos y los de otras webs del proyecto se saltan.
+
+Para pasarlo en local, después de compilar: `npx csp-comprobar --base /logica/` (en la portada,
+`--base /`).
 
 El flujo común activa GitHub Pages en la asignatura la primera vez que se despliega, así que
 no hace falta configurar nada a mano en cada repositorio. Para ello usa `PAGES_TOKEN`, un

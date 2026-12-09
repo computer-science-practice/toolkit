@@ -9,6 +9,9 @@
     "type": "git",
     "url": "git+https://github.com/computer-science-practice/toolkit.git"
   },
+  "bin": {
+    "csp-comprobar": "bin/csp-comprobar.js"
+  },
   "scripts": {
     "test": "node --test 'test/**/*.test.js'"
   },
@@ -25,6 +28,7 @@
     "./math": "./src/math/index.js"
   },
   "files": [
+    "bin",
     "src"
   ],
   "dependencies": {

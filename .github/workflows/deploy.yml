@@ -41,6 +41,20 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: npm run build
 
+      # La base es `/` en la portada y `/<repositorio>/` en cada asignatura.
+      - name: Comprobar la web compilada
+        env:
+          PORTADA: ${{ github.repository_owner }}/${{ github.repository_owner }}.github.io
+        run: |
+          base="/${GITHUB_REPOSITORY#*/}/"
+          [ "$GITHUB_REPOSITORY" = "$PORTADA" ] && base=/
+          # Un repositorio que aún no tiene la versión de toolkit con csp-comprobar se salta el paso.
+          if [ ! -x node_modules/.bin/csp-comprobar ]; then
+            echo "::warning::Esta versión de toolkit no trae csp-comprobar: actualízala para comprobar la web."
+            exit 0
+          fi
+          npx --no-install csp-comprobar --base "$base"
+
       - name: Preparar la web para publicarla
         uses: actions/upload-pages-artifact@v5
         with:
