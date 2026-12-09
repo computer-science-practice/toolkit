@@ -5,6 +5,7 @@
 // Sale con código 1 si encuentra algún problema; si no, con 0.
 import { existsSync } from 'node:fs';
 import { parseArgs } from 'node:util';
+import { conceptProblems } from '../src/checks/concepts.js';
 import { untranslatedKeys, untranslatedPages } from '../src/checks/languages.js';
 import { brokenLinks } from '../src/checks/links.js';
 
@@ -42,6 +43,14 @@ report('Dos idiomas: páginas', untranslatedPages('.').map(({ page, missing }) =
 report(
 	'Dos idiomas: textos de la interfaz',
 	untranslatedKeys('.').map(({ file, key }) => `${file}: falta la clave «${key}»`),
+);
+report(
+	'Conceptos explicados en el contenido',
+	conceptProblems('.').map(({ concept, problem, lang, page }) =>
+		problem === 'unknown'
+			? `${page}: <Explica concepto="${concept}"> no tiene ficha`
+			: `${concept}: no se explica en ningún apartado (${LANGUAGE[lang]})`,
+	),
 );
 
 if (problems > 0) {

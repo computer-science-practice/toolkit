@@ -231,6 +231,8 @@ web sigue con la versión anterior.
 - **Dos idiomas**: que cada página de `src/content/docs` esté también en `src/content/docs/en` (y al
   revés), y que cada par `es.json`/`en.json` de `src` tenga las mismas claves. Los textos de fichas
   y ejercicios ya los comprueban sus esquemas.
+- **Conceptos**: que cada ficha se explique (`<Explica concepto="id">`) en algún apartado del
+  contenido, en los dos idiomas, y que cada `<Explica>` tenga su ficha.
 
 Para pasarlo en local, después de compilar: `npx csp-comprobar --base /logica/` (en la portada,
 `--base /`).
