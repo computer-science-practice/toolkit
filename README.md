@@ -196,7 +196,12 @@ no hace falta configurar nada a mano en cada repositorio. Para ello usa `PAGES_T
 secreto de la organización: un token de acceso personal *fine-grained* cuyo propietario es
 la organización, con acceso a todos los repositorios y permisos de lectura y escritura en
 **Administration** y **Pages** (crear el sitio de Pages exige los dos), y **Contents** para la
-actualización automática de toolkit (avisar a los repositorios y subir el lockfile).
+actualización automática de toolkit (avisar a los repositorios y subir el lockfile) y para avisar
+a la portada.
+
+Después de publicar una asignatura, el flujo avisa a la portada (evento `asignatura-publicada`)
+para que se regenere: así una asignatura nueva aparece en la lista en cuanto se publica, y los
+cambios de nombre o descripción llegan enseguida. La portada también se regenera cada día.
 
 ## Licencia
 
