@@ -3,6 +3,7 @@ declare module 'virtual:csp/subject' {
 		slug: string;
 		name: { es: string; en: string };
 		description: { es: string; en: string };
+		icon?: string;
 		hasHeaderControls: boolean;
 		calculator: boolean;
 		sections: readonly string[];

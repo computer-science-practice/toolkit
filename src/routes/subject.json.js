@@ -9,6 +9,8 @@ export function GET() {
 		slug: subject.slug,
 		name: subject.name,
 		description: subject.description,
+		// Ruta del logo desde la dirección de la asignatura, si tiene.
+		...(subject.icon && { icon: subject.icon }),
 	};
 	return new Response(JSON.stringify(manifest, null, 2), {
 		headers: { 'Content-Type': 'application/json; charset=utf-8' },

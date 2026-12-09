@@ -1,6 +1,7 @@
 // @ts-check
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import en from './i18n/en.json' with { type: 'json' };
@@ -63,7 +64,13 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 		}
 	}
 
-	const subject = { slug, name, description, hasHeaderControls: Boolean(headerControls), calculator, sections: SECTIONS, parts, teamAnchor: TEAM_ANCHOR, repository: `https://github.com/${GITHUB_ORG}/${slug}` };
+	// Logo de la asignatura: `public/favicon.svg` (icono de la pestaña y de su tarjeta en la portada)
+	// y, si está, `public/apple-touch-icon.png` (180 px, para la pantalla de inicio del móvil).
+	const publicDir = resolve(projectRoot(astro.root), 'public');
+	const icon = existsSync(resolve(publicDir, 'favicon.svg')) ? 'favicon.svg' : undefined;
+	const touchIcon = existsSync(resolve(publicDir, 'apple-touch-icon.png'));
+
+	const subject = { slug, name, description, icon, hasHeaderControls: Boolean(headerControls), calculator, sections: SECTIONS, parts, teamAnchor: TEAM_ANCHOR, repository: `https://github.com/${GITHUB_ORG}/${slug}` };
 
 	return defineConfig({
 		...astro,
@@ -77,6 +84,12 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 			starlight({
 				...free,
 				title: PROJECT_NAME,
+				head: [
+					...(free.head ?? []),
+					...(touchIcon
+						? [{ tag: /** @type {const} */ ('link'), attrs: { rel: 'apple-touch-icon', href: `/${slug}/apple-touch-icon.png` } }]
+						: []),
+				],
 				customCss: [
 					'@computer-science-practice/toolkit/styles/motion.css',
 					'@computer-science-practice/toolkit/styles/concepts.css',
