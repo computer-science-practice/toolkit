@@ -178,6 +178,19 @@ const messages = Object.fromEntries(
 		color: var(--sl-color-gray-3);
 	}
 
+	/* En modo claro, los tonos «high» (más oscuros) dan el contraste mínimo con el fondo. */
+	:global([data-theme='light']) .csp-exercise-difficulty-baja {
+		color: var(--sl-color-green-high);
+	}
+
+	:global([data-theme='light']) .csp-exercise-difficulty-media {
+		color: var(--sl-color-orange-high);
+	}
+
+	:global([data-theme='light']) .csp-exercise-difficulty-alta {
+		color: var(--sl-color-red-high);
+	}
+
 	.csp-exercise-actions {
 		display: flex;
 		flex-wrap: wrap;
