@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import en from './i18n/en.json' with { type: 'json' };
 import es from './i18n/es.json' with { type: 'json' };
 import { conceptLinksIntegration } from './concepts/markdown.js';
+import { mathIntegration } from './math/index.js';
 import { pageItem, sectionItems } from './sidebar.js';
 import { GITHUB_ORG, PAGE_SECTIONS, PROJECT_NAME, SECTIONS, SITE, SUBJECT_MANIFEST, TEAM_ANCHOR } from './project.js';
 
@@ -77,6 +78,7 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 				customCss: [
 					'@computer-science-practice/toolkit/styles/motion.css',
 					'@computer-science-practice/toolkit/styles/concepts.css',
+					'@computer-science-practice/toolkit/styles/math.css',
 					...(free.customCss ?? []),
 				],
 				defaultLocale: 'root',
@@ -101,6 +103,7 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 			subjectManifest(),
 			conceptPages(),
 			conceptLinksIntegration(slug),
+			mathIntegration(),
 			...(astro.integrations ?? []),
 		],
 	});

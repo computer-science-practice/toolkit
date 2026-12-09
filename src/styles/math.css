@@ -1,0 +1,14 @@
+/* Fórmulas matemáticas (KaTeX): su hoja de estilos y fuentes, y unos ajustes para Starlight. */
+@import 'katex/dist/katex.min.css';
+
+/* Las fórmulas en bloque largas se desplazan de lado en pantallas estrechas en vez de salirse. */
+.katex-display {
+	overflow-x: auto;
+	overflow-y: hidden;
+	padding-block: 0.25rem;
+}
+
+/* Un poco más grandes que el texto, como es costumbre, sin pasarse en la letra de Starlight. */
+.katex {
+	font-size: 1.1em;
+}
