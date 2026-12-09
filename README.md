@@ -163,6 +163,13 @@ Los tipos comunes son `test` (una o varias opciones correctas, cada una con su p
 `defineSubject`); el componente es un elemento con `data-csp-answer` que ofrece `check()` y
 `reveal()` (ver `scripts/exercise.js`).
 
+## Logo de la asignatura
+
+Si la asignatura tiene `public/favicon.svg`, es el icono de sus pestañas y sale en su tarjeta de la
+portada (`icon` en `subject.json`). Si además tiene `public/apple-touch-icon.png` (180 × 180 px, sin
+transparencia), es el icono al añadirla a la pantalla de inicio del móvil. No hace falta configurar
+nada más.
+
 ## Calculadora científica
 
 Con `calculator: true` en `defineSubject`, las páginas de ejercicios y exámenes tienen un botón
