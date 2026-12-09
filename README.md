@@ -11,6 +11,8 @@ que instala este paquete y lo usa para:
 - el encabezado y el pie comunes; el encabezado deja un hueco para los controles propios de
   cada asignatura (`headerControls`);
 - las fórmulas matemáticas con [KaTeX](https://katex.org) (`$…$`), convertidas en HTML al compilar;
+- una calculadora científica en los ejercicios y exámenes, para las asignaturas que la activan
+  (`calculator`);
 - las transiciones comunes (`styles/motion.css`), que respetan «reducir movimiento»;
 - abrir y cerrar ventanas emergentes con transición (`scripts/dialog.js`): CSS moderno y, en
   navegadores antiguos, [Motion](https://motion.dev) cargado solo cuando hace falta;
@@ -47,6 +49,8 @@ export default defineSubject({
   description: { es: 'Descripción corta…', en: 'Short description…' },
   // Opcional: controles propios en el encabezado y en el menú móvil.
   headerControls: './src/components/HeaderControls.astro',
+  // Opcional: calculadora científica en los ejercicios y exámenes.
+  calculator: true,
 });
 ```
 
@@ -158,6 +162,23 @@ Los tipos comunes son `test` (una o varias opciones correctas, cada una con su p
 (`exerciseSchema([miTipo])`) y su componente de respuesta (`exerciseTypes` en
 `defineSubject`); el componente es un elemento con `data-csp-answer` que ofrece `check()` y
 `reveal()` (ver `scripts/exercise.js`).
+
+## Calculadora científica
+
+Con `calculator: true` en `defineSubject`, las páginas de ejercicios y exámenes tienen un botón
+flotante «Calculadora» que abre un panel sin bloquear la página (`Calculator.astro`; en ordenador
+se mueve arrastrando su barra). Se escribe la expresión entera, con el teclado o con las teclas, y
+se calcula con «=» o Intro.
+
+- Operaciones, potencias y raíces, trigonométricas en grados o radianes (la unidad se recuerda en
+  el navegador), sus inversas e hiperbólicas, logaritmos (`log(x; b)` en base b), factorial, `%`,
+  `mod`, `nCr`, `nPr`, `mcd`, `mcm`, `abs`, `π`, `e`, `Ans`, memoria (`M+`, `M−`, `MR`, `MC`),
+  historial y resultado en fracción (`a/b`).
+- Notación del temario: `sen`, `tg`, coma decimal y `;` entre datos. También acepta `sin`, `tan`,
+  `sqrt`, `gcd`, `lcm`, el punto decimal, `*` y `/`.
+- El motor (`calculator/engine.js`) lee la expresión sin `eval` y tiene sus pruebas
+  (`test/calculator.test.js`). Prioridad: `-2^2 = -4` y `2^3^2 = 2^9`; los paréntesis sin cerrar
+  se cierran solos.
 
 ## Actualización automática de toolkit
 
