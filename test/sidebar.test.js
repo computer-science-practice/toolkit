@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { sectionItems } from '../src/sidebar.js';
+import { pageItem, sectionItems } from '../src/sidebar.js';
 
 const docs = mkdtempSync(join(tmpdir(), 'csp-docs-'));
 mkdirSync(join(docs, 'temario'));
@@ -30,4 +30,11 @@ test('con bloques, portada y un grupo por bloque con los temas que existen', () 
 
 test('una sección sin temas no cambia', () => {
 	assert.deepEqual(sectionItems('recursos', parts, docs), [{ autogenerate: { directory: 'recursos' } }]);
+});
+
+test('una sección de una sola página es un enlace, y no sale si no existe', () => {
+	const names = { label: 'Examen final', translations: { en: 'Final exam' } };
+	assert.deepEqual(pageItem('examen-final', names, docs), []);
+	writeFileSync(join(docs, 'examen-final.mdx'), '');
+	assert.deepEqual(pageItem('examen-final', names, docs), [{ ...names, slug: 'examen-final' }]);
 });

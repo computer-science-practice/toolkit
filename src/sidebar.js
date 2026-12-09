@@ -30,3 +30,15 @@ export function sectionItems(section, parts, docs) {
 	if (groups.length === 0) return [{ autogenerate: { directory: section } }];
 	return [{ slug: section }, ...groups];
 }
+
+/**
+ * Entrada del menú de una sección de una sola página: un enlace con el nombre de la sección, o
+ * nada si la asignatura aún no tiene esa página.
+ * @param {string} section
+ * @param {{ label: string; translations: Record<string, string> }} names
+ * @param {string} docs Carpeta del contenido en español.
+ */
+export function pageItem(section, names, docs) {
+	const exists = ['.md', '.mdx', '/index.md', '/index.mdx'].some((ext) => existsSync(resolve(docs, `${section}${ext}`)));
+	return exists ? [{ ...names, slug: section }] : [];
+}

@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url';
 import en from './i18n/en.json' with { type: 'json' };
 import es from './i18n/es.json' with { type: 'json' };
 import { conceptLinksIntegration } from './concepts/markdown.js';
-import { sectionItems } from './sidebar.js';
-import { GITHUB_ORG, PROJECT_NAME, SECTIONS, SITE, SUBJECT_MANIFEST, TEAM_ANCHOR } from './project.js';
+import { pageItem, sectionItems } from './sidebar.js';
+import { GITHUB_ORG, PAGE_SECTIONS, PROJECT_NAME, SECTIONS, SITE, SUBJECT_MANIFEST, TEAM_ANCHOR } from './project.js';
 
 export * from './project.js';
 
@@ -60,7 +60,7 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 		}
 	}
 
-	const subject = { slug, name, description, hasHeaderControls: Boolean(headerControls), sections: SECTIONS, teamAnchor: TEAM_ANCHOR, repository: `https://github.com/${GITHUB_ORG}/${slug}` };
+	const subject = { slug, name, description, hasHeaderControls: Boolean(headerControls), sections: SECTIONS, parts, teamAnchor: TEAM_ANCHOR, repository: `https://github.com/${GITHUB_ORG}/${slug}` };
 
 	return defineConfig({
 		...astro,
@@ -81,13 +81,13 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 				],
 				defaultLocale: 'root',
 				locales: LOCALES,
-				sidebar: SECTIONS.map((section) => ({
-					label: es[`csp.section.${section}`],
-					translations: { en: en[`csp.section.${section}`] },
-					items: sectionItems(section, parts, resolve(projectRoot(astro.root), 'src/content/docs')),
+				sidebar: SECTIONS.flatMap((section) => {
+					const names = { label: es[`csp.section.${section}`], translations: { en: en[`csp.section.${section}`] } };
+					const docs = resolve(projectRoot(astro.root), 'src/content/docs');
+					if (PAGE_SECTIONS.includes(section)) return pageItem(section, names, docs);
 					// Plegados: al entrar solo se abre el grupo de la página actual.
-					collapsed: true,
-				})),
+					return [{ ...names, items: sectionItems(section, parts, docs), collapsed: true }];
+				}),
 				pagefind: false,
 				credits: false,
 				components: {

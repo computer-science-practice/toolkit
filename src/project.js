@@ -19,11 +19,15 @@ export const SUBJECT_MANIFEST = 'subject.json';
 /** Ancla de la portada que abre la ventana emergente con el equipo del proyecto. */
 export const TEAM_ANCHOR = 'equipo';
 
-/** Los cinco tipos de contenido, en el orden fijo de la navegación. */
+/** Las secciones comunes de las asignaturas, en el orden de la navegación. Se pueden ampliar. */
 export const SECTIONS = /** @type {const} */ ([
 	'temario',
 	'conceptos',
 	'resumen',
 	'ejercicios',
+	'examen-final',
 	'recursos',
 ]);
+
+/** Secciones de una sola página: en el menú son un enlace, no un grupo. */
+export const PAGE_SECTIONS = /** @type {readonly string[]} */ (['examen-final']);

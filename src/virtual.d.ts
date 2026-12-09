@@ -5,6 +5,7 @@ declare module 'virtual:csp/subject' {
 		description: { es: string; en: string };
 		hasHeaderControls: boolean;
 		sections: readonly string[];
+		parts: { label: { es: string; en: string }; topics: number[] }[];
 		repository: string;
 		teamAnchor: string;
 	};
