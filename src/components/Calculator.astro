@@ -1,0 +1,812 @@
+---
+// Calculadora científica: un botón flotante abre un panel que no bloquea la página, para calcular
+// mientras se responde un ejercicio o un examen. La ponen <ExerciseList> y <Exam> si la asignatura
+// la activa (`calculator: true` en `defineSubject`); con varias en la misma página, solo queda una.
+//
+// Se escribe la expresión entera (con el teclado o con las teclas) y se calcula con «=» o Intro.
+// El motor está en calculator/engine.js. «2nd» cambia algunas teclas a su segunda función
+// (sen → arcsen, ln → eˣ…) y «hyp», las trigonométricas a hiperbólicas; las dos se apagan tras
+// usar una tecla. La unidad de los ángulos se recuerda en el navegador.
+const t = (key: string) => Astro.locals.t(key as any) as string;
+
+type Layer = { label: string; insert?: string; action?: string };
+type Key = { kind: string; base: Layer; second?: Layer; hyp?: Layer; hypSecond?: Layer; wide?: boolean };
+
+const fn = (label: string, insert = `${label}(`): Layer => ({ label, insert });
+const trig = (name: string): Pick<Key, 'base' | 'second' | 'hyp' | 'hypSecond'> => ({
+	base: fn(name),
+	second: { label: `${name}<sup>−1</sup>`, insert: `arc${name}(` },
+	hyp: fn(`${name}h`),
+	hypSecond: { label: `${name}h<sup>−1</sup>`, insert: `arc${name}h(` },
+});
+const num = (digit: string): Key => ({ kind: 'num', base: { label: digit, insert: digit } });
+const op = (label: string, insert: string): Layer => ({ label, insert });
+const action = (label: string, name: string): Layer => ({ label, action: name });
+
+const keys: Key[] = [
+	{ kind: 'mode', base: action('2nd', 'second') },
+	{ kind: 'mode', base: action('hyp', 'hyp') },
+	{ kind: 'fn', ...trig('sen') },
+	{ kind: 'fn', ...trig('cos') },
+	{ kind: 'fn', ...trig('tg') },
+	{ kind: 'fn', base: op('π', 'π'), second: op('e', 'e') },
+
+	{ kind: 'fn', base: op('x<sup>2</sup>', '²'), second: op('x<sup>3</sup>', '³') },
+	{ kind: 'fn', base: op('x<sup>y</sup>', '^'), second: op('<sup>y</sup>√x', 'raiz(') },
+	{ kind: 'fn', base: op('√', '√'), second: op('∛', '∛') },
+	{ kind: 'fn', base: op('x<sup>−1</sup>', '⁻¹'), second: fn('|x|', 'abs(') },
+	{ kind: 'fn', base: fn('ln'), second: op('e<sup>x</sup>', 'e^(') },
+	{ kind: 'fn', base: fn('log'), second: op('10<sup>x</sup>', '10^(') },
+
+	{ kind: 'fn', base: op('(', '(') },
+	{ kind: 'fn', base: op(')', ')') },
+	{ kind: 'fn', base: op(';', '; ') },
+	{ kind: 'fn', base: op('n!', '!'), second: op('%', '%') },
+	{ kind: 'fn', base: op('nCr', ' nCr '), second: op('nPr', ' nPr ') },
+	{ kind: 'fn', base: op('mod', ' mod '), second: fn('mcd') },
+
+	num('7'),
+	num('8'),
+	num('9'),
+	{ kind: 'op', base: op('÷', '÷') },
+	{ kind: 'danger', base: action('DEL', 'delete') },
+	{ kind: 'danger', base: action('AC', 'clear') },
+
+	num('4'),
+	num('5'),
+	num('6'),
+	{ kind: 'op', base: op('×', '×') },
+	{ kind: 'fn', base: action('M+', 'memoryAdd'), second: action('M−', 'memorySubtract') },
+	{ kind: 'fn', base: action('MR', 'memoryRecall'), second: action('MC', 'memoryClear') },
+
+	num('1'),
+	num('2'),
+	num('3'),
+	{ kind: 'op', base: op('−', '−') },
+	{ kind: 'fn', base: op('Ans', 'Ans') },
+	{ kind: 'fn', base: op('×10<sup>x</sup>', 'E') },
+
+	num('0'),
+	{ kind: 'num', base: op(',', ',') },
+	{ kind: 'fn', base: action('a/b', 'fraction') },
+	{ kind: 'op', base: op('+', '+') },
+	{ kind: 'equals', base: action('=', 'evaluate'), wide: true },
+];
+
+/** Nombre para lectores de pantalla de las teclas cuyo símbolo no se lee bien. */
+const spoken: Record<string, string> = {
+	'2nd': 'second',
+	hyp: 'hyp',
+	'x<sup>2</sup>': 'square',
+	'x<sup>y</sup>': 'power',
+	'x<sup>−1</sup>': 'inverse',
+	'√': 'sqrt',
+	';': 'separator',
+	DEL: 'delete',
+	AC: 'clear',
+	'M+': 'memoryAdd',
+	MR: 'memoryRecall',
+	Ans: 'ans',
+	'×10<sup>x</sup>': 'exponent',
+	'a/b': 'fraction',
+};
+
+const layerData = (layer: Layer | undefined, prefix: string) =>
+	layer
+		? {
+				[`data-${prefix}-label`]: layer.label,
+				[`data-${prefix}-insert`]: layer.insert,
+				[`data-${prefix}-action`]: layer.action,
+			}
+		: {};
+
+const messages = Object.fromEntries(
+	['syntax', 'parenthesis', 'unknown', 'arguments', 'math', 'overflow', 'copied', 'noFraction', 'memory', 'deg', 'rad', 'degName', 'radName'].map(
+		(key) => [key, t(`csp.calculator.${key}`)],
+	),
+);
+const help = [1, 2, 3, 4, 5, 6].map((n) => t(`csp.calculator.help.${n}`));
+---
+
+<csp-calculator data-messages={JSON.stringify(messages)}>
+	<button type="button" class="csp-calculator-open" aria-expanded="false" aria-controls="csp-calculator-panel">
+		<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">
+			<rect x="5" y="2.5" width="14" height="19" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"></rect>
+			<rect x="8" y="5.5" width="8" height="3.5" rx="0.6" fill="currentColor"></rect>
+			<g fill="currentColor">
+				<circle cx="9" cy="12.5" r="1"></circle><circle cx="12" cy="12.5" r="1"></circle><circle cx="15" cy="12.5" r="1"></circle>
+				<circle cx="9" cy="15.5" r="1"></circle><circle cx="12" cy="15.5" r="1"></circle><circle cx="15" cy="15.5" r="1"></circle>
+				<circle cx="9" cy="18.5" r="1"></circle><circle cx="12" cy="18.5" r="1"></circle><circle cx="15" cy="18.5" r="1"></circle>
+			</g>
+		</svg>
+		<span>{t('csp.calculator.title')}</span>
+	</button>
+
+	<section id="csp-calculator-panel" class="csp-calculator-panel not-content" role="dialog" aria-label={t('csp.calculator.title')} hidden>
+		<header class="csp-calculator-bar">
+			<span class="csp-calculator-title">{t('csp.calculator.title')}</span>
+			<span class="csp-calculator-flags">
+				<span class="csp-calculator-flag" data-flag="second" hidden>2nd</span>
+				<span class="csp-calculator-flag" data-flag="hyp" hidden>hyp</span>
+				<span class="csp-calculator-flag" data-flag="memory" title={messages.memory} hidden>M</span>
+			</span>
+			<button type="button" class="csp-calculator-angle" data-action="angle" aria-label={t('csp.calculator.angle')}>DEG</button>
+			<button type="button" class="csp-calculator-close" data-action="close" aria-label={t('csp.calculator.close')}>
+				<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+			</button>
+		</header>
+
+		<div class="csp-calculator-screen">
+			<input
+				type="text"
+				class="csp-calculator-input"
+				aria-label={t('csp.calculator.expression')}
+				autocomplete="off"
+				autocapitalize="off"
+				spellcheck="false"
+			/>
+			<div class="csp-calculator-result-row">
+				<output class="csp-calculator-result" aria-live="polite"></output>
+				<button type="button" class="csp-calculator-copy" data-action="copy" aria-label={t('csp.calculator.copy')} hidden>
+					<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="1.8"></path></svg>
+				</button>
+			</div>
+		</div>
+
+		<div class="csp-calculator-keys">
+			{
+				keys.map((key) => (
+					<button
+						type="button"
+						class:list={['csp-calculator-key', `csp-calculator-key-${key.kind}`, { 'csp-calculator-key-wide': key.wide }]}
+						aria-label={spoken[key.base.label] ? t(`csp.calculator.key.${spoken[key.base.label]}`) : undefined}
+						data-spoken={spoken[key.base.label] ? t(`csp.calculator.key.${spoken[key.base.label]}`) : undefined}
+						{...layerData(key.base, 'base')}
+						{...layerData(key.second, 'second')}
+						{...layerData(key.hyp, 'hyp')}
+						{...layerData(key.hypSecond, 'hyps')}
+					>
+						<Fragment set:html={key.base.label} />
+					</button>
+				))
+			}
+		</div>
+
+		<div class="csp-calculator-extra">
+			<details class="csp-calculator-history" hidden>
+				<summary>{t('csp.calculator.history')}</summary>
+				<ol></ol>
+			</details>
+
+			<details class="csp-calculator-help">
+				<summary>{t('csp.calculator.howTo')}</summary>
+				<ul>
+					{help.map((line) => <li set:html={line} />)}
+				</ul>
+			</details>
+		</div>
+	</section>
+</csp-calculator>
+
+<script>
+	import { CalculatorError, evaluate, formatFraction, formatNumber } from '../calculator/engine.js';
+
+	const ANGLE_KEY = 'csp-calculadora-angulo';
+	const HISTORY_SIZE = 20;
+	/** Lo que empieza así continúa el resultado anterior (`Ans`), como en una calculadora. */
+	const CONTINUES = /^(?:[+\-−×÷*/:^!%²³]|⁻¹| mod | nCr | nPr )/;
+
+	type Layer = { label: string; insert?: string; action?: string };
+
+	class Calculator extends HTMLElement {
+		messages: Record<string, string> = JSON.parse(this.dataset.messages ?? '{}');
+		openButton = this.querySelector('.csp-calculator-open') as HTMLButtonElement;
+		panel = this.querySelector('.csp-calculator-panel') as HTMLElement;
+		input = this.querySelector('.csp-calculator-input') as HTMLInputElement;
+		result = this.querySelector('.csp-calculator-result') as HTMLOutputElement;
+		copyButton = this.querySelector('.csp-calculator-copy') as HTMLButtonElement;
+		angleButton = this.querySelector('.csp-calculator-angle') as HTMLButtonElement;
+		history = this.querySelector('.csp-calculator-history') as HTMLDetailsElement;
+		keys = [...this.querySelectorAll<HTMLButtonElement>('.csp-calculator-key')];
+
+		angle: 'deg' | 'rad' = 'deg';
+		ans = 0;
+		memory = 0;
+		second = false;
+		hyp = false;
+		/** Valor del último cálculo correcto y la expresión de la que salió. */
+		last: { value: number; expression: string } | null = null;
+		/** Tras «=», una cifra empieza una expresión nueva y un operador sigue con `Ans`. */
+		justEvaluated = false;
+		showingFraction = false;
+
+		connectedCallback() {
+			// Una sola calculadora por página.
+			const first = document.querySelector('csp-calculator');
+			if (first !== this) {
+				this.remove();
+				return;
+			}
+			try {
+				if (localStorage.getItem(ANGLE_KEY) === 'rad') this.angle = 'rad';
+			} catch {}
+			this.showAngle();
+			// En pantallas táctiles, el teclado del sistema taparía las teclas de la calculadora.
+			if (matchMedia('(pointer: coarse)').matches) this.input.inputMode = 'none';
+
+			this.openButton.addEventListener('click', () => this.open());
+			this.panel.addEventListener('click', (event) => {
+				const target = (event.target as HTMLElement).closest('button');
+				if (!target) return;
+				if (target.classList.contains('csp-calculator-key')) this.press(target);
+				else if (target.dataset.action) this.run(target.dataset.action);
+				// Después de cualquier tecla se puede seguir escribiendo con el teclado.
+				if (!this.panel.hidden && target.dataset.action !== 'copy') this.focusInput();
+			});
+			this.panel.addEventListener('keydown', (event) => {
+				if (event.key === 'Escape') {
+					event.preventDefault();
+					this.close();
+				}
+			});
+			this.input.addEventListener('keydown', (event) => {
+				if (event.key === 'Enter') {
+					event.preventDefault();
+					this.evaluate();
+				}
+			});
+			this.input.addEventListener('beforeinput', (event) => {
+				if (this.justEvaluated && event.inputType === 'insertText' && event.data) {
+					event.preventDefault();
+					this.insert(event.data);
+				}
+			});
+			this.input.addEventListener('input', () => {
+				this.justEvaluated = false;
+			});
+			this.dragByHeader();
+		}
+
+		open() {
+			this.panel.hidden = false;
+			this.openButton.hidden = true;
+			this.openButton.setAttribute('aria-expanded', 'true');
+			this.focusInput();
+		}
+
+		close() {
+			this.panel.hidden = true;
+			this.openButton.hidden = false;
+			this.openButton.setAttribute('aria-expanded', 'false');
+			this.openButton.focus();
+		}
+
+		focusInput() {
+			this.input.focus({ preventScroll: true });
+		}
+
+		/** Capa activa de una tecla, según «2nd» y «hyp». */
+		layer(key: HTMLButtonElement): Layer {
+			const read = (prefix: string): Layer | null =>
+				key.dataset[`${prefix}Label`] === undefined
+					? null
+					: {
+							label: key.dataset[`${prefix}Label`] as string,
+							insert: key.dataset[`${prefix}Insert`],
+							action: key.dataset[`${prefix}Action`],
+						};
+			const base = read('base') as Layer;
+			if (this.hyp && this.second) return read('hyps') ?? read('second') ?? base;
+			if (this.hyp) return read('hyp') ?? base;
+			if (this.second) return read('second') ?? base;
+			return base;
+		}
+
+		press(key: HTMLButtonElement) {
+			const layer = this.layer(key);
+			if (layer.action === 'second' || layer.action === 'hyp') {
+				if (layer.action === 'second') this.second = !this.second;
+				else this.hyp = !this.hyp;
+				this.showModes();
+				return;
+			}
+			if (layer.insert !== undefined) this.insert(layer.insert);
+			else if (layer.action) this.run(layer.action);
+			this.second = false;
+			this.hyp = false;
+			this.showModes();
+		}
+
+		run(action: string) {
+			switch (action) {
+				case 'evaluate':
+					return this.evaluate();
+				case 'delete':
+					return this.deleteBack();
+				case 'clear':
+					this.input.value = '';
+					this.justEvaluated = false;
+					this.showResult('');
+					return this.focusInput();
+				case 'angle':
+					this.angle = this.angle === 'deg' ? 'rad' : 'deg';
+					try {
+						localStorage.setItem(ANGLE_KEY, this.angle);
+					} catch {}
+					return this.showAngle();
+				case 'fraction':
+					return this.toggleFraction();
+				case 'memoryAdd':
+				case 'memorySubtract': {
+					const value = this.currentValue();
+					if (value === null) return;
+					this.memory += action === 'memoryAdd' ? value : -value;
+					return this.showModes();
+				}
+				case 'memoryRecall':
+					return this.insert('M');
+				case 'memoryClear':
+					this.memory = 0;
+					return this.showModes();
+				case 'copy':
+					return this.copy();
+				case 'close':
+					return this.close();
+			}
+		}
+
+		/** Escribe en la posición del cursor (o sustituye lo seleccionado). */
+		insert(text: string) {
+			if (this.justEvaluated) {
+				this.input.value = CONTINUES.test(text) ? 'Ans' : '';
+				this.input.setSelectionRange(this.input.value.length, this.input.value.length);
+				this.justEvaluated = false;
+			}
+			const start = this.input.selectionStart ?? this.input.value.length;
+			const end = this.input.selectionEnd ?? start;
+			this.input.setRangeText(text, start, end, 'end');
+			this.focusInput();
+		}
+
+		/** Borra hacia atrás: una función entera con su paréntesis (`sen(`), `Ans` o un carácter. */
+		deleteBack() {
+			this.justEvaluated = false;
+			const start = this.input.selectionStart ?? this.input.value.length;
+			const end = this.input.selectionEnd ?? start;
+			if (start !== end) {
+				this.input.setRangeText('', start, end, 'end');
+			} else if (start > 0) {
+				const before = this.input.value.slice(0, start);
+				const piece = /(?:\p{L}+\(| (?:mod|nCr|nPr) |Ans|⁻¹|; |.)$/u.exec(before)?.[0] ?? before.slice(-1);
+				this.input.setRangeText('', start - piece.length, start, 'end');
+			}
+			this.focusInput();
+		}
+
+		evaluate() {
+			const expression = this.input.value;
+			try {
+				const value = evaluate(expression, { angle: this.angle, ans: this.ans, memory: this.memory });
+				// Se guarda sin el ruido de la coma flotante (0,1 + 0,2 = 0,3).
+				this.ans = Number(value.toPrecision(15));
+				this.last = { value: this.ans, expression };
+				this.justEvaluated = true;
+				this.showingFraction = false;
+				this.showResult(formatNumber(this.ans));
+				this.addToHistory(expression, formatNumber(this.ans));
+			} catch (error) {
+				if (!(error instanceof CalculatorError)) throw error;
+				if (error.code === 'empty') return;
+				this.last = null;
+				this.showResult(this.messages[error.code].replace('{detail}', error.detail ?? ''), true);
+			}
+			this.focusInput();
+		}
+
+		/** Valor para la memoria: el último resultado, o el de la expresión escrita si ha cambiado. */
+		currentValue() {
+			if (!this.last || this.last.expression !== this.input.value) this.evaluate();
+			return this.last && this.last.expression === this.input.value ? this.last.value : null;
+		}
+
+		toggleFraction() {
+			if (!this.last) return;
+			const fraction = formatFraction(this.last.value);
+			if (!fraction) {
+				this.showResult(`${formatNumber(this.last.value)}`, false, this.messages.noFraction);
+				return;
+			}
+			this.showingFraction = !this.showingFraction;
+			this.showResult(this.showingFraction ? fraction : formatNumber(this.last.value));
+		}
+
+		showResult(text: string, error = false, note = '') {
+			this.result.textContent = text && !error ? `= ${text}` : text;
+			this.result.dataset.error = String(error);
+			this.result.title = note;
+			this.copyButton.hidden = !text || error;
+			if (note) this.result.dataset.note = note;
+			else delete this.result.dataset.note;
+		}
+
+		addToHistory(expression: string, value: string) {
+			const list = this.history.querySelector('ol') as HTMLOListElement;
+			const item = document.createElement('li');
+			const button = document.createElement('button');
+			button.type = 'button';
+			button.textContent = `${expression} = ${value}`;
+			button.addEventListener('click', () => {
+				this.input.value = expression;
+				this.justEvaluated = false;
+				this.showResult(value);
+				this.focusInput();
+			});
+			item.append(button);
+			list.prepend(item);
+			while (list.children.length > HISTORY_SIZE) list.lastElementChild?.remove();
+			this.history.hidden = false;
+		}
+
+		async copy() {
+			const text = (this.result.textContent ?? '').replace(/^= /, '');
+			try {
+				await navigator.clipboard.writeText(text);
+				this.copyButton.dataset.done = 'true';
+				this.copyButton.title = this.messages.copied;
+				setTimeout(() => delete this.copyButton.dataset.done, 1200);
+			} catch {}
+		}
+
+		showAngle() {
+			this.angleButton.textContent = this.messages[this.angle];
+			this.angleButton.title = this.messages[`${this.angle}Name`];
+		}
+
+		showModes() {
+			const flag = (name: string) => this.querySelector(`[data-flag="${name}"]`) as HTMLElement;
+			flag('second').hidden = !this.second;
+			flag('hyp').hidden = !this.hyp;
+			flag('memory').hidden = this.memory === 0;
+			for (const key of this.keys) {
+				const layer = this.layer(key);
+				key.innerHTML = layer.label;
+				// El nombre para lectores de pantalla es el de la tecla sin «2nd» ni «hyp».
+				if (key.dataset.spoken && layer.label === key.dataset.baseLabel) key.setAttribute('aria-label', key.dataset.spoken);
+				else key.removeAttribute('aria-label');
+				key.dataset.active = String(
+					(key.dataset.baseAction === 'second' && this.second) || (key.dataset.baseAction === 'hyp' && this.hyp),
+				);
+			}
+		}
+
+		/** En pantallas anchas, el panel se mueve arrastrando su barra. */
+		dragByHeader() {
+			const bar = this.querySelector('.csp-calculator-bar') as HTMLElement;
+			bar.addEventListener('pointerdown', (event) => {
+				if ((event.target as HTMLElement).closest('button') || !matchMedia('(min-width: 50rem)').matches) return;
+				const box = this.panel.getBoundingClientRect();
+				const [dx, dy] = [event.clientX - box.left, event.clientY - box.top];
+				bar.setPointerCapture(event.pointerId);
+				const move = (e: PointerEvent) => {
+					const x = Math.min(Math.max(0, e.clientX - dx), innerWidth - box.width);
+					const y = Math.min(Math.max(0, e.clientY - dy), innerHeight - 48);
+					Object.assign(this.panel.style, { left: `${x}px`, top: `${y}px`, right: 'auto', bottom: 'auto' });
+				};
+				const stop = () => {
+					bar.removeEventListener('pointermove', move);
+					bar.removeEventListener('pointerup', stop);
+				};
+				bar.addEventListener('pointermove', move);
+				bar.addEventListener('pointerup', stop);
+			});
+		}
+	}
+
+	customElements.define('csp-calculator', Calculator);
+</script>
+
+<style>
+	.csp-calculator-open {
+		position: fixed;
+		right: 1rem;
+		bottom: 1rem;
+		z-index: 40;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.6rem 1rem;
+		font: inherit;
+		font-weight: 600;
+		color: var(--sl-color-black);
+		background: var(--sl-color-text-accent);
+		border: none;
+		border-radius: 999px;
+		box-shadow: var(--sl-shadow-md);
+		cursor: pointer;
+	}
+
+	.csp-calculator-open[hidden],
+	.csp-calculator-panel[hidden] {
+		display: none;
+	}
+
+	.csp-calculator-panel {
+		position: fixed;
+		right: 1rem;
+		bottom: 1rem;
+		z-index: 40;
+		width: min(23rem, calc(100vw - 2rem));
+		max-height: calc(100dvh - var(--sl-nav-height, 4rem) - 2rem);
+		/* Barra, pantalla y teclas siempre a la vista; el historial y la ayuda se desplazan. */
+		display: flex;
+		flex-direction: column;
+		padding: 0.75rem;
+		background: var(--sl-color-bg-nav);
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.9rem;
+		box-shadow: var(--sl-shadow-lg);
+		animation: csp-appear var(--csp-duration-slow) var(--csp-ease);
+	}
+
+	.csp-calculator-bar {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin-bottom: 0.6rem;
+		user-select: none;
+	}
+
+	@media (min-width: 50rem) {
+		.csp-calculator-bar {
+			cursor: grab;
+		}
+	}
+
+	.csp-calculator-title {
+		font-weight: 600;
+		color: var(--sl-color-white);
+	}
+
+	.csp-calculator-flags {
+		display: flex;
+		flex: 1;
+		gap: 0.3rem;
+	}
+
+	.csp-calculator-flag {
+		padding: 0 0.4rem;
+		font-size: var(--sl-text-xs);
+		font-weight: 600;
+		color: var(--sl-color-text-accent);
+		border: 1px solid currentColor;
+		border-radius: 0.3rem;
+	}
+
+	.csp-calculator-flag[hidden] {
+		display: none;
+	}
+
+	.csp-calculator-angle,
+	.csp-calculator-close,
+	.csp-calculator-copy {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		padding: 0.15rem 0.5rem;
+		font: inherit;
+		font-size: var(--sl-text-xs);
+		font-weight: 600;
+		color: var(--sl-color-gray-2);
+		background: transparent;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.4rem;
+		cursor: pointer;
+	}
+
+	.csp-calculator-close {
+		border-color: transparent;
+	}
+
+	.csp-calculator-angle:hover,
+	.csp-calculator-close:hover,
+	.csp-calculator-copy:hover {
+		color: var(--sl-color-white);
+		border-color: var(--sl-color-text-accent);
+	}
+
+	.csp-calculator-copy[hidden] {
+		display: none;
+	}
+
+	.csp-calculator-copy[data-done='true'] {
+		color: var(--sl-color-green);
+		border-color: var(--sl-color-green);
+	}
+
+	.csp-calculator-screen {
+		margin-bottom: 0.6rem;
+		padding: 0.5rem 0.6rem;
+		background: var(--sl-color-black);
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.6rem;
+	}
+
+	.csp-calculator-input {
+		width: 100%;
+		padding: 0;
+		font-family: var(--sl-font-mono);
+		font-size: var(--sl-text-lg);
+		color: var(--sl-color-white);
+		background: transparent;
+		border: none;
+		outline: none;
+	}
+
+	.csp-calculator-result-row {
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 0.5rem;
+		min-height: 2rem;
+	}
+
+	.csp-calculator-result {
+		overflow-wrap: anywhere;
+		font-family: var(--sl-font-mono);
+		font-size: var(--sl-text-xl);
+		font-weight: 600;
+		color: var(--sl-color-white);
+		text-align: right;
+	}
+
+	.csp-calculator-result[data-error='true'] {
+		font-family: inherit;
+		font-size: var(--sl-text-sm);
+		font-weight: 400;
+		color: var(--sl-color-red);
+	}
+
+	.csp-calculator-result[data-note]::after {
+		content: attr(data-note);
+		display: block;
+		font-family: var(--sl-font);
+		font-size: var(--sl-text-xs);
+		font-weight: 400;
+		color: var(--sl-color-gray-3);
+	}
+
+	.csp-calculator-keys {
+		display: grid;
+		grid-template-columns: repeat(6, 1fr);
+		gap: 0.3rem;
+	}
+
+	.csp-calculator-key {
+		min-height: 2.4rem;
+		padding: 0.2rem;
+		font: inherit;
+		font-size: var(--sl-text-sm);
+		line-height: 1.1;
+		color: var(--sl-color-white);
+		background: var(--sl-color-gray-6);
+		border: 1px solid transparent;
+		border-radius: 0.45rem;
+		cursor: pointer;
+		touch-action: manipulation;
+	}
+
+	.csp-calculator-key:hover {
+		border-color: var(--sl-color-gray-4);
+	}
+
+	.csp-calculator-key:active {
+		transform: translateY(1px);
+	}
+
+	.csp-calculator-key :global(sup) {
+		font-size: 0.7em;
+	}
+
+	.csp-calculator-key-num {
+		font-size: var(--sl-text-base);
+		font-weight: 600;
+		background: var(--sl-color-gray-5);
+	}
+
+	.csp-calculator-key-op {
+		font-size: var(--sl-text-lg);
+		color: var(--sl-color-text-accent);
+		background: var(--sl-color-gray-5);
+	}
+
+	.csp-calculator-key-mode {
+		font-size: var(--sl-text-xs);
+		color: var(--sl-color-text-accent);
+	}
+
+	.csp-calculator-key-mode[data-active='true'] {
+		color: var(--sl-color-black);
+		background: var(--sl-color-text-accent);
+	}
+
+	.csp-calculator-key-danger {
+		font-weight: 600;
+		color: var(--sl-color-red);
+	}
+
+	.csp-calculator-key-equals {
+		grid-column: span 2;
+		font-size: var(--sl-text-lg);
+		font-weight: 700;
+		color: var(--sl-color-black);
+		background: var(--sl-color-text-accent);
+	}
+
+	.csp-calculator-extra {
+		min-height: 0;
+		overflow-y: auto;
+	}
+
+	.csp-calculator-history,
+	.csp-calculator-help {
+		margin-top: 0.6rem;
+		font-size: var(--sl-text-sm);
+	}
+
+	.csp-calculator-history[hidden] {
+		display: none;
+	}
+
+	.csp-calculator-history summary,
+	.csp-calculator-help summary {
+		color: var(--sl-color-gray-2);
+		cursor: pointer;
+	}
+
+	.csp-calculator-history ol {
+		max-height: 9rem;
+		overflow-y: auto;
+		margin: 0.3rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	/* Las entradas del historial se crean en el navegador: sin los atributos de estilo del componente. */
+	.csp-calculator-history :global(button) {
+		width: 100%;
+		padding: 0.15rem 0.3rem;
+		font-family: var(--sl-font-mono);
+		font-size: var(--sl-text-xs);
+		color: var(--sl-color-gray-2);
+		text-align: right;
+		background: transparent;
+		border: none;
+		border-radius: 0.3rem;
+		cursor: pointer;
+	}
+
+	.csp-calculator-history :global(button:hover) {
+		color: var(--sl-color-white);
+		background: var(--sl-color-gray-6);
+	}
+
+	.csp-calculator-help ul {
+		margin: 0.3rem 0 0;
+		padding-left: 1.1rem;
+		color: var(--sl-color-gray-2);
+	}
+
+	.csp-calculator-help li + li {
+		margin-top: 0.25rem;
+	}
+
+	.csp-calculator-help :global(code) {
+		font-size: 0.9em;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.csp-calculator-panel {
+			animation: none;
+		}
+	}
+</style>
