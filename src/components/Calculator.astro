@@ -634,7 +634,7 @@ const help = [1, 2, 3, 4, 5, 6].map((n) => t(`csp.calculator.help.${n}`));
 	.csp-calculator-input {
 		width: 100%;
 		padding: 0;
-		font-family: var(--sl-font-mono);
+		font-family: var(--sl-font-mono, var(--__sl-font-mono));
 		font-size: var(--sl-text-lg);
 		color: var(--sl-color-white);
 		background: transparent;
@@ -652,7 +652,7 @@ const help = [1, 2, 3, 4, 5, 6].map((n) => t(`csp.calculator.help.${n}`));
 
 	.csp-calculator-result {
 		overflow-wrap: anywhere;
-		font-family: var(--sl-font-mono);
+		font-family: var(--sl-font-mono, var(--__sl-font-mono));
 		font-size: var(--sl-text-xl);
 		font-weight: 600;
 		color: var(--sl-color-white);
@@ -669,7 +669,7 @@ const help = [1, 2, 3, 4, 5, 6].map((n) => t(`csp.calculator.help.${n}`));
 	.csp-calculator-result[data-note]::after {
 		content: attr(data-note);
 		display: block;
-		font-family: var(--sl-font);
+		font-family: var(--sl-font, var(--__sl-font));
 		font-size: var(--sl-text-xs);
 		font-weight: 400;
 		color: var(--sl-color-gray-3);
@@ -775,7 +775,7 @@ const help = [1, 2, 3, 4, 5, 6].map((n) => t(`csp.calculator.help.${n}`));
 	.csp-calculator-history :global(button) {
 		width: 100%;
 		padding: 0.15rem 0.3rem;
-		font-family: var(--sl-font-mono);
+		font-family: var(--sl-font-mono, var(--__sl-font-mono));
 		font-size: var(--sl-text-xs);
 		color: var(--sl-color-gray-2);
 		text-align: right;
