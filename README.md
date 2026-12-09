@@ -223,6 +223,10 @@ Antes de publicar, el flujo comprueba el repositorio: instala, pasa las pruebas 
 las hay), compila y revisa la web compilada con `csp-comprobar`. Si algo falla, no se publica y la
 web sigue con la versión anterior.
 
+Si además se lanza en las pull requests (`pull_request` en el `on:` de su `deploy.yml`), hace las
+mismas comprobaciones sin publicar. En las asignaturas con `main` protegida, la regla exige que pase
+el trabajo `deploy / Comprobar y compilar` antes de unir.
+
 `csp-comprobar` (en `bin/`) revisa:
 
 - **Enlaces internos**: que cada enlace de la web lleve a una página que existe y, si tiene
