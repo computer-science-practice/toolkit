@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 import { conceptHref, parseReference } from './links.js';
 import { CONCEPTS_DIR } from './schema.js';
+import { renderMathText } from '../math/index.js';
 
 const LINK = /\[\[([^[\]|]+?)(?:\|([^[\]]+?))?\]\]/g;
 
@@ -91,6 +92,8 @@ function conceptLink(reference, label, { lang, subject, concepts, path }) {
 	if (!concept) {
 		throw new Error(`[[${reference}]]${path ? ` en ${path}` : ''}: no existe la ficha ${CONCEPTS_DIR}/${id}.yaml`);
 	}
+	// La definición y la fórmula van ya en HTML (con sus fórmulas $…$ pasadas por KaTeX).
+	const where = `${CONCEPTS_DIR}/${id}.yaml`;
 	return {
 		type: 'link',
 		url,
@@ -99,8 +102,8 @@ function conceptLink(reference, label, { lang, subject, concepts, path }) {
 			hProperties: {
 				class: 'csp-concept',
 				'data-concept-name': concept.nombre[lang],
-				'data-concept-definition': concept.definicion[lang],
-				...(concept.formula ? { 'data-concept-formula': concept.formula } : {}),
+				'data-concept-definition': renderMathText(concept.definicion[lang], { where }),
+				...(concept.formula ? { 'data-concept-formula': renderMathText(concept.formula, { where }) } : {}),
 			},
 		},
 	};

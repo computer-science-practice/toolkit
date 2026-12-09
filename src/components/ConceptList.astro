@@ -4,6 +4,7 @@
 import { getCollection } from 'astro:content';
 import subject from 'virtual:csp/subject';
 import { conceptHref } from '../concepts/links.js';
+import { renderMathText } from '../math/index.js';
 
 const lang = Astro.locals.starlightRoute.locale === 'en' ? 'en' : 'es';
 const t = Astro.locals.t;
@@ -12,7 +13,7 @@ const concepts = (await getCollection('conceptos'))
 	.map(({ id, data }) => ({
 		href: conceptHref(id, lang, subject.slug),
 		name: data.nombre[lang],
-		definition: data.definicion[lang],
+		definition: renderMathText(data.definicion[lang], { where: `src/content/conceptos/${id}.yaml` }),
 	}))
 	.sort((a, b) => a.name.localeCompare(b.name, lang));
 ---
@@ -27,7 +28,7 @@ const concepts = (await getCollection('conceptos'))
 					<dt>
 						<a href={href}>{name}</a>
 					</dt>
-					<dd>{definition}</dd>
+					<dd set:html={definition} />
 				</div>
 			))}
 		</dl>

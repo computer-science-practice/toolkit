@@ -1,9 +1,11 @@
 // @ts-check
 // Textos cortos que vienen de datos (YAML) y no pasan por Markdown: enunciados, opciones,
-// pistas y explicaciones de los ejercicios. Admiten lo mínimo: `código` (las fórmulas),
-// **negrita**, *cursiva*, [[concepto]] y párrafos separados por una línea en blanco.
+// pistas y explicaciones de los ejercicios. Admiten lo mínimo: `código` (las fórmulas de
+// Lógica), fórmulas matemáticas `$…$` (KaTeX), **negrita**, *cursiva*, [[concepto]] y párrafos
+// separados por una línea en blanco. La negrita y la cursiva no pueden abarcar una fórmula `$…$`.
 // Los enlaces a conceptos llevan los mismos datos de la ventanita que en el contenido.
 
+import { renderMathText } from '../math/index.js';
 import { splitConceptLinks } from './markdown.js';
 
 /** @typedef {{ lang: 'es' | 'en'; subject: string; concepts: Map<string, any>; path?: string }} InlineContext */
@@ -32,7 +34,7 @@ export function renderInline(text, context) {
 			const pieces = splitConceptLinks(part, context) ?? [{ type: 'text', value: part }];
 			return pieces
 				.map((piece) => {
-					if (piece.type === 'text') return emphasis(escapeHtml(piece.value));
+					if (piece.type === 'text') return renderMathText(piece.value, { where: context.path, format: emphasis });
 					const attributes = Object.entries({ href: piece.url, ...piece.data.hProperties })
 						.map(([name, value]) => `${name}="${escapeHtml(String(value))}"`)
 						.join(' ');

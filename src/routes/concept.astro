@@ -7,6 +7,7 @@ import { getCollection, type CollectionEntry } from 'astro:content';
 import subject from 'virtual:csp/subject';
 import { conceptHref, parseReference } from '../concepts/links.js';
 import { explanationAnchor, findExplanations } from '../concepts/explained.js';
+import { plainMathText, renderMathText } from '../math/index.js';
 
 export async function getStaticPaths() {
 	const concepts = await getCollection('conceptos');
@@ -35,6 +36,9 @@ interface Props {
 const { concept, lang, explanation } = Astro.props;
 const { data } = concept;
 const t = Astro.locals.t;
+// Los textos de la ficha admiten fórmulas ($…$).
+const where = `src/content/conceptos/${concept.id}.yaml`;
+const html = (text: string) => renderMathText(text, { where });
 
 const all = new Map((await getCollection('conceptos')).map((entry) => [entry.id, entry.data]));
 const related = data.relacionados.map((reference: string) => {
@@ -53,17 +57,17 @@ const sections = [
 	.map((section) => ({ depth: 2, ...(section as { slug: string; text: string }) }));
 ---
 
-<StarlightPage frontmatter={{ title: data.nombre[lang], description: data.definicion[lang] }} headings={sections}>
+<StarlightPage frontmatter={{ title: data.nombre[lang], description: plainMathText(data.definicion[lang]) }} headings={sections}>
 	<div class="csp-concept-page">
 		<p class="csp-concept-type">{t(`csp.concept.type.${data.tipo}` as any)}</p>
 
-		<p class="csp-concept-definition">{data.definicion[lang]}</p>
+		<p class="csp-concept-definition" set:html={html(data.definicion[lang])} />
 
 		{
 			data.formula && (
 				<figure class="csp-concept-formula">
 					<figcaption class="sr-only">{t('csp.concept.formula' as any)}</figcaption>
-					<p>{data.formula}</p>
+					<p set:html={html(data.formula)} />
 				</figure>
 			)
 		}
@@ -83,7 +87,7 @@ const sections = [
 			data.ejemplo && (
 				<section>
 					<h2 id="ejemplo">{t('csp.concept.example' as any)}</h2>
-					<p>{data.ejemplo[lang]}</p>
+					<p set:html={html(data.ejemplo[lang])} />
 				</section>
 			)
 		}
@@ -94,7 +98,7 @@ const sections = [
 					<h2 id="errores">{t('csp.concept.mistakes' as any)}</h2>
 					<ul>
 						{data.errores.map((error: { es: string; en: string }) => (
-							<li>{error[lang]}</li>
+							<li set:html={html(error[lang])} />
 						))}
 					</ul>
 				</section>

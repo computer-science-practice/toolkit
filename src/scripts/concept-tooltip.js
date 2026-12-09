@@ -3,7 +3,8 @@
 // - Ratón: aparece al pasar por encima.
 // - Teclado: aparece al llegar al enlace con el tabulador; Escape la cierra.
 // - Táctil: el primer toque la muestra y el segundo abre la ficha.
-// Los datos los pone en cada enlace el plugin de remark (data-concept-*).
+// Los datos los pone en cada enlace el plugin de Markdown (data-concept-*): el nombre en texto, y
+// la definición y la fórmula ya en HTML (escapado y con las fórmulas de KaTeX), al compilar.
 
 const SELECTOR = 'a.csp-concept[data-concept-definition]';
 const SHOW_DELAY = 150;
@@ -45,12 +46,12 @@ function show(link, { touch = false } = {}) {
 	const name = document.createElement('strong');
 	name.textContent = conceptName ?? '';
 	const definition = document.createElement('p');
-	definition.textContent = conceptDefinition ?? '';
+	definition.innerHTML = conceptDefinition ?? '';
 	box.replaceChildren(name, definition);
 	if (conceptFormula) {
 		const formula = document.createElement('p');
 		formula.className = 'csp-concept-tooltip-formula';
-		formula.textContent = conceptFormula;
+		formula.innerHTML = conceptFormula;
 		box.append(formula);
 	}
 	if (touch) {
