@@ -10,6 +10,7 @@ que instala este paquete y lo usa para:
   ordenador, un botón del encabezado oculta o muestra el menú entero (la preferencia se recuerda);
 - el encabezado y el pie comunes; el encabezado deja un hueco para los controles propios de
   cada asignatura (`headerControls`);
+- las fórmulas matemáticas con [KaTeX](https://katex.org) (`$…$`), convertidas en HTML al compilar;
 - las transiciones comunes (`styles/motion.css`), que respetan «reducir movimiento»;
 - abrir y cerrar ventanas emergentes con transición (`scripts/dialog.js`): CSS moderno y, en
   navegadores antiguos, [Motion](https://motion.dev) cargado solo cuando hace falta;
@@ -68,6 +69,26 @@ jobs:
     secrets: inherit
 ```
 
+## Fórmulas matemáticas
+
+En el contenido (`.md` y `.mdx`), las fórmulas se escriben en LaTeX entre dólares: `$\frac{a}{b}$`
+dentro del texto y, en un bloque aparte,
+
+```md
+$$
+\int_0^1 x^2\,dx = \frac{1}{3}
+$$
+```
+
+Un dólar normal se escribe `\$`. Lo mismo vale en las fichas de concepto (definición, fórmula,
+ejemplo y errores, también en la ventanita) y en los textos de los ejercicios.
+
+[KaTeX](https://katex.org) las convierte en HTML al compilar, con MathML para los lectores de
+pantalla: el navegador no ejecuta nada, solo carga la hoja de estilos (`styles/math.css`, que va
+en todas las asignaturas). Las fórmulas en bloque que no caben se desplazan de lado. Una fórmula
+mal escrita detiene la compilación y dice en qué archivo está. Para textos que vienen de datos,
+`@computer-science-practice/toolkit/math` exporta `renderMathText`.
+
 ## Fichas de concepto
 
 Cada concepto es un archivo `src/content/conceptos/<id>.yaml` de la asignatura, con nombre, tipo
@@ -99,7 +120,8 @@ compilación.
 Cada ejercicio es un archivo `src/content/ejercicios/<tema>/<id>.yaml` de la asignatura, con
 tipo, dificultad (`baja`, `media`, `alta`), conceptos que practica, enunciado, pistas graduales,
 explicación y, si sale de un examen, su origen. Los textos van en los dos idiomas y admiten
-`fórmulas`, **negrita** y `[[concepto]]`. La colección se declara en `src/content.config.ts`:
+`fórmulas` (las de Lógica), `$fórmulas$` matemáticas, **negrita** y `[[concepto]]`. La colección
+se declara en `src/content.config.ts`:
 
 ```ts
 import { exerciseSchema, exercisesLoader } from '@computer-science-practice/toolkit/exercises';
