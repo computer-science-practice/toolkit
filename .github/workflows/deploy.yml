@@ -1,6 +1,7 @@
 # Despliegue común a GitHub Pages: lo usan la portada y cada asignatura (ver README).
 # Si el repositorio aún no tiene GitHub Pages activado, lo activa con el secreto PAGES_TOKEN
-# de la organización.
+# de la organización. Cuando publica una asignatura, avisa a la portada para que se regenere y
+# la liste (o recoja sus cambios de nombre y descripción).
 name: Desplegar
 
 on:
@@ -49,3 +50,19 @@ jobs:
       - name: Publicar en GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+  notify:
+    name: Avisar a la portada
+    needs: deploy
+    # La portada no se avisa a sí misma.
+    if: github.repository != format('{0}/{0}.github.io', github.repository_owner)
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Avisar a la portada
+        env:
+          GH_TOKEN: ${{ secrets.PAGES_TOKEN }}
+          PORTADA: ${{ github.repository_owner }}/${{ github.repository_owner }}.github.io
+        run: |
+          gh api --method POST "repos/$PORTADA/dispatches" \
+            -f event_type=asignatura-publicada -f "client_payload[repositorio]=$GITHUB_REPOSITORY"
