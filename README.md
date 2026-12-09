@@ -219,6 +219,9 @@ actualizado la asignatura, `git pull --rebase` en ella y después su push.
 
 ## Despliegue automático
 
+Antes de publicar, el flujo comprueba el repositorio: instala, pasa las pruebas (`npm test`, si
+las hay) y compila. Si algo falla, no se publica y la web sigue con la versión anterior.
+
 El flujo común activa GitHub Pages en la asignatura la primera vez que se despliega, así que
 no hace falta configurar nada a mano en cada repositorio. Para ello usa `PAGES_TOKEN`, un
 secreto de la organización: un token de acceso personal *fine-grained* cuyo propietario es
