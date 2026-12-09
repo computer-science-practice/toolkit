@@ -228,6 +228,9 @@ web sigue con la versión anterior.
 - **Enlaces internos**: que cada enlace de la web lleve a una página que existe y, si tiene
   `#ancla`, a un elemento con ese `id`. Se revisa el HTML final, así que entran los enlaces de los
   componentes y los `[[concepto]]`. Los enlaces externos y los de otras webs del proyecto se saltan.
+- **Dos idiomas**: que cada página de `src/content/docs` esté también en `src/content/docs/en` (y al
+  revés), y que cada par `es.json`/`en.json` de `src` tenga las mismas claves. Los textos de fichas
+  y ejercicios ya los comprueban sus esquemas.
 
 Para pasarlo en local, después de compilar: `npx csp-comprobar --base /logica/` (en la portada,
 `--base /`).

@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // @ts-check
 // Comprobaciones de calidad de una web del proyecto, después de compilarla (ver README).
-// Uso: csp-comprobar [--base /logica/] [--dist dist]
+// Uso: csp-comprobar [--base /logica/] [--dist dist]   (desde la carpeta del repositorio)
 // Sale con código 1 si encuentra algún problema; si no, con 0.
+import { existsSync } from 'node:fs';
 import { parseArgs } from 'node:util';
+import { untranslatedKeys, untranslatedPages } from '../src/checks/languages.js';
 import { brokenLinks } from '../src/checks/links.js';
 
 const { values } = parseArgs({
@@ -11,6 +13,11 @@ const { values } = parseArgs({
 });
 const base = /** @type {string} */ (values.base);
 const dist = /** @type {string} */ (values.dist);
+
+if (!existsSync(dist)) {
+	console.error(`No existe la carpeta «${dist}»: compila la web antes de comprobarla.`);
+	process.exit(1);
+}
 
 let problems = 0;
 const report = (/** @type {string} */ title, /** @type {string[]} */ lines) => {
@@ -28,6 +35,13 @@ report(
 	brokenLinks(dist, base).map(({ page, href, problem }) =>
 		problem === 'page' ? `${page}: «${href}» lleva a una página que no existe` : `${page}: «${href}» lleva a un ancla que no existe`,
 	),
+);
+
+const LANGUAGE = { es: 'español', en: 'inglés' };
+report('Dos idiomas: páginas', untranslatedPages('.').map(({ page, missing }) => `${page}: falta en ${LANGUAGE[missing]}`));
+report(
+	'Dos idiomas: textos de la interfaz',
+	untranslatedKeys('.').map(({ file, key }) => `${file}: falta la clave «${key}»`),
 );
 
 if (problems > 0) {
