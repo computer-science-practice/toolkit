@@ -3,9 +3,11 @@
 Base compartida de **Computer Science Practice**. Cada asignatura es un repositorio propio
 que instala este paquete y lo usa para:
 
-- la configuración común (dirección de la web, idiomas y los cinco tipos de contenido mínimos);
-- el menú lateral con los cinco tipos: cada uno es un grupo plegable y, en ordenador, un botón
-  del encabezado oculta o muestra el menú entero (la preferencia se recuerda);
+- la configuración común (dirección de la web, idiomas y las secciones comunes: temario,
+  conceptos, resumen, ejercicios, examen final y recursos; la lista se puede ampliar);
+- el menú lateral con esas secciones: cada una es un grupo plegable, salvo las de una sola
+  página (el examen final), que son un enlace y solo salen si la asignatura tiene esa página; en
+  ordenador, un botón del encabezado oculta o muestra el menú entero (la preferencia se recuerda);
 - el encabezado y el pie comunes; el encabezado deja un hueco para los controles propios de
   cada asignatura (`headerControls`);
 - las transiciones comunes (`styles/motion.css`), que respetan «reducir movimiento»;
@@ -119,8 +121,17 @@ ejercicios» vuelve a sortear y un enlace a `#ejercicio-<id>` muestra siempre es
 en cada intento sortea las preguntas que dice `examen` en la configuración del tema
 (`{ baja, media, alta, anteriores }`; `anteriores` son preguntas de repaso de temas
 anteriores). Sin pistas ni soluciones durante el examen; al entregar se corrige todo y sale la
-nota de 0 a 10 (aprobado con 5). Los
-tipos comunes son `test` (una o varias opciones correctas, cada una con su porqué) y
+nota de 0 a 10 (aprobado con 5).
+
+Con `<Exam final />`, en `examen-final.mdx`, es el examen final de la asignatura. Antes de
+empezar se marcan los temas que entran (todos de entrada, con un atajo por cada bloque de
+`parts`), y la elección se recuerda en el navegador. Cada intento saca `preguntas` de cada nivel
+(por defecto `{ media: 5, alta: 5 }`) repartidas por igual entre los temas marcados
+(`drawFinal`), ordenadas por tema; al entregar, cada pregunta dice de qué tema era. Para que la
+página no pese varios megas, en cada despliegue entran `muestra` ejercicios de cada nivel y tema
+(20 por defecto), elegidos al azar.
+
+Los tipos comunes son `test` (una o varias opciones correctas, cada una con su porqué) y
 `respuesta-corta`. Una asignatura añade los suyos con su esquema
 (`exerciseSchema([miTipo])`) y su componente de respuesta (`exerciseTypes` en
 `defineSubject`); el componente es un elemento con `data-csp-answer` que ofrece `check()` y
