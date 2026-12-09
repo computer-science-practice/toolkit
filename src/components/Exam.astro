@@ -17,6 +17,7 @@ import { getCollection } from 'astro:content';
 import subject from 'virtual:csp/subject';
 import { shuffle } from '../exercises/draw.js';
 import { DIFFICULTIES, nameOf, topicNumber, topicOf } from '../exercises/schema.js';
+import Calculator from './Calculator.astro';
 import Exercise from './exercises/Exercise.astro';
 
 interface Props {
@@ -190,6 +191,8 @@ const finalSummary = t('csp.exam.finalSummary')
 		))
 	}
 </csp-exam>
+
+{subject.calculator && <Calculator />}
 
 <script>
 	import { draw, drawFinal } from '../exercises/draw.js';

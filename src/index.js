@@ -33,6 +33,8 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * @property {Record<string, string>} [exerciseTypes] Tipos de ejercicio propios de la asignatura:
  *   para cada `tipo`, el componente de su respuesta, con la ruta desde la raíz del proyecto
  *   (p. ej. `{ formalizacion: './src/components/exercises/Formalization.astro' }`).
+ * @property {boolean} [calculator] Calculadora científica en las páginas de ejercicios y exámenes
+ *   (un botón flotante la abre). Desactivada si no se dice.
  * @property {import('./sidebar.js').SubjectPart[]} [parts] Bloques en que se agrupan los temas en
  *   el menú (p. ej. «Lógica de enunciados» y «Lógica de predicados»). Las páginas `tema-<n>` de cada sección se reparten por
  *   bloques sin cambiar sus direcciones; las secciones sin temas no cambian.
@@ -45,7 +47,7 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * Configuración completa de una asignatura: la usa su `astro.config.mjs`.
  * @param {SubjectOptions} options
  */
-export function defineSubject({ slug, name, description, headerControls, exerciseTypes = {}, parts = [], starlight: free = {}, astro = {} }) {
+export function defineSubject({ slug, name, description, headerControls, exerciseTypes = {}, calculator = false, parts = [], starlight: free = {}, astro = {} }) {
 	if (!SLUG_PATTERN.test(slug)) {
 		throw new Error(`slug «${slug}» no válido: minúsculas, sin tildes y con guiones.`);
 	}
@@ -61,7 +63,7 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 		}
 	}
 
-	const subject = { slug, name, description, hasHeaderControls: Boolean(headerControls), sections: SECTIONS, parts, teamAnchor: TEAM_ANCHOR, repository: `https://github.com/${GITHUB_ORG}/${slug}` };
+	const subject = { slug, name, description, hasHeaderControls: Boolean(headerControls), calculator, sections: SECTIONS, parts, teamAnchor: TEAM_ANCHOR, repository: `https://github.com/${GITHUB_ORG}/${slug}` };
 
 	return defineConfig({
 		...astro,

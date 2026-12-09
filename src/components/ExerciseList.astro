@@ -6,7 +6,9 @@
 // (`src/content/temas/<tema>.yaml`, campo `practica`); sin configuración, salen todos. «Otros
 // ejercicios» vuelve a sortear, y un enlace a un ejercicio (#ejercicio-…) lo muestra siempre.
 import { getCollection } from 'astro:content';
+import subject from 'virtual:csp/subject';
 import { DIFFICULTIES, nameOf, topicOf } from '../exercises/schema.js';
+import Calculator from './Calculator.astro';
 import Exercise from './exercises/Exercise.astro';
 
 interface Props {
@@ -71,6 +73,7 @@ const messages = { drawn: t('csp.exercise.drawn') };
 		</csp-exercise-list>
 	)
 }
+{exercises.length > 0 && subject.calculator && <Calculator />}
 
 <script>
 	import { draw } from '../exercises/draw.js';
