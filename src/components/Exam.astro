@@ -1,56 +1,158 @@
 ---
-// Examen de un tema: va en `ejercicios/<tema>/examen` (<Exam tema="tema-1" />).
+// Examen de un tema, en `ejercicios/<tema>/examen` (<Exam tema="tema-1" />), o examen final de
+// la asignatura, en `examen-final` (<Exam final />).
 //
+// Examen de un tema:
 // Cada intento se sortea del banco: del tema, cuántas preguntas de cada nivel dice la
 // configuración del tema (`examen` en `src/content/temas/<tema>.yaml`), y `anteriores`
 // preguntas de cualquier tema anterior, al final y marcadas como repaso. Durante el examen no
 // hay pistas ni soluciones; al entregar se corrige todo, se bloquean las respuestas y sale la
 // nota de 0 a 10 (aprobado con 5). Las preguntas se preparan al compilar en plantillas.
+//
+// Examen final: antes de empezar se eligen los temas que entran (todos, de entrada; con atajos
+// para cada bloque de `parts`), y la elección se recuerda en el navegador. Cada intento saca
+// `preguntas` de cada nivel (5 medias y 5 altas, si no se dice otra cosa), repartidas por igual
+// entre los temas elegidos (`drawFinal`). Al entregar, cada pregunta dice de qué tema era.
 import { getCollection } from 'astro:content';
+import subject from 'virtual:csp/subject';
+import { shuffle } from '../exercises/draw.js';
 import { DIFFICULTIES, nameOf, topicNumber, topicOf } from '../exercises/schema.js';
 import Exercise from './exercises/Exercise.astro';
 
 interface Props {
 	/** Carpeta del tema en `src/content/ejercicios/`. */
-	tema: string;
+	tema?: string;
+	/** Examen final de la asignatura, de todos los temas. */
+	final?: boolean;
+	/** Examen final: cuántas preguntas de cada nivel. */
+	preguntas?: Partial<Record<(typeof DIFFICULTIES)[number], number>>;
+	/**
+	 * Examen final: cuántos ejercicios de cada nivel y tema entran en la página, elegidos al azar
+	 * en cada despliegue. Con todo el banco la página pesaría varios megas.
+	 */
+	muestra?: number;
 }
 
-const { tema } = Astro.props;
+const { tema, final = false, preguntas = { media: 5, alta: 5 }, muestra = 20 } = Astro.props;
+if (!final && !tema) throw new Error('<Exam>: falta `tema`, o `final` para el examen final.');
 const t = (key: string) => Astro.locals.t(key as any) as string;
-
-const topic = (await getCollection('temas')).find((entry) => entry.id === tema);
-const config = topic?.data.examen;
-if (!config) throw new Error(`<Exam tema="${tema}">: falta \`examen\` en src/content/temas/${tema}.yaml.`);
+const locale = Astro.locals.starlightRoute.locale;
 
 const concepts = new Map((await getCollection('conceptos')).map((entry) => [entry.id, entry.data]));
-const number = topicNumber(tema);
 const all = await getCollection('ejercicios');
-const current = all.filter((exercise) => topicOf(exercise.id) === tema);
-const previous = all.filter((exercise) => topicNumber(topicOf(exercise.id)) < number);
+type Entry = (typeof all)[number];
+const anchor = (exercise: Entry) => `pregunta-${topicOf(exercise.id)}-${nameOf(exercise.id)}`;
 
-const levelCounts = DIFFICULTIES.map(
-	(level) => Math.min(config[level], current.filter((exercise) => exercise.data.dificultad === level).length),
-);
-const reviewCount = Math.min(config.anteriores, previous.length);
-const questions = levelCounts.reduce((sum, count) => sum + count, 0) + reviewCount;
+let current: Entry[] = [];
+let previous: Entry[] = [];
+let counts: Record<string, number> = {};
+let levels: string[] = [];
+let questions = 0;
+let reviewCount = 0;
+let topics: { number: number; label: string; title: string }[] = [];
+let groups: { label?: string; topics: typeof topics }[] = [];
 
-const counts = { ...Object.fromEntries(DIFFICULTIES.map((level) => [level, config[level]])), anterior: config.anteriores };
+if (final) {
+	counts = Object.fromEntries(DIFFICULTIES.map((level) => [level, preguntas[level] ?? 0]));
+	levels = DIFFICULTIES.filter((level) => counts[level] > 0);
+	const byGroup = Map.groupBy(
+		all.filter((exercise) => levels.includes(exercise.data.dificultad)),
+		(exercise) => `${topicOf(exercise.id)}/${exercise.data.dificultad}`,
+	);
+	current = [...byGroup.values()].flatMap((group) => shuffle(group).slice(0, muestra));
+	questions = levels.reduce((sum, level) => sum + counts[level], 0);
+	// Nombre de cada tema: el de su página del temario («9. Forma normal de Skolem»).
+	const pages = new Map((await getCollection('docs')).map((page) => [page.id, page.data]));
+	topics = [...new Set(current.map((exercise) => topicNumber(topicOf(exercise.id))))]
+		.sort((a, b) => a - b)
+		.map((number) => {
+			const page = pages.get(`${locale ? `${locale}/` : ''}temario/tema-${number}`);
+			return { number, label: page?.sidebar.label ?? `${number}`, title: page?.title ?? `${number}` };
+		});
+	const inParts = new Set(subject.parts.flatMap((part) => part.topics));
+	groups = [
+		...subject.parts.map((part) => ({
+			label: part.label[locale === 'en' ? 'en' : 'es'],
+			topics: topics.filter((topic) => part.topics.includes(topic.number)),
+		})),
+		{ topics: topics.filter((topic) => !inParts.has(topic.number)) },
+	].filter((group) => group.topics.length > 0);
+} else {
+	const topic = (await getCollection('temas')).find((entry) => entry.id === tema);
+	const config = topic?.data.examen;
+	if (!config) throw new Error(`<Exam tema="${tema}">: falta \`examen\` en src/content/temas/${tema}.yaml.`);
+	const number = topicNumber(tema!);
+	current = all.filter((exercise) => topicOf(exercise.id) === tema);
+	previous = all.filter((exercise) => topicNumber(topicOf(exercise.id)) < number);
+	const levelCounts = DIFFICULTIES.map(
+		(level) => Math.min(config[level], current.filter((exercise) => exercise.data.dificultad === level).length),
+	);
+	reviewCount = Math.min(config.anteriores, previous.length);
+	questions = levelCounts.reduce((sum, count) => sum + count, 0) + reviewCount;
+	counts = { ...Object.fromEntries(DIFFICULTIES.map((level) => [level, config[level]])), anterior: config.anteriores };
+	levels = [...DIFFICULTIES, 'anterior'];
+}
+
 const messages = Object.fromEntries(
 	['grade', 'passed', 'failed', 'fromPrevious', 'question'].map((key) => [key, t(`csp.exam.${key}`)]),
 );
-const anchor = (exercise: (typeof all)[number]) => `pregunta-${topicOf(exercise.id)}-${nameOf(exercise.id)}`;
+const finalSummary = t('csp.exam.finalSummary')
+	.replace('{questions}', String(questions))
+	.replace('{media}', String(counts.media ?? 0))
+	.replace('{alta}', String(counts.alta ?? 0));
 ---
 
 <csp-exam
 	data-counts={JSON.stringify(counts)}
-	data-levels={JSON.stringify([...DIFFICULTIES, 'anterior'])}
+	data-levels={JSON.stringify(levels)}
 	data-messages={JSON.stringify(messages)}
+	data-final={final ? subject.slug : undefined}
+	data-titles={final ? JSON.stringify(Object.fromEntries(topics.map((topic) => [topic.number, topic.title]))) : undefined}
 >
 	<div class="csp-exam-intro not-content">
-		<p>{t('csp.exam.summary').replace('{questions}', String(questions))}</p>
+		<p>{final ? finalSummary : t('csp.exam.summary').replace('{questions}', String(questions))}</p>
 		{reviewCount > 0 && <p>{t('csp.exam.previous').replace('{count}', String(reviewCount))}</p>}
 		<p>{t('csp.exam.rules')}</p>
+		{final && <p>{t('csp.exam.finalTopic')}</p>}
 	</div>
+
+	{
+		final && (
+			<fieldset class="csp-exam-topics not-content">
+				<legend>{t('csp.exam.topics')}</legend>
+				<p class="csp-exam-shortcuts">
+					<button type="button" data-select={topics.map((topic) => topic.number).join(',')}>
+						{t('csp.exam.allTopics')}
+					</button>
+					{groups
+						.filter((group) => group.label)
+						.map((group) => (
+							<button type="button" data-select={group.topics.map((topic) => topic.number).join(',')}>
+								{t('csp.exam.onlyPart').replace('{part}', group.label!)}
+							</button>
+						))}
+				</p>
+				{groups.map((group) => (
+					<div class="csp-exam-group">
+						{group.label && <p class="csp-exam-group-name">{group.label}</p>}
+						<ul>
+							{group.topics.map((topic) => (
+								<li>
+									<label>
+										<input type="checkbox" value={topic.number} checked />
+										{topic.label}
+									</label>
+								</li>
+							))}
+						</ul>
+					</div>
+				))}
+				<p class="csp-exam-topics-empty" role="alert" hidden>
+					{t('csp.exam.noTopics')}
+				</p>
+			</fieldset>
+		)
+	}
 
 	<div class="csp-exam-result not-content" role="status" aria-live="polite" hidden>
 		<p class="csp-exam-grade"></p>
@@ -71,7 +173,11 @@ const anchor = (exercise: (typeof all)[number]) => `pregunta-${topicOf(exercise.
 
 	{
 		current.map((exercise) => (
-			<template data-id={anchor(exercise)} data-level={exercise.data.dificultad}>
+			<template
+				data-id={anchor(exercise)}
+				data-level={exercise.data.dificultad}
+				data-topic={topicNumber(topicOf(exercise.id))}
+			>
 				<Exercise exercise={exercise} number={0} concepts={concepts} anchor={anchor(exercise)} />
 			</template>
 		))
@@ -86,7 +192,7 @@ const anchor = (exercise: (typeof all)[number]) => `pregunta-${topicOf(exercise.
 </csp-exam>
 
 <script>
-	import { draw } from '../exercises/draw.js';
+	import { draw, drawFinal } from '../exercises/draw.js';
 
 	type Card = HTMLElement & { grade(): number };
 
@@ -94,6 +200,7 @@ const anchor = (exercise: (typeof all)[number]) => `pregunta-${topicOf(exercise.
 		bank = [...this.querySelectorAll<HTMLTemplateElement>(':scope > template')].map((template) => ({
 			id: template.dataset.id as string,
 			level: template.dataset.level as string,
+			topic: Number(template.dataset.topic),
 			template,
 		}));
 		counts: Record<string, number> = JSON.parse(this.dataset.counts ?? '{}');
@@ -103,14 +210,60 @@ const anchor = (exercise: (typeof all)[number]) => `pregunta-${topicOf(exercise.
 		startButton = this.querySelector('[data-action="start"]') as HTMLButtonElement;
 		submit = this.querySelector('.csp-exam-submit') as HTMLElement;
 		result = this.querySelector('.csp-exam-result') as HTMLElement;
+		/** Examen final: temas que se pueden elegir y dónde se recuerda la elección. */
+		topicsBox = this.querySelector('.csp-exam-topics') as HTMLElement | null;
+		checkboxes = [...this.querySelectorAll<HTMLInputElement>('.csp-exam-topics input[type="checkbox"]')];
+		titles: Record<string, string> = JSON.parse(this.dataset.titles ?? '{}');
+		drawnTopics: number[] = [];
+		storageKey = `csp-examen-final:${this.dataset.final}`;
 
 		connectedCallback() {
 			this.startButton.addEventListener('click', () => this.start());
 			this.querySelector('[data-action="submit"]')?.addEventListener('click', () => this.finish());
+			if (!this.topicsBox) return;
+			this.restoreTopics();
+			this.topicsBox.addEventListener('change', () => this.topicsChanged());
+			this.topicsBox.querySelectorAll<HTMLButtonElement>('[data-select]').forEach((button) =>
+				button.addEventListener('click', () => {
+					const wanted = (button.dataset.select ?? '').split(',');
+					for (const box of this.checkboxes) box.checked = wanted.includes(box.value);
+					this.topicsChanged();
+				}),
+			);
+		}
+
+		selectedTopics() {
+			return this.checkboxes.filter((box) => box.checked).map((box) => Number(box.value));
+		}
+
+		restoreTopics() {
+			let saved: unknown;
+			try {
+				saved = JSON.parse(localStorage.getItem(this.storageKey) ?? 'null');
+			} catch {}
+			if (Array.isArray(saved) && saved.some((n) => this.checkboxes.some((box) => box.value === String(n)))) {
+				for (const box of this.checkboxes) box.checked = saved.includes(Number(box.value));
+			}
+			this.topicsChanged(false);
+		}
+
+		/** Sin temas no se puede empezar; la elección se guarda para el próximo intento. */
+		topicsChanged(save = true) {
+			const selected = this.selectedTopics();
+			this.startButton.disabled = selected.length === 0;
+			(this.querySelector('.csp-exam-topics-empty') as HTMLElement).hidden = selected.length > 0;
+			if (!save) return;
+			try {
+				localStorage.setItem(this.storageKey, JSON.stringify(selected));
+			} catch {}
 		}
 
 		start() {
-			const drawn = draw(this.bank, this.counts, { levels: this.levels });
+			const drawn = this.topicsBox
+				? drawFinal(this.bank, this.counts, { topics: this.selectedTopics(), levels: this.levels })
+				: draw(this.bank, this.counts, { levels: this.levels });
+			if (drawn.length === 0) return;
+			this.drawnTopics = drawn.map((item) => item.topic);
 			this.questions.replaceChildren(...drawn.map((item) => item.template.content.cloneNode(true)));
 			this.questions.querySelectorAll<HTMLElement>('csp-exercise').forEach((card, index) => {
 				const label = card.querySelector<HTMLElement>('[data-label]');
@@ -126,6 +279,7 @@ const anchor = (exercise: (typeof all)[number]) => `pregunta-${topicOf(exercise.
 			this.result.hidden = true;
 			this.submit.hidden = false;
 			this.startButton.parentElement!.hidden = true;
+			if (this.topicsBox) this.topicsBox.hidden = true;
 			this.questions.querySelector<HTMLElement>('csp-exercise')?.scrollIntoView({ block: 'start' });
 		}
 
@@ -145,6 +299,18 @@ const anchor = (exercise: (typeof all)[number]) => `pregunta-${topicOf(exercise.
 			this.submit.hidden = true;
 			this.startButton.textContent = this.startButton.dataset.again ?? this.startButton.textContent;
 			this.startButton.parentElement!.hidden = false;
+			if (this.topicsBox) {
+				this.topicsBox.hidden = false;
+				// Al corregir, cada pregunta dice de qué tema era (durante el examen, no: sería una pista).
+				cards.forEach((card, index) => {
+					const title = this.titles[this.drawnTopics[index]];
+					if (!title) return;
+					const badge = document.createElement('span');
+					badge.className = 'csp-exam-review-badge';
+					badge.textContent = title;
+					card.querySelector('.csp-exercise-header')?.append(badge);
+				});
+			}
 			this.result.scrollIntoView({ block: 'center' });
 		}
 	}
@@ -159,6 +325,82 @@ const anchor = (exercise: (typeof all)[number]) => `pregunta-${topicOf(exercise.
 
 	.csp-exam-intro p {
 		margin: 0.25rem 0;
+	}
+
+	.csp-exam-topics {
+		margin-block: 1.5rem 0;
+		padding: 1rem 1.25rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.75rem;
+	}
+
+	.csp-exam-topics[hidden] {
+		display: none;
+	}
+
+	.csp-exam-topics legend {
+		padding-inline: 0.4rem;
+		font-weight: 600;
+		color: var(--sl-color-white);
+	}
+
+	.csp-exam-shortcuts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin: 0 0 0.75rem;
+	}
+
+	.csp-exam-shortcuts button {
+		padding: 0.2rem 0.8rem;
+		font: inherit;
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-text-accent);
+		background: transparent;
+		border: 1px solid currentColor;
+		border-radius: 999px;
+		cursor: pointer;
+	}
+
+	.csp-exam-group + .csp-exam-group {
+		margin-top: 0.75rem;
+	}
+
+	.csp-exam-group-name {
+		margin: 0 0 0.25rem;
+		font-size: var(--sl-text-sm);
+		font-weight: 600;
+		color: var(--sl-color-gray-2);
+	}
+
+	.csp-exam-group ul {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+		gap: 0.25rem 1rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.csp-exam-group label {
+		display: flex;
+		gap: 0.5rem;
+		align-items: baseline;
+		cursor: pointer;
+	}
+
+	.csp-exam-topics-empty {
+		margin: 0.75rem 0 0;
+		color: var(--sl-color-red);
+	}
+
+	.csp-exam-topics-empty[hidden] {
+		display: none;
+	}
+
+	.csp-exam-button:disabled {
+		opacity: 0.5;
+		cursor: not-allowed;
 	}
 
 	.csp-exam-start,

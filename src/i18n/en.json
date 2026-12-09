@@ -58,5 +58,11 @@
   "csp.exam.failed": "Fail",
   "csp.exam.review": "Below, each question is marked, with its explanation.",
   "csp.exam.fromPrevious": "Review",
-  "csp.exam.question": "Question {number}"
+  "csp.exam.question": "Question {number}",
+  "csp.exam.finalSummary": "{questions} questions from the topics you tick: {media} intermediate and {alta} hard, spread evenly across them. Marked from 0 to 10; 5 is a pass.",
+  "csp.exam.finalTopic": "When you hand it in, each question shows which topic it came from.",
+  "csp.exam.topics": "Topics included",
+  "csp.exam.allTopics": "All",
+  "csp.exam.onlyPart": "Only {part}",
+  "csp.exam.noTopics": "Tick at least one topic to start."
 }
