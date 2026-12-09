@@ -32,6 +32,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pages: write
       id-token: write
     concurrency:
@@ -41,13 +42,32 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # Varios despliegues pueden coincidir (un push y el aviso de una asignatura) y publicar en
+      # otro orden que el de sus commits: uno antiguo pisaría al nuevo. Solo publica el que
+      # compiló la última versión de la rama; los demás se saltan, porque detrás viene uno más nuevo.
+      - name: Comprobar que es la última versión
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/$BRANCH" --jq .sha)
+          if [ "$head" = "$GITHUB_SHA" ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Se compiló ${GITHUB_SHA:0:7}, pero la rama ya está en ${head:0:7}: lo publicará su despliegue."
+          fi
+
       - name: Activar GitHub Pages si hace falta
+        if: steps.latest.outputs.publish == 'true'
         uses: actions/configure-pages@v6
         with:
           enablement: true
           token: ${{ secrets.PAGES_TOKEN }}
 
       - name: Publicar en GitHub Pages
+        if: steps.latest.outputs.publish == 'true'
         id: deployment
         uses: actions/deploy-pages@v5
 
