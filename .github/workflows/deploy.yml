@@ -53,7 +53,9 @@ jobs:
             echo "::warning::Esta versión de toolkit no trae csp-comprobar: actualízala para comprobar la web."
             exit 0
           fi
-          npx --no-install csp-comprobar --base "$base"
+          # Para la accesibilidad (con el Chrome que ya trae el ejecutor), sin tocar el lockfile.
+          npm install --no-save playwright-core@1.65 axe-core@4.14
+          npx --no-install csp-comprobar --base "$base" --accesibilidad
 
       - name: Preparar la web para publicarla
         uses: actions/upload-pages-artifact@v5

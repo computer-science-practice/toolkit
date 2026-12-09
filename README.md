@@ -233,9 +233,14 @@ web sigue con la versión anterior.
   y ejercicios ya los comprueban sus esquemas.
 - **Conceptos**: que cada ficha se explique (`<Explica concepto="id">`) en algún apartado del
   contenido, en los dos idiomas, y que cada `<Explica>` tenga su ficha.
+- **Accesibilidad** (con `--accesibilidad`): revisión automática con axe de la página de inicio y
+  de la primera página de cada sección, en los dos idiomas y en modo claro y oscuro. Solo fallan los
+  problemas graves (impacto *serious* o *critical*). Necesita `playwright-core` y `axe-core`, que no
+  son dependencias de toolkit: el flujo los instala aparte y usa el Chrome del sistema.
 
 Para pasarlo en local, después de compilar: `npx csp-comprobar --base /logica/` (en la portada,
-`--base /`).
+`--base /`). Para la accesibilidad, antes `npm install --no-save playwright-core axe-core` y después
+`npx csp-comprobar --base /logica/ --accesibilidad`.
 
 El flujo común activa GitHub Pages en la asignatura la primera vez que se despliega, así que
 no hace falta configurar nada a mano en cada repositorio. Para ello usa `PAGES_TOKEN`, un
