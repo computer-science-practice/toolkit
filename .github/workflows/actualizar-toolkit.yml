@@ -3,10 +3,18 @@
 # bien, sube el commit, y ese push despliega la web. Si algo falla, no sube nada.
 # Sube con PAGES_TOKEN (Contents: Read and write): un push con el token automático de Actions
 # no lanzaría el despliegue.
+# Con `modo: pr` (repositorios con main protegida), en vez de subir a main abre una pull request
+# y la deja en unión automática: se une sola cuando pasan sus comprobaciones. Para eso el token
+# necesita además Pull requests: Read and write, y el repositorio, «Allow auto-merge».
 name: Actualizar toolkit
 
 on:
   workflow_call:
+    inputs:
+      modo:
+        description: '`push` sube el commit a main; `pr` abre una pull request con unión automática.'
+        type: string
+        default: push
     secrets:
       PAGES_TOKEN:
         description: Token con Contents de lectura y escritura, para subir el commit del lockfile.
@@ -68,7 +76,7 @@ jobs:
           npx --no-install csp-comprobar --base "$base"
 
       - name: Subir el lockfile
-        if: steps.update.outputs.changed == 'true'
+        if: steps.update.outputs.changed == 'true' && inputs.modo != 'pr'
         env:
           VERSION: ${{ steps.update.outputs.version }}
         run: |
@@ -78,3 +86,27 @@ jobs:
           git commit -m "Actualiza toolkit a $VERSION"
           git pull --rebase origin "$GITHUB_REF_NAME"
           git push origin "HEAD:$GITHUB_REF_NAME"
+
+      # Modo `pr`: una rama por versión. Las PR de versiones anteriores que sigan abiertas se cierran,
+      # porque esta ya las incluye.
+      - name: Abrir la pull request
+        if: steps.update.outputs.changed == 'true' && inputs.modo == 'pr'
+        env:
+          VERSION: ${{ steps.update.outputs.version }}
+          GH_TOKEN: ${{ secrets.PAGES_TOKEN }}
+        run: |
+          branch="actualizar-toolkit/$VERSION"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$branch"
+          git add package-lock.json
+          git commit -m "Actualiza toolkit a $VERSION"
+          git push --force origin "$branch"
+          for old in $(gh pr list --state open --json headRefName --jq '.[].headRefName | select(startswith("actualizar-toolkit/"))'); do
+            [ "$old" = "$branch" ] || gh pr close "$old" --delete-branch --comment "La sustituye la actualización a $VERSION."
+          done
+          if ! gh pr view "$branch" --json state --jq .state 2>/dev/null | grep -q OPEN; then
+            gh pr create --base "$GITHUB_REF_NAME" --head "$branch" --title "Actualiza toolkit a $VERSION" \
+              --body "Actualización automática del lockfile a la última versión de toolkit. Ya ha pasado las pruebas, la compilación y las comprobaciones de la web; se une sola cuando pasen las de la pull request."
+          fi
+          gh pr merge "$branch" --auto --rebase --delete-branch

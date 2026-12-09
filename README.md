@@ -217,6 +217,21 @@ jobs:
 Si se cambian a la vez toolkit y una asignatura, primero se sube toolkit; cuando el robot haya
 actualizado la asignatura, `git pull --rebase` en ella y después su push.
 
+Una asignatura terminada tiene `main` protegida y todo cambio entra por pull request. En ella, el
+robot no puede subir a `main`: con `modo: pr` abre una pull request con el lockfile y la deja en
+unión automática, así que se une sola cuando pasan sus comprobaciones (y, si fallan, se queda
+abierta). Si queda abierta una de una versión anterior, la cierra. Necesita «Allow auto-merge» en
+los ajustes del repositorio.
+
+```yaml
+jobs:
+  update:
+    uses: computer-science-practice/toolkit/.github/workflows/actualizar-toolkit.yml@main
+    with:
+      modo: pr
+    secrets: inherit
+```
+
 ## Despliegue automático
 
 Antes de publicar, el flujo comprueba el repositorio: instala, pasa las pruebas (`npm test`, si
@@ -250,9 +265,10 @@ El flujo común activa GitHub Pages en la asignatura la primera vez que se despl
 no hace falta configurar nada a mano en cada repositorio. Para ello usa `PAGES_TOKEN`, un
 secreto de la organización: un token de acceso personal *fine-grained* cuyo propietario es
 la organización, con acceso a todos los repositorios y permisos de lectura y escritura en
-**Administration** y **Pages** (crear el sitio de Pages exige los dos), y **Contents** para la
+**Administration** y **Pages** (crear el sitio de Pages exige los dos), **Contents** para la
 actualización automática de toolkit (avisar a los repositorios y subir el lockfile) y para avisar
-a la portada.
+a la portada, y **Pull requests** para las asignaturas con `main` protegida (abrir y unir la pull
+request del lockfile).
 
 Después de publicar una asignatura, el flujo avisa a la portada (evento `asignatura-publicada`)
 para que se regenere: así una asignatura nueva aparece en la lista en cuanto se publica, y los
