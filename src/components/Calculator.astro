@@ -178,7 +178,7 @@ const help = [1, 2, 3, 4, 5, 6].map((n) => t(`csp.calculator.help.${n}`));
 				<ol></ol>
 			</details>
 
-			<details class="csp-calculator-help">
+			<details class="csp-calculator-help" open>
 				<summary>{t('csp.calculator.howTo')}</summary>
 				<ul>
 					{help.map((line) => <li set:html={line} />)}
@@ -192,6 +192,8 @@ const help = [1, 2, 3, 4, 5, 6].map((n) => t(`csp.calculator.help.${n}`));
 	import { CalculatorError, evaluate, formatFraction, formatNumber } from '../calculator/engine.js';
 
 	const ANGLE_KEY = 'csp-calculadora-angulo';
+	/** "Cómo se escribe" se ve abierto; si se cierra, sigue cerrado en las demás páginas. */
+	const HELP_KEY = 'csp-calculadora-ayuda';
 	const HISTORY_SIZE = 20;
 	/** Lo que empieza así continúa el resultado anterior (`Ans`), como en una calculadora. */
 	const CONTINUES = /^(?:[+\-−×÷*/:^!%²³]|⁻¹| mod | nCr | nPr )/;
@@ -231,6 +233,15 @@ const help = [1, 2, 3, 4, 5, 6].map((n) => t(`csp.calculator.help.${n}`));
 				if (localStorage.getItem(ANGLE_KEY) === 'rad') this.angle = 'rad';
 			} catch {}
 			this.showAngle();
+			const help = this.querySelector('.csp-calculator-help') as HTMLDetailsElement;
+			try {
+				if (localStorage.getItem(HELP_KEY) === 'cerrada') help.open = false;
+			} catch {}
+			help.addEventListener('toggle', () => {
+				try {
+					localStorage.setItem(HELP_KEY, help.open ? 'abierta' : 'cerrada');
+				} catch {}
+			});
 			// En pantallas táctiles, el teclado del sistema taparía las teclas de la calculadora.
 			if (matchMedia('(pointer: coarse)').matches) this.input.inputMode = 'none';
 
