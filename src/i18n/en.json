@@ -5,6 +5,7 @@
   "csp.section.ejercicios": "Exercises",
   "csp.section.examen-final": "Final exam",
   "csp.section.recursos": "Resources",
+  "csp.section.referencias": "References",
   "csp.header.portalLabel": "Go to the home page",
   "csp.footer.notice": "This content follows the Computer Engineering degree curricula of Spanish universities.",
   "csp.footer.team": "Project team",
@@ -108,5 +109,12 @@
   "csp.calculator.help.3": "<strong>2nd</strong> gives a key's second function (sen → arcsen, ln → eˣ…) and <strong>hyp</strong> the hyperbolic ones (senh, cosh, tgh). <strong>DEG</strong>/<strong>RAD</strong> switches the angle unit. As in the course, sen and tg are sine and tangent.",
   "csp.calculator.help.4": "<code>%</code> divides by 100, <code>mod</code> gives the remainder of a division, and <code>nCr</code> and <code>nPr</code> the combinations and permutations of n elements taken r at a time.",
   "csp.calculator.help.5": "<code>Ans</code> is the last result and <code>M</code> the memory (<strong>M+</strong> adds the result to it). <strong>a/b</strong> shows the result as a fraction. Unclosed parentheses are closed automatically.",
-  "csp.calculator.help.6": "You can also type with the keyboard: <code>sin</code>, <code>tan</code>, <code>sqrt</code>, <code>gcd</code>, <code>lcm</code>, <code>*</code>, <code>/</code>. Enter calculates and Esc closes."
+  "csp.calculator.help.6": "You can also type with the keyboard: <code>sin</code>, <code>tan</code>, <code>sqrt</code>, <code>gcd</code>, <code>lcm</code>, <code>*</code>, <code>/</code>. Enter calculates and Esc closes.",
+  "csp.references.about": "About this material",
+  "csp.references.original": "All the {subject} content on this site is original: the syllabus, concepts, summaries, exercises and exams were written by the Computer Science Practice team, in their own words and with their own examples.",
+  "csp.references.common": "The syllabus follows the usual programme of the subject in Spanish Computer Engineering degrees. The definitions, results and methods explained here are common knowledge in the field and appear in any textbook; what is ours is how they are explained, the examples and the exercises. This site does not reproduce notes, books or exams from any university or publisher.",
+  "csp.references.books": "Bibliography",
+  "csp.references.booksIntro": "Reference textbooks for the subject, where the same contents are explained in a different way. They are useful for checking and going further; they are not where the texts on this site come from.",
+  "csp.references.claims": "If something looks copied",
+  "csp.references.claimsText": "If you think any content on this site reproduces your material or infringes your rights, write to us at {email} and tell us which page. We will review it and, if appropriate, remove it as soon as possible."
 }

@@ -16,6 +16,9 @@ export const SUBJECT_TOPIC = 'asignatura';
 /** Archivo público con los datos de cada asignatura, que la portada lee al compilar. */
 export const SUBJECT_MANIFEST = 'subject.json';
 
+/** Correo de contacto del proyecto. Es el único sitio donde aparece. */
+export const CONTACT_EMAIL = 'computersciencepractice.team@gmail.com';
+
 /** Ancla de la portada que abre la ventana emergente con el equipo del proyecto. */
 export const TEAM_ANCHOR = 'equipo';
 
@@ -27,7 +30,8 @@ export const SECTIONS = /** @type {const} */ ([
 	'ejercicios',
 	'examen-final',
 	'recursos',
+	'referencias',
 ]);
 
 /** Secciones de una sola página: en el menú son un enlace, no un grupo. */
-export const PAGE_SECTIONS = /** @type {readonly string[]} */ (['examen-final']);
+export const PAGE_SECTIONS = /** @type {readonly string[]} */ (['examen-final', 'referencias']);

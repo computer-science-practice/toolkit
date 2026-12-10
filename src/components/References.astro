@@ -1,0 +1,27 @@
+---
+// Página "Referencias" de una asignatura (`referencias.mdx`): de dónde sale el material. Explica
+// que el contenido es original, lleva la bibliografía de la asignatura (lo que va dentro del
+// componente) y dice cómo avisar si algo parece copiado.
+//
+// <References>
+// - Autor, *Título*, editorial, año.
+// </References>
+import subject from 'virtual:csp/subject';
+import { CONTACT_EMAIL } from '../project.js';
+
+const t = (key: string) => Astro.locals.t(key as any) as string;
+const lang = Astro.locals.starlightRoute.locale === 'en' ? 'en' : 'es';
+const name = subject.name[lang];
+const email = `<a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>`;
+---
+
+<h2 id="sobre-este-material">{t('csp.references.about')}</h2>
+<p>{t('csp.references.original').replace('{subject}', name)}</p>
+<p>{t('csp.references.common')}</p>
+
+<h2 id="bibliografia">{t('csp.references.books')}</h2>
+<p>{t('csp.references.booksIntro')}</p>
+<slot />
+
+<h2 id="si-algo-te-parece-copiado">{t('csp.references.claims')}</h2>
+<p set:html={t('csp.references.claimsText').replace('{email}', email)} />

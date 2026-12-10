@@ -5,6 +5,7 @@
   "csp.section.ejercicios": "Ejercicios",
   "csp.section.examen-final": "Examen final",
   "csp.section.recursos": "Recursos",
+  "csp.section.referencias": "Referencias",
   "csp.header.portalLabel": "Ir a la portada",
   "csp.footer.notice": "El contenido sigue los planes de estudio del Grado en Ingeniería Informática de las universidades españolas.",
   "csp.footer.team": "Equipo del proyecto",
@@ -108,5 +109,12 @@
   "csp.calculator.help.3": "<strong>2nd</strong> da la segunda función de una tecla (sen → arcsen, ln → eˣ…) y <strong>hyp</strong>, las hiperbólicas (senh, cosh, tgh). <strong>DEG</strong>/<strong>RAD</strong> cambia la unidad de los ángulos.",
   "csp.calculator.help.4": "<code>%</code> divide entre 100, <code>mod</code> da el resto de la división, y <code>nCr</code> y <code>nPr</code>, las combinaciones y variaciones de n elementos tomados de r en r.",
   "csp.calculator.help.5": "<code>Ans</code> es el último resultado y <code>M</code>, la memoria (<strong>M+</strong> le suma el resultado). <strong>a/b</strong> enseña el resultado en fracción. Los paréntesis sin cerrar se cierran solos.",
-  "csp.calculator.help.6": "También vale escribir con el teclado: <code>sin</code>, <code>tan</code>, <code>sqrt</code>, <code>*</code>, <code>/</code> y el punto decimal. Intro calcula y Esc cierra."
+  "csp.calculator.help.6": "También vale escribir con el teclado: <code>sin</code>, <code>tan</code>, <code>sqrt</code>, <code>*</code>, <code>/</code> y el punto decimal. Intro calcula y Esc cierra.",
+  "csp.references.about": "Sobre este material",
+  "csp.references.original": "Todo el contenido de {subject} en esta web es original: el temario, los conceptos, los resúmenes, los ejercicios y los exámenes los ha escrito el equipo de Computer Science Practice, con sus propias palabras y sus propios ejemplos.",
+  "csp.references.common": "El temario sigue el programa habitual de la asignatura en los grados de Ingeniería Informática en España. Las definiciones, los resultados y los métodos que se explican son conocimiento común de la materia y aparecen en cualquier manual; lo nuestro es cómo se explican, los ejemplos y los ejercicios. Esta web no reproduce apuntes, libros ni exámenes de ninguna universidad ni editorial.",
+  "csp.references.books": "Bibliografía",
+  "csp.references.booksIntro": "Manuales de referencia de la materia, donde están estos mismos contenidos explicados de otra forma. Sirven para contrastar y para profundizar; no son el origen de los textos de esta web.",
+  "csp.references.claims": "Si algo te parece copiado",
+  "csp.references.claimsText": "Si crees que algún contenido de esta web reproduce material tuyo o vulnera tus derechos, escríbenos a {email} indicando la página. Lo revisaremos y, si procede, lo retiraremos cuanto antes."
 }

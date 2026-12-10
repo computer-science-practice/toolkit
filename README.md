@@ -167,6 +167,26 @@ Los tipos comunes son `test` (una o varias opciones correctas, cada una con su p
 `defineSubject`); el componente es un elemento con `data-csp-answer` que ofrece `check()` y
 `reveal()` (ver `scripts/exercise.js`).
 
+## Referencias
+
+Sección común, después de Recursos: un enlace en el menú que sale si la asignatura tiene
+`referencias.mdx` (y `en/referencias.mdx`). La página usa `References.astro`, que explica que el
+contenido es original y dice cómo avisar si algo parece copiado (con el correo `CONTACT_EMAIL` de
+`project.js`); lo que va dentro del componente es la bibliografía de la asignatura:
+
+```mdx
+import References from '@computer-science-practice/toolkit/components/References.astro';
+
+<References>
+
+- Autor, *Título*, 2.ª edición, Editorial, 2020.
+
+</References>
+```
+
+La bibliografía son manuales de referencia de la materia, comprobados uno a uno (autor, título,
+edición, editorial y año); nunca el material de una universidad.
+
 ## Logo de la asignatura
 
 Si la asignatura tiene `public/favicon.svg`, es el icono de sus pestañas y sale en su tarjeta de la
