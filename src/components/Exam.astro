@@ -5,7 +5,9 @@
 // Examen de un tema:
 // Cada intento se sortea del banco: del tema, cuántas preguntas de cada nivel dice la
 // configuración del tema (`examen` en `src/content/temas/<tema>.yaml`), y `anteriores`
-// preguntas de cualquier tema anterior, al final y marcadas como repaso. Durante el examen no
+// preguntas de cualquier tema anterior, al final y marcadas como repaso (de una muestra al azar
+// de los temas anteriores, repartida entre ellos y renovada en cada despliegue: con todos sus
+// ejercicios, el examen del último tema pesaría decenas de megas). Durante el examen no
 // hay pistas ni soluciones; al entregar se corrige todo, se bloquean las respuestas y sale la
 // nota de 0 a 10 (aprobado con 5). Las preguntas se preparan al compilar en plantillas.
 //
@@ -32,9 +34,14 @@ interface Props {
 	 * en cada despliegue. Con todo el banco la página pesaría varios megas.
 	 */
 	muestra?: number;
+	/**
+	 * Examen de un tema: cuántos ejercicios de los temas anteriores entran en la página para
+	 * sortear las preguntas de repaso, repartidos por igual entre esos temas.
+	 */
+	repaso?: number;
 }
 
-const { tema, final = false, preguntas = { media: 5, alta: 5 }, muestra = 20 } = Astro.props;
+const { tema, final = false, preguntas = { media: 5, alta: 5 }, muestra = 20, repaso = 40 } = Astro.props;
 if (!final && !tema) throw new Error('<Exam>: falta `tema`, o `final` para el examen final.');
 const t = (key: string) => Astro.locals.t(key as any) as string;
 const locale = Astro.locals.starlightRoute.locale;
@@ -84,7 +91,12 @@ if (final) {
 	if (!config) throw new Error(`<Exam tema="${tema}">: falta \`examen\` en src/content/temas/${tema}.yaml.`);
 	const number = topicNumber(tema!);
 	current = all.filter((exercise) => topicOf(exercise.id) === tema);
-	previous = all.filter((exercise) => topicNumber(topicOf(exercise.id)) < number);
+	const before = Map.groupBy(
+		all.filter((exercise) => topicNumber(topicOf(exercise.id)) < number),
+		(exercise) => topicOf(exercise.id),
+	);
+	const perTopic = Math.ceil(repaso / Math.max(1, before.size));
+	previous = [...before.values()].flatMap((group) => shuffle(group).slice(0, perTopic));
 	const levelCounts = DIFFICULTIES.map(
 		(level) => Math.min(config[level], current.filter((exercise) => exercise.data.dificultad === level).length),
 	);
