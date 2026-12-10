@@ -25,7 +25,8 @@
     "./scripts/*": "./src/scripts/*",
     "./concepts": "./src/concepts/index.js",
     "./exercises": "./src/exercises/index.js",
-    "./math": "./src/math/index.js"
+    "./math": "./src/math/index.js",
+    "./calculator": "./src/calculator/engine.js"
   },
   "files": [
     "bin",
