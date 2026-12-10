@@ -113,3 +113,9 @@ export const topicNumber = (/** @type {string} */ topic) => Number(/(\d+)$/.exec
 
 /** Nombre del ejercicio dentro de su tema (`tema-1/conectivas` → `conectivas`). */
 export const nameOf = (/** @type {string} */ id) => id.split('/').slice(1).join('/');
+
+/** Ancla de un ejercicio en un examen: `pregunta-<tema>-<nombre>`, única en la asignatura. */
+export const examAnchor = (/** @type {string} */ id) => `pregunta-${topicOf(id)}-${nameOf(id)}`;
+
+/** Carpeta de los ejercicios sueltos, que el examen trae al empezar (no son páginas para leer). */
+export const EXERCISE_FRAGMENTS = '_ejercicios';

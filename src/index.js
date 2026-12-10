@@ -1,12 +1,13 @@
 // @ts-check
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import en from './i18n/en.json' with { type: 'json' };
 import es from './i18n/es.json' with { type: 'json' };
 import { conceptLinksIntegration } from './concepts/markdown.js';
+import { EXERCISE_FRAGMENTS } from './exercises/schema.js';
 import { mathIntegration } from './math/index.js';
 import { pageItem, sectionItems } from './sidebar.js';
 import { GITHUB_ORG, PAGE_SECTIONS, PROJECT_NAME, SECTIONS, SITE, SUBJECT_MANIFEST, TEAM_ANCHOR } from './project.js';
@@ -121,6 +122,7 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 			}),
 			subjectManifest(),
 			conceptPages(),
+			exerciseFragments(),
 			conceptLinksIntegration(slug),
 			mathIntegration(),
 			...(astro.integrations ?? []),
@@ -174,6 +176,43 @@ function conceptPages() {
 				injectRoute({
 					pattern: '/[...lang]/conceptos/[concepto]',
 					entrypoint: '@computer-science-practice/toolkit/routes/concept.astro',
+				});
+			},
+		},
+	};
+}
+
+/**
+ * Cada ejercicio suelto (/_ejercicios/<tema>/<nombre>/), para que el examen traiga solo las
+ * preguntas que salen. No son páginas para leer: se quitan del mapa del sitio. El mapa lo hace una
+ * integración que Starlight añade al final; la que lo limpia se añade aquí, detrás de ella.
+ */
+function exerciseFragments() {
+	return {
+		name: 'csp-exercise-fragments',
+		hooks: {
+			'astro:config:setup'(/** @type {any} */ { injectRoute, updateConfig }) {
+				injectRoute({
+					pattern: `/[...lang]/${EXERCISE_FRAGMENTS}/[tema]/[nombre]`,
+					entrypoint: '@computer-science-practice/toolkit/routes/exercise.astro',
+				});
+				updateConfig({
+					integrations: [
+						{
+							name: 'csp-exercise-fragments-sitemap',
+							hooks: {
+								'astro:build:done'(/** @type {{ dir: URL }} */ { dir }) {
+									const folder = fileURLToPath(dir);
+									const fragment = new RegExp(`<url><loc>[^<]*/${EXERCISE_FRAGMENTS}/.*?</url>`, 'g');
+									for (const name of readdirSync(folder)) {
+										if (!/^sitemap-\d+\.xml$/.test(name)) continue;
+										const path = resolve(folder, name);
+										writeFileSync(path, readFileSync(path, 'utf8').replace(fragment, ''));
+									}
+								},
+							},
+						},
+					],
 				});
 			},
 		},

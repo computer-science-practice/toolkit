@@ -1,0 +1,29 @@
+---
+// Cada ejercicio suelto, en los dos idiomas: /_ejercicios/<tema>/<nombre>/ y
+// /en/_ejercicios/<tema>/<nombre>/. No son páginas para leer: el examen sortea en el navegador y
+// trae solo las preguntas que salen, así su página no carga todo el banco. Quedan fuera del mapa
+// del sitio.
+import { getCollection, type CollectionEntry } from 'astro:content';
+import Exercise from '../components/exercises/Exercise.astro';
+import { examAnchor, nameOf, topicOf } from '../exercises/schema.js';
+
+export async function getStaticPaths() {
+	const exercises = await getCollection('ejercicios');
+	return exercises.flatMap((exercise) =>
+		(['es', 'en'] as const).map((lang) => ({
+			params: { lang: lang === 'es' ? undefined : lang, tema: topicOf(exercise.id), nombre: nameOf(exercise.id) },
+			props: { exercise, lang },
+		})),
+	);
+}
+
+interface Props {
+	exercise: CollectionEntry<'ejercicios'>;
+	lang: 'es' | 'en';
+}
+
+const { exercise, lang } = Astro.props;
+const concepts = new Map((await getCollection('conceptos')).map((entry) => [entry.id, entry.data]));
+---
+
+<Exercise exercise={exercise} number={0} concepts={concepts} anchor={examAnchor(exercise.id)} lang={lang} />

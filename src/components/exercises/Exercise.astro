@@ -20,11 +20,13 @@ interface Props {
 	concepts: Map<string, any>;
 	/** Ancla de la tarjeta; por defecto, `ejercicio-<nombre>`. */
 	anchor?: string;
+	/** Idioma; por defecto, el de la página de Starlight (fuera de Starlight hay que darlo). */
+	lang?: 'es' | 'en';
 }
 
 const { exercise, number, concepts, anchor = `ejercicio-${nameOf(exercise.id)}` } = Astro.props;
 const data = exercise.data as any;
-const lang = Astro.locals.starlightRoute.locale === 'en' ? 'en' : 'es';
+const lang = Astro.props.lang ?? (Astro.locals.starlightRoute.locale === 'en' ? 'en' : 'es');
 const t = (key: string) => Astro.locals.t(key as any) as string;
 const context = { lang, subject: subject.slug, concepts, path: `src/content/ejercicios/${exercise.id}.yaml` } as const;
 const inline = (text: string) => renderInline(text, context);
