@@ -280,7 +280,7 @@ const NAMES = byLength([...Object.keys(FUNCTIONS), ...Object.keys(ALIASES), ...W
 function namesFor({ variables = [], memory = true }) {
 	for (const variable of variables) {
 		if (!/^\p{Ll}+$/u.test(variable) || variable in FUNCTIONS || variable in ALIASES || ['e', 'π'].includes(variable)) {
-			throw new Error(`«${variable}» no puede ser una variable.`);
+			throw new Error(`"${variable}" no puede ser una variable.`);
 		}
 	}
 	const words = WORDS.filter((word) => !variables.includes(word) && (memory || !['ans', 'm'].includes(word)));
@@ -356,7 +356,7 @@ export function tokenize(text, options = {}) {
 		}
 		const word = /^[\p{L}π]+/u.exec(rest);
 		if (word) {
-			// Las letras seguidas se leen como los nombres más largos posibles: «2pie» = 2·π·e.
+			// Las letras seguidas se leen como los nombres más largos posibles: "2pie" = 2·π·e.
 			let letters = word[0].toLowerCase();
 			while (letters) {
 				const name = names.find((candidate) => letters.startsWith(candidate));
@@ -511,7 +511,7 @@ export function evaluateTree(node, context = {}, values = {}) {
 			case 'const':
 				return { π: Math.PI, e: Math.E, ans: c.ans, m: c.memory }[node.name];
 			case 'var':
-				if (!(node.name in values)) throw new Error(`Falta el valor de la variable «${node.name}».`);
+				if (!(node.name in values)) throw new Error(`Falta el valor de la variable "${node.name}".`);
 				return values[node.name];
 			case 'neg':
 				return -run(node.arg);

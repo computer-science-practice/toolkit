@@ -5,7 +5,7 @@
 # no lanzaría el despliegue.
 # Con `modo: pr` (repositorios con main protegida), en vez de subir a main abre una pull request
 # y la deja en unión automática: se une sola cuando pasan sus comprobaciones. Para eso el token
-# necesita además Pull requests: Read and write, y el repositorio, «Allow auto-merge».
+# necesita además Pull requests: Read and write, y el repositorio, "Allow auto-merge".
 name: Actualizar toolkit
 
 on:

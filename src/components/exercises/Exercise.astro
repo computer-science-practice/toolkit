@@ -1,5 +1,5 @@
 ---
-// Tarjeta de un ejercicio: enunciado, respuesta (según el tipo), «Comprobar», pistas una a
+// Tarjeta de un ejercicio: enunciado, respuesta (según el tipo), "Comprobar", pistas una a
 // una, solución y explicación, y los conceptos que practica. La explicación y los conceptos se
 // ven después de resolverlo (al acertar, al ver la solución o al corregir el examen): antes
 // darían pistas sobre el camino. El comportamiento está en
@@ -31,12 +31,12 @@ const paragraphs = (text: string) => renderParagraphs(text, context);
 
 const types: Record<string, any> = { test: TestAnswer, 'respuesta-corta': ShortAnswer, ...subjectTypes };
 const Answer = types[data.tipo];
-if (!Answer) throw new Error(`${context.path}: no hay componente para el tipo «${data.tipo}».`);
+if (!Answer) throw new Error(`${context.path}: no hay componente para el tipo "${data.tipo}".`);
 
 const practised = data.conceptos.map((reference: string) => {
 	const { subject: other, id } = parseReference(reference);
 	const local = other === null || other === subject.slug;
-	if (local && !concepts.has(id)) throw new Error(`${context.path}: el concepto «${id}» no tiene ficha.`);
+	if (local && !concepts.has(id)) throw new Error(`${context.path}: el concepto "${id}" no tiene ficha.`);
 	return { href: conceptHref(reference, lang, subject.slug), label: local ? concepts.get(id).nombre[lang] : reference };
 });
 
@@ -178,7 +178,7 @@ const messages = Object.fromEntries(
 		color: var(--sl-color-gray-3);
 	}
 
-	/* En modo claro, los tonos «high» (más oscuros) dan el contraste mínimo con el fondo. */
+	/* En modo claro, los tonos "high" (más oscuros) dan el contraste mínimo con el fondo. */
 	:global([data-theme='light']) .csp-exercise-difficulty-baja {
 		color: var(--sl-color-green-high);
 	}

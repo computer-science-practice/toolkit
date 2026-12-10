@@ -1,6 +1,6 @@
 // @ts-check
 // Revisión automática de accesibilidad (axe) sobre la web compilada: una página de cada tipo, en
-// los dos idiomas. Solo cuentan los problemas graves (impacto «serious» o «critical»).
+// los dos idiomas. Solo cuentan los problemas graves (impacto "serious" o "critical").
 //
 // Necesita `playwright-core` y `axe-core`, que no son dependencias de toolkit (pesan y solo hacen
 // falta aquí): el flujo de despliegue los instala aparte. Usa el Chrome del sistema.

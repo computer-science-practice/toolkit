@@ -1,5 +1,5 @@
 # Cuando cambia el código de toolkit, avisa a la portada y a cada asignatura (repositorios con
-# la etiqueta `asignatura`) para que actualicen su versión de toolkit con «Actualizar toolkit».
+# la etiqueta `asignatura`) para que actualicen su versión de toolkit con "Actualizar toolkit".
 # Usa el secreto PAGES_TOKEN de la organización, que necesita Contents: Read and write.
 name: Avisar a la portada y a las asignaturas
 

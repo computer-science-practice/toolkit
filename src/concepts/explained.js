@@ -21,7 +21,7 @@ export function findExplanations(entries) {
 			const previous = found[lang].get(id);
 			if (previous) {
 				throw new Error(
-					`El concepto «${id}» se explica dos veces (${previous.id} y ${entry.id}): ` +
+					`El concepto "${id}" se explica dos veces (${previous.id} y ${entry.id}): ` +
 						'la explicación completa va en un solo sitio.',
 				);
 			}

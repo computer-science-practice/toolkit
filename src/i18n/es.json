@@ -81,7 +81,7 @@
   "csp.calculator.noFraction": "No es una fracción sencilla.",
   "csp.calculator.syntax": "Expresión incompleta o mal escrita.",
   "csp.calculator.parenthesis": "Sobra un paréntesis de cierre.",
-  "csp.calculator.unknown": "No se reconoce «{detail}».",
+  "csp.calculator.unknown": "No se reconoce \"{detail}\".",
   "csp.calculator.arguments": "Número de datos incorrecto en {detail}. Se separan con punto y coma (;).",
   "csp.calculator.math": "Error matemático: la operación no está definida.",
   "csp.calculator.overflow": "El resultado es demasiado grande.",

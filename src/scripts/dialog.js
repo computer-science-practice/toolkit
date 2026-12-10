@@ -5,7 +5,7 @@
  * - Navegadores modernos: la transición la hace solo el CSS (styles/motion.css, con
  *   `@starting-style` y `transition-behavior: allow-discrete`). No se carga JavaScript extra.
  * - Navegadores sin ese soporte: se carga Motion bajo demanda y anima la entrada y la salida.
- * - Con «reducir movimiento» activado, no hay animación.
+ * - Con "reducir movimiento" activado, no hay animación.
  */
 
 const DURATION = 0.24;

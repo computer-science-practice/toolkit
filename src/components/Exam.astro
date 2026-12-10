@@ -62,7 +62,7 @@ if (final) {
 	);
 	current = [...byGroup.values()].flatMap((group) => shuffle(group).slice(0, muestra));
 	questions = levels.reduce((sum, level) => sum + counts[level], 0);
-	// Nombre de cada tema: el de su página del temario («9. Forma normal de Skolem»).
+	// Nombre de cada tema: el de su página del temario ("9. Forma normal de Skolem").
 	const pages = new Map((await getCollection('docs')).map((page) => [page.id, page.data]));
 	topics = [...new Set(current.map((exercise) => topicNumber(topicOf(exercise.id))))]
 		.sort((a, b) => a - b)
@@ -447,7 +447,7 @@ const finalSummary = t('csp.exam.finalSummary')
 		color: var(--sl-color-white);
 	}
 
-	/* Durante el examen y al corregirlo, sin pistas, solución ni «Comprobar». */
+	/* Durante el examen y al corregirlo, sin pistas, solución ni "Comprobar". */
 	.csp-exam-questions :global(.csp-exercise-actions),
 	.csp-exam-questions :global(.csp-exercise-hints) {
 		display: none;

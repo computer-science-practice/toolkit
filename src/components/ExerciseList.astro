@@ -1,10 +1,10 @@
 ---
-// Ejercicios de un tema: va en la página del tema dentro de «Ejercicios» (<ExerciseList tema="tema-1" />).
+// Ejercicios de un tema: va en la página del tema dentro de "Ejercicios" (<ExerciseList tema="tema-1" />).
 //
 // Todo el banco del tema se prepara al compilar, cada tarjeta en una plantilla invisible. En el
 // navegador se sortean cuántos de cada nivel dice la configuración del tema
-// (`src/content/temas/<tema>.yaml`, campo `practica`); sin configuración, salen todos. «Otros
-// ejercicios» vuelve a sortear, y un enlace a un ejercicio (#ejercicio-…) lo muestra siempre.
+// (`src/content/temas/<tema>.yaml`, campo `practica`); sin configuración, salen todos. "Otros
+// ejercicios" vuelve a sortear, y un enlace a un ejercicio (#ejercicio-…) lo muestra siempre.
 import { getCollection } from 'astro:content';
 import subject from 'virtual:csp/subject';
 import { DIFFICULTIES, nameOf, topicOf } from '../exercises/schema.js';

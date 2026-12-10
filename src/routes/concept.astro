@@ -1,7 +1,7 @@
 ---
 // Página de cada ficha de concepto, en los dos idiomas: /conceptos/<id>/ y /en/conceptos/<id>/.
 // Es un recordatorio: nombre, definición, fórmula, ejemplo, errores típicos y relacionados;
-// «Ver en el temario» lleva a la explicación completa, marcada con <Explica>.
+// "Ver en el temario" lleva a la explicación completa, marcada con <Explica>.
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import subject from 'virtual:csp/subject';
@@ -47,7 +47,7 @@ const related = data.relacionados.map((reference: string) => {
 	return { href: conceptHref(reference, lang, subject.slug), label: local ? local.nombre[lang] : reference };
 });
 
-// Secciones de la ficha, para «En esta página».
+// Secciones de la ficha, para "En esta página".
 const sections = [
 	data.ejemplo && { slug: 'ejemplo', text: t('csp.concept.example' as any) },
 	data.errores?.length && { slug: 'errores', text: t('csp.concept.mistakes' as any) },

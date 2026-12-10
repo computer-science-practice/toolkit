@@ -3,9 +3,9 @@
 // mientras se responde un ejercicio o un examen. La ponen <ExerciseList> y <Exam> si la asignatura
 // la activa (`calculator: true` en `defineSubject`); con varias en la misma página, solo queda una.
 //
-// Se escribe la expresión entera (con el teclado o con las teclas) y se calcula con «=» o Intro.
-// El motor está en calculator/engine.js. «2nd» cambia algunas teclas a su segunda función
-// (sen → arcsen, ln → eˣ…) y «hyp», las trigonométricas a hiperbólicas; las dos se apagan tras
+// Se escribe la expresión entera (con el teclado o con las teclas) y se calcula con "=" o Intro.
+// El motor está en calculator/engine.js. "2nd" cambia algunas teclas a su segunda función
+// (sen → arcsen, ln → eˣ…) y "hyp", las trigonométricas a hiperbólicas; las dos se apagan tras
 // usar una tecla. La unidad de los ángulos se recuerda en el navegador.
 const t = (key: string) => Astro.locals.t(key as any) as string;
 
@@ -216,7 +216,7 @@ const help = [1, 2, 3, 4, 5, 6].map((n) => t(`csp.calculator.help.${n}`));
 		hyp = false;
 		/** Valor del último cálculo correcto y la expresión de la que salió. */
 		last: { value: number; expression: string } | null = null;
-		/** Tras «=», una cifra empieza una expresión nueva y un operador sigue con `Ans`. */
+		/** Tras "=", una cifra empieza una expresión nueva y un operador sigue con `Ans`. */
 		justEvaluated = false;
 		showingFraction = false;
 
@@ -285,7 +285,7 @@ const help = [1, 2, 3, 4, 5, 6].map((n) => t(`csp.calculator.help.${n}`));
 			this.input.focus({ preventScroll: true });
 		}
 
-		/** Capa activa de una tecla, según «2nd» y «hyp». */
+		/** Capa activa de una tecla, según "2nd" y "hyp". */
 		layer(key: HTMLButtonElement): Layer {
 			const read = (prefix: string): Layer | null =>
 				key.dataset[`${prefix}Label`] === undefined
@@ -470,7 +470,7 @@ const help = [1, 2, 3, 4, 5, 6].map((n) => t(`csp.calculator.help.${n}`));
 			for (const key of this.keys) {
 				const layer = this.layer(key);
 				key.innerHTML = layer.label;
-				// El nombre para lectores de pantalla es el de la tecla sin «2nd» ni «hyp».
+				// El nombre para lectores de pantalla es el de la tecla sin "2nd" ni "hyp".
 				if (key.dataset.spoken && layer.label === key.dataset.baseLabel) key.setAttribute('aria-label', key.dataset.spoken);
 				else key.removeAttribute('aria-label');
 				key.dataset.active = String(

@@ -22,7 +22,7 @@ const base = /** @type {string} */ (values.base);
 const dist = /** @type {string} */ (values.dist);
 
 if (!existsSync(dist)) {
-	console.error(`No existe la carpeta «${dist}»: compila la web antes de comprobarla.`);
+	console.error(`No existe la carpeta "${dist}": compila la web antes de comprobarla.`);
 	process.exit(1);
 }
 
@@ -40,7 +40,7 @@ const report = (/** @type {string} */ title, /** @type {string[]} */ lines) => {
 report(
 	'Enlaces internos',
 	brokenLinks(dist, base).map(({ page, href, problem }) =>
-		problem === 'page' ? `${page}: «${href}» lleva a una página que no existe` : `${page}: «${href}» lleva a un ancla que no existe`,
+		problem === 'page' ? `${page}: "${href}" lleva a una página que no existe` : `${page}: "${href}" lleva a un ancla que no existe`,
 	),
 );
 
@@ -48,7 +48,7 @@ const LANGUAGE = { es: 'español', en: 'inglés' };
 report('Dos idiomas: páginas', untranslatedPages('.').map(({ page, missing }) => `${page}: falta en ${LANGUAGE[missing]}`));
 report(
 	'Dos idiomas: textos de la interfaz',
-	untranslatedKeys('.').map(({ file, key }) => `${file}: falta la clave «${key}»`),
+	untranslatedKeys('.').map(({ file, key }) => `${file}: falta la clave "${key}"`),
 );
 report(
 	'Conceptos explicados en el contenido',

@@ -1,7 +1,7 @@
 # Despliegue común a GitHub Pages: lo usan la portada y cada asignatura (ver README).
 # Antes de publicar pasa las pruebas y compila: si algo falla, no se publica.
 # En una pull request hace las mismas comprobaciones, pero no publica: así se ve en la PR si algo
-# se rompe antes de unirla (el trabajo «Comprobar y compilar» es el que exige la protección de main).
+# se rompe antes de unirla (el trabajo "Comprobar y compilar" es el que exige la protección de main).
 # Si el repositorio aún no tiene GitHub Pages activado, lo activa con el secreto PAGES_TOKEN
 # de la organización. Cuando publica una asignatura, avisa a la portada para que se regenere y
 # la liste (o recoja sus cambios de nombre y descripción).

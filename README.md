@@ -13,7 +13,7 @@ que instala este paquete y lo usa para:
 - las fórmulas matemáticas con [KaTeX](https://katex.org) (`$…$`), convertidas en HTML al compilar;
 - una calculadora científica en los ejercicios y exámenes, para las asignaturas que la activan
   (`calculator`);
-- las transiciones comunes (`styles/motion.css`), que respetan «reducir movimiento»;
+- las transiciones comunes (`styles/motion.css`), que respetan "reducir movimiento";
 - abrir y cerrar ventanas emergentes con transición (`scripts/dialog.js`): CSS moderno y, en
   navegadores antiguos, [Motion](https://motion.dev) cargado solo cuando hace falta;
 - el despliegue a GitHub Pages.
@@ -115,7 +115,7 @@ enfocar con el teclado o tocar una vez, muestra una ventanita con la definición
 enlaza a la ficha de otra asignatura. Un `[[id]]` sin ficha detiene la compilación.
 
 La explicación completa de cada concepto va en el temario, dentro de `Explica.astro`
-(`<Explica concepto="id"> … </Explica>`, en MDX); la ficha enlaza allí con «Ver en el temario».
+(`<Explica concepto="id"> … </Explica>`, en MDX); la ficha enlaza allí con "Ver en el temario".
 Cada concepto se explica en un solo sitio por idioma, y explicar uno sin ficha detiene la
 compilación.
 
@@ -140,8 +140,8 @@ export const collections = {
 tarjetas, con filtro por dificultad: comprobar, pistas una a una, solución y explicación. En
 cada carga sortea del banco del tema cuántos de cada nivel dice su configuración,
 `src/content/temas/<tema>.yaml` (`practica: { baja: 3, media: 4, alta: 3 }`, colección
-`temas` con `topicSchema` y `topicsLoader()`); sin configuración salen todos. «Otros
-ejercicios» vuelve a sortear y un enlace a `#ejercicio-<id>` muestra siempre ese ejercicio.
+`temas` con `topicSchema` y `topicsLoader()`); sin configuración salen todos. "Otros
+ejercicios" vuelve a sortear y un enlace a `#ejercicio-<id>` muestra siempre ese ejercicio.
 
 `Exam.astro` (`<Exam tema="tema-1" />`, en `ejercicios/<tema>/examen`) es el examen del tema:
 en cada intento sortea las preguntas que dice `examen` en la configuración del tema
@@ -173,9 +173,9 @@ nada más.
 ## Calculadora científica
 
 Con `calculator: true` en `defineSubject`, las páginas de ejercicios y exámenes tienen un botón
-flotante «Calculadora» que abre un panel sin bloquear la página (`Calculator.astro`; en ordenador
+flotante "Calculadora" que abre un panel sin bloquear la página (`Calculator.astro`; en ordenador
 se mueve arrastrando su barra). Se escribe la expresión entera, con el teclado o con las teclas, y
-se calcula con «=» o Intro.
+se calcula con "=" o Intro.
 
 - Operaciones, potencias y raíces, trigonométricas en grados o radianes (la unidad se recuerda en
   el navegador), sus inversas e hiperbólicas, logaritmos (`log(x; b)` en base b), factorial, `%`,
@@ -191,9 +191,9 @@ se calcula con «=» o Intro.
 
 Cada asignatura (y la portada) fija en su `package-lock.json` una versión concreta de toolkit,
 para que un cambio aquí no la rompa sin aviso. No hace falta actualizarla a mano: al subir a
-`main` un cambio en `src/` o `package.json`, el flujo «Avisar a la portada y a las asignaturas»
+`main` un cambio en `src/` o `package.json`, el flujo "Avisar a la portada y a las asignaturas"
 avisa a la portada y a cada repositorio con la etiqueta `asignatura`. Cada uno ejecuta
-«Actualizar toolkit»: pone el lockfile en la última versión, pasa las pruebas y compila; si todo
+"Actualizar toolkit": pone el lockfile en la última versión, pasa las pruebas y compila; si todo
 va bien, sube el commit, y ese push despliega la web. Si algo falla, no sube nada y el fallo
 queda en su pestaña Actions.
 
@@ -220,7 +220,7 @@ actualizado la asignatura, `git pull --rebase` en ella y después su push.
 Una asignatura terminada tiene `main` protegida y todo cambio entra por pull request. En ella, el
 robot no puede subir a `main`: con `modo: pr` abre una pull request con el lockfile y la deja en
 unión automática, así que se une sola cuando pasan sus comprobaciones (y, si fallan, se queda
-abierta). Si queda abierta una de una versión anterior, la cierra. Necesita «Allow auto-merge» en
+abierta). Si queda abierta una de una versión anterior, la cierra. Necesita "Allow auto-merge" en
 los ajustes del repositorio.
 
 ```yaml

@@ -37,7 +37,7 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * @property {boolean} [calculator] Calculadora científica en las páginas de ejercicios y exámenes
  *   (un botón flotante la abre). Desactivada si no se dice.
  * @property {import('./sidebar.js').SubjectPart[]} [parts] Bloques en que se agrupan los temas en
- *   el menú (p. ej. «Lógica de enunciados» y «Lógica de predicados»). Las páginas `tema-<n>` de cada sección se reparten por
+ *   el menú (p. ej. "Lógica de enunciados" y "Lógica de predicados"). Las páginas `tema-<n>` de cada sección se reparten por
  *   bloques sin cambiar sus direcciones; las secciones sin temas no cambian.
  * @property {Partial<import('@astrojs/starlight/types').StarlightUserConfig>} [starlight]
  *   Opciones libres de Starlight (p. ej. `customCss`). Las partes fijas no se pueden cambiar.
@@ -50,7 +50,7 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  */
 export function defineSubject({ slug, name, description, headerControls, exerciseTypes = {}, calculator = false, parts = [], starlight: free = {}, astro = {} }) {
 	if (!SLUG_PATTERN.test(slug)) {
-		throw new Error(`slug «${slug}» no válido: minúsculas, sin tildes y con guiones.`);
+		throw new Error(`slug "${slug}" no válido: minúsculas, sin tildes y con guiones.`);
 	}
 	if (!name?.es || !name?.en) {
 		throw new Error('name necesita el nombre de la asignatura en español (es) e inglés (en).');

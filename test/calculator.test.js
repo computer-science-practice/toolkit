@@ -9,7 +9,7 @@ const fails = (text, code, context) =>
 	assert.throws(
 		() => evaluate(text, context),
 		(error) => error instanceof CalculatorError && error.code === code,
-		`«${text}» debería dar el error ${code}`,
+		`"${text}" debería dar el error ${code}`,
 	);
 
 test('operaciones básicas con su prioridad', () => {
