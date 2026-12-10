@@ -44,6 +44,8 @@
   "csp.exercise.none": "Todavía no hay ejercicios de este tema.",
   "csp.exercise.redraw": "Otros ejercicios",
   "csp.exercise.drawn": "{shown} ejercicios elegidos al azar de un banco de {total}.",
+  "csp.exercise.loading": "Cargando ejercicios…",
+  "csp.exercise.loadError": "No se han podido cargar los ejercicios. Revisa la conexión y pulsa \"Otros ejercicios\".",
   "csp.exercise.unanswered": "Sin responder.",
   "csp.exercise.partial": "En parte: {percent} % bien.",
   "csp.exercise.graded": "No es correcto.",

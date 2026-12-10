@@ -155,11 +155,11 @@ empezar se marcan los temas que entran (todos de entrada, con un atajo por cada 
 (por defecto `{ media: 5, alta: 5 }`) repartidas por igual entre los temas marcados
 (`drawFinal`), ordenadas por tema; al entregar, cada pregunta dice de qué tema era.
 
-Los dos exámenes sortean entre todo el banco, pero su página solo lleva la lista de ejercicios:
-al empezar, mientras se ve "Preparando el examen…", traen las preguntas que han salido, cada una
-de su página suelta (`/_ejercicios/<tema>/<nombre>/` y `/en/_ejercicios/…`, que toolkit crea para
-cada ejercicio y deja fuera del mapa del sitio). Así la página del examen pesa unos cientos de KB
-en lugar de decenas de megas.
+Los exámenes y las páginas de ejercicios sortean entre todo el banco, pero su página solo lleva
+la lista de ejercicios: mientras se ve "Preparando el examen…" o "Cargando ejercicios…", traen
+los que han salido, cada uno de su página suelta (`/_ejercicios/<tema>/<nombre>/` y
+`/en/_ejercicios/…`, que toolkit crea para cada ejercicio y deja fuera del mapa del sitio). Así
+cada página pesa unos cientos de KB en lugar de varios megas.
 
 Los tipos comunes son `test` (una o varias opciones correctas, cada una con su porqué) y
 `respuesta-corta`. Una asignatura añade los suyos con su esquema

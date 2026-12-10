@@ -1,13 +1,17 @@
 ---
 // Ejercicios de un tema: va en la página del tema dentro de "Ejercicios" (<ExerciseList tema="tema-1" />).
 //
-// Todo el banco del tema se prepara al compilar, cada tarjeta en una plantilla invisible. En el
-// navegador se sortean cuántos de cada nivel dice la configuración del tema
+// En el navegador se sortean del banco del tema cuántos de cada nivel dice su configuración
 // (`src/content/temas/<tema>.yaml`, campo `practica`); sin configuración, salen todos. "Otros
 // ejercicios" vuelve a sortear, y un enlace a un ejercicio (#ejercicio-…) lo muestra siempre.
+//
+// Como en el examen, la página solo lleva la lista del banco: los ejercicios que salen se traen
+// de su página suelta (routes/exercise.astro), y mientras tanto se ve "Cargando ejercicios…".
+// La página lleva un ejercicio de cada tipo en una plantilla que no se usa, para que estén los
+// estilos y los scripts de cada tipo de respuesta.
 import { getCollection } from 'astro:content';
 import subject from 'virtual:csp/subject';
-import { DIFFICULTIES, nameOf, topicOf } from '../exercises/schema.js';
+import { DIFFICULTIES, EXERCISE_FRAGMENTS, examAnchor, topicOf } from '../exercises/schema.js';
 import Calculator from './Calculator.astro';
 import Exercise from './exercises/Exercise.astro';
 
@@ -33,7 +37,12 @@ const counts: Record<string, number> = topic
 const levels = DIFFICULTIES.filter(
 	(level) => counts[level] > 0 && exercises.some((exercise) => exercise.data.dificultad === level),
 );
-const messages = { drawn: t('csp.exercise.drawn') };
+const messages = { drawn: t('csp.exercise.drawn'), loading: t('csp.exercise.loading'), loadError: t('csp.exercise.loadError') };
+const locale = Astro.locals.starlightRoute.locale;
+// Banco: [id, nivel] de cada ejercicio; el ancla de la práctica es `ejercicio-<nombre>`.
+const bank = exercises.map((exercise) => [exercise.id, exercise.data.dificultad]);
+const fragments = `/${subject.slug}/${locale === 'en' ? 'en/' : ''}${EXERCISE_FRAGMENTS}/`;
+const samples = [...new Map(exercises.map((exercise) => [exercise.data.tipo, exercise])).values()];
 ---
 
 {
@@ -41,6 +50,8 @@ const messages = { drawn: t('csp.exercise.drawn') };
 		<p>{t('csp.exercise.none')}</p>
 	) : (
 		<csp-exercise-list
+			data-bank={JSON.stringify(bank)}
+			data-fragments={fragments}
 			data-counts={JSON.stringify(counts)}
 			data-levels={JSON.stringify(DIFFICULTIES)}
 			data-messages={JSON.stringify(messages)}
@@ -65,9 +76,9 @@ const messages = { drawn: t('csp.exercise.drawn') };
 			</div>
 			<p class="csp-exercise-summary" aria-live="polite" />
 			<div class="csp-exercise-cards" />
-			{exercises.map((exercise, index) => (
-				<template data-id={`ejercicio-${nameOf(exercise.id)}`} data-level={exercise.data.dificultad}>
-					<Exercise exercise={exercise} number={index + 1} concepts={concepts} />
+			{samples.map((exercise) => (
+				<template class="csp-exercise-sample">
+					<Exercise exercise={exercise} number={0} concepts={concepts} anchor={examAnchor(exercise.id)} />
 				</template>
 			))}
 		</csp-exercise-list>
@@ -79,11 +90,14 @@ const messages = { drawn: t('csp.exercise.drawn') };
 	import { draw } from '../exercises/draw.js';
 
 	class ExerciseList extends HTMLElement {
-		bank = [...this.querySelectorAll<HTMLTemplateElement>(':scope > template')].map((template) => ({
-			id: template.dataset.id as string,
-			level: template.dataset.level as string,
-			template,
+		bank = (JSON.parse(this.dataset.bank ?? '[]') as [string, string][]).map(([path, level]) => ({
+			id: `ejercicio-${path.split('/').slice(1).join('/')}`,
+			level,
+			path,
 		}));
+		fragments = this.dataset.fragments ?? '';
+		/** Para no pintar un sorteo antiguo si otro ha empezado después. */
+		round = 0;
 		counts: Record<string, number> = JSON.parse(this.dataset.counts ?? '{}');
 		levels: string[] = JSON.parse(this.dataset.levels ?? '[]');
 		messages: Record<string, string> = JSON.parse(this.dataset.messages ?? '{}');
@@ -95,7 +109,6 @@ const messages = { drawn: t('csp.exercise.drawn') };
 			this.querySelector('[data-action="redraw"]')?.addEventListener('click', () => this.render());
 			window.addEventListener('hashchange', () => this.follow());
 			this.render(this.target());
-			this.follow();
 		}
 
 		/** Ejercicio del banco al que apunta la dirección, si lo hay. */
@@ -108,22 +121,55 @@ const messages = { drawn: t('csp.exercise.drawn') };
 		follow() {
 			const [id] = this.target();
 			if (!id) return;
-			if (!this.cards.querySelector(`#${CSS.escape(id)}`)) this.render([id]);
-			document.getElementById(id)?.scrollIntoView();
+			if (this.cards.querySelector(`#${CSS.escape(id)}`)) document.getElementById(id)?.scrollIntoView();
+			else this.render([id]);
 		}
 
-		render(required: string[] = []) {
+		/**
+		 * Trae la tarjeta de un ejercicio de su página suelta, que usa el ancla del examen
+		 * (`pregunta-<tema>-<nombre>`): aquí se cambia por la de la práctica.
+		 */
+		async fetchExercise(item: { id: string; path: string }) {
+			const response = await fetch(`${this.fragments}${item.path}/`);
+			if (!response.ok) throw new Error(`${response.status} ${item.path}`);
+			const examAnchor = `pregunta-${item.path.replace('/', '-')}`;
+			const html = (await response.text()).replaceAll(examAnchor, item.id);
+			const card = new DOMParser().parseFromString(html, 'text/html').querySelector('csp-exercise');
+			if (!card) throw new Error(`sin ejercicio: ${item.path}`);
+			// Los scripts ya están en esta página; los de la página suelta sobran.
+			card.querySelectorAll('script').forEach((script) => script.remove());
+			return document.adoptNode(card);
+		}
+
+		async render(required: string[] = []) {
+			const round = ++this.round;
 			const drawn = draw(this.bank, this.counts, { levels: this.levels, required });
-			this.cards.replaceChildren(...drawn.map((item) => item.template.content.cloneNode(true)));
+			const summary = this.querySelector('.csp-exercise-summary') as HTMLElement;
+			const redraw = this.querySelector<HTMLButtonElement>('[data-action="redraw"]');
+			summary.textContent = this.messages.loading;
+			if (redraw) redraw.disabled = true;
+			let cards: HTMLElement[];
+			try {
+				cards = await Promise.all(drawn.map((item) => this.fetchExercise(item)));
+			} catch (error) {
+				if (round !== this.round) return;
+				console.error(error);
+				summary.textContent = this.messages.loadError;
+				if (redraw) redraw.disabled = false;
+				return;
+			}
+			if (round !== this.round) return;
+			if (redraw) redraw.disabled = false;
+			this.cards.replaceChildren(...cards);
 			this.cards.querySelectorAll<HTMLElement>('[data-label]').forEach((label, index) => {
 				label.textContent = (label.dataset.label as string).replace('{number}', String(index + 1));
 			});
-			const summary = this.querySelector('.csp-exercise-summary') as HTMLElement;
 			summary.textContent = this.messages.drawn
 				.replace('{shown}', String(drawn.length))
 				.replace('{total}', String(this.bank.length));
 			const all = this.filters.find((button) => !button.dataset.level);
 			if (all) this.filter(all);
+			if (required.length > 0) document.getElementById(required[0])?.scrollIntoView();
 		}
 
 		filter(button: HTMLButtonElement) {
