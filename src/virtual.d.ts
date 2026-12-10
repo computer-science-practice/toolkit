@@ -23,3 +23,9 @@ declare module 'virtual:csp/exercise-types' {
 	const types: Record<string, (props: Record<string, unknown>) => unknown>;
 	export default types;
 }
+
+declare module 'virtual:csp/figures' {
+	/** HTML de la figura de un ejercicio (`where` dice de dónde sale, para los errores). */
+	const figure: (spec: unknown, options: { lang: 'es' | 'en'; where: string }) => string;
+	export default figure;
+}

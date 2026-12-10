@@ -1,20 +1,24 @@
 ---
 // Respuesta de test: botones de opción si solo hay una correcta y casillas si hay varias. Al
 // comprobar, cada opción marcada dice si es correcta y por qué; la solución las explica todas.
+// Si alguna opción lleva figura, las opciones se ven en rejilla (una debajo de otra en el móvil).
+import figure from 'virtual:csp/figures';
 interface Props {
 	exercise: any;
 	lang: 'es' | 'en';
 	inline: (text: string) => string;
 	id: string;
+	path: string;
 }
 
-const { exercise, lang, inline, id } = Astro.props;
+const { exercise, lang, inline, id, path } = Astro.props;
+const withFigures = exercise.opciones.some((option: any) => option.figura !== undefined);
 const t = (key: string) => Astro.locals.t(key as any) as string;
 const multiple = exercise.opciones.filter((option: any) => option.correcta).length > 1;
 ---
 
 <csp-test-answer data-csp-answer>
-	<fieldset class="csp-test not-content">
+	<fieldset class:list={['csp-test', 'not-content', { 'csp-test-figures': withFigures }]}>
 		<legend class="csp-test-legend">{t(multiple ? 'csp.exercise.chooseMany' : 'csp.exercise.chooseOne')}</legend>
 		{
 			exercise.opciones.map((option: any, index: number) => (
@@ -22,6 +26,9 @@ const multiple = exercise.opciones.filter((option: any) => option.correcta).leng
 					<label>
 						<input type={multiple ? 'checkbox' : 'radio'} name={`${id}-respuesta`} value={index} />
 						<span set:html={inline(option.texto[lang])} />
+						{option.figura !== undefined && (
+							<span class="csp-test-figure" set:html={figure(option.figura, { lang, where: `${path} (opción ${index + 1})` })} />
+						)}
 					</label>
 					<p class="csp-test-why" hidden set:html={inline(option.porque[lang])} />
 				</div>
@@ -122,6 +129,25 @@ const multiple = exercise.opciones.filter((option: any) => option.correcta).leng
 		gap: 0.75rem;
 		align-items: baseline;
 		cursor: pointer;
+	}
+
+	.csp-test-figures {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+		gap: 0.75rem;
+	}
+
+	.csp-test-figures .csp-test-option {
+		margin-top: 0;
+	}
+
+	.csp-test-figures .csp-test-option label {
+		flex-wrap: wrap;
+	}
+
+	.csp-test-figure {
+		display: block;
+		flex-basis: 100%;
 	}
 
 	.csp-test-option input {

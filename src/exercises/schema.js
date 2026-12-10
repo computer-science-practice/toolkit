@@ -27,6 +27,8 @@ export const exerciseFields = {
 	/** Conceptos que practica (identificadores de fichas); al menos uno. */
 	conceptos: z.array(z.string().regex(/^(?:[a-z0-9-]+\/)?[a-z0-9]+(?:-[a-z0-9]+)*$/)).min(1),
 	enunciado: text,
+	/** Figura bajo el enunciado (p. ej. una gráfica): la dibuja la asignatura (opción `figures`). */
+	figura: z.unknown().optional(),
 	/** Pistas graduales: de la más suave a la que casi da la respuesta. */
 	pistas: z.array(text).default([]),
 	/** Se muestra al acertar o al pedir la solución. */
@@ -35,13 +37,16 @@ export const exerciseFields = {
 	origen: z.object({ examen: z.string().min(1), anio: z.number().int() }).strict().optional(),
 };
 
-/** Test: una o varias opciones correctas; cada opción explica por qué lo es o no. */
+/**
+ * Test: una o varias opciones correctas; cada opción explica por qué lo es o no. Una opción puede
+ * llevar una figura (p. ej. "¿cuál es la gráfica de…?"); entonces las opciones se ven en rejilla.
+ */
 export const testExercise = z
 	.object({
 		tipo: z.literal('test'),
 		...exerciseFields,
 		opciones: z
-			.array(z.object({ texto: text, correcta: z.boolean().default(false), porque: text }).strict())
+			.array(z.object({ texto: text, figura: z.unknown().optional(), correcta: z.boolean().default(false), porque: text }).strict())
 			.min(2)
 			.refine((options) => options.some((option) => option.correcta), 'Al menos una opción tiene que ser correcta.'),
 	})

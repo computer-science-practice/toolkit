@@ -22,6 +22,7 @@ export const LOCALES = {
 const SUBJECT_MODULE_ID = 'virtual:csp/subject';
 const HEADER_CONTROLS_ID = 'virtual:csp/header-controls';
 const EXERCISE_TYPES_ID = 'virtual:csp/exercise-types';
+const FIGURES_ID = 'virtual:csp/figures';
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
@@ -34,6 +35,9 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * @property {Record<string, string>} [exerciseTypes] Tipos de ejercicio propios de la asignatura:
  *   para cada `tipo`, el componente de su respuesta, con la ruta desde la raíz del proyecto
  *   (p. ej. `{ formalizacion: './src/components/exercises/Formalization.astro' }`).
+ * @property {string} [figures] Módulo de la asignatura que dibuja las figuras de los ejercicios (el
+ *   campo `figura` del enunciado y de las opciones de test), con la ruta desde la raíz del proyecto:
+ *   su `export default (figura, { lang, where }) => html` devuelve el HTML de la figura.
  * @property {boolean} [calculator] Calculadora científica en las páginas de ejercicios y exámenes
  *   (un botón flotante la abre). Desactivada si no se dice.
  * @property {import('./sidebar.js').SubjectPart[]} [parts] Bloques en que se agrupan los temas en
@@ -48,7 +52,7 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * Configuración completa de una asignatura: la usa su `astro.config.mjs`.
  * @param {SubjectOptions} options
  */
-export function defineSubject({ slug, name, description, headerControls, exerciseTypes = {}, calculator = false, parts = [], starlight: free = {}, astro = {} }) {
+export function defineSubject({ slug, name, description, headerControls, exerciseTypes = {}, figures, calculator = false, parts = [], starlight: free = {}, astro = {} }) {
 	if (!SLUG_PATTERN.test(slug)) {
 		throw new Error(`slug "${slug}" no válido: minúsculas, sin tildes y con guiones.`);
 	}
@@ -78,7 +82,7 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 		base: `/${slug}`,
 		vite: {
 			...astro.vite,
-			plugins: [...(astro.vite?.plugins ?? []), subjectModule(subject), headerControlsModule(headerControls), exerciseTypesModule(exerciseTypes)],
+			plugins: [...(astro.vite?.plugins ?? []), subjectModule(subject), headerControlsModule(headerControls), exerciseTypesModule(exerciseTypes), figuresModule(figures)],
 		},
 		integrations: [
 			starlight({
@@ -219,6 +223,33 @@ function exerciseTypesModule(types) {
 			const imports = entries.map(([, path], i) => `import T${i} from ${JSON.stringify(resolve(root, path))};`);
 			const map = entries.map(([type], i) => `${JSON.stringify(type)}: T${i}`);
 			return `${imports.join('\n')}\nexport default { ${map.join(', ')} };`;
+		},
+	};
+}
+
+/**
+ * Módulo virtual con la función que dibuja las figuras de los ejercicios. Si la asignatura no
+ * tiene, una que avisa de que un ejercicio usa una figura que nadie sabe dibujar.
+ * @param {string | undefined} path Ruta desde la raíz del proyecto.
+ */
+function figuresModule(path) {
+	const resolved = `\0${FIGURES_ID}`;
+	let root = process.cwd();
+	return {
+		name: 'csp-figures',
+		/** @param {{ root: string }} config */
+		configResolved(config) {
+			root = config.root;
+		},
+		/** @param {string} id */
+		resolveId(id) {
+			if (id === FIGURES_ID) return resolved;
+		},
+		/** @param {string} id */
+		load(id) {
+			if (id !== resolved) return;
+			if (path) return `export { default } from ${JSON.stringify(resolve(root, path))};`;
+			return `export default (_figure, { where }) => { throw new Error(\`\${where}: hay una figura, pero la asignatura no dice cómo dibujarlas (opción figures).\`); };`;
 		},
 	};
 }

@@ -7,6 +7,7 @@
 import type { CollectionEntry } from 'astro:content';
 import subject from 'virtual:csp/subject';
 import subjectTypes from 'virtual:csp/exercise-types';
+import figure from 'virtual:csp/figures';
 import { conceptHref, parseReference } from '../../concepts/links.js';
 import { renderInline, renderParagraphs } from '../../concepts/inline.js';
 import { nameOf } from '../../exercises/schema.js';
@@ -72,8 +73,9 @@ const messages = Object.fromEntries(
 		</header>
 
 		<div class="csp-exercise-statement" set:html={paragraphs(data.enunciado[lang])} />
+		{data.figura !== undefined && <div class="csp-exercise-figure" set:html={figure(data.figura, { lang, where: context.path })} />}
 
-		<Answer exercise={data} lang={lang} inline={inline} paragraphs={paragraphs} id={anchor} />
+		<Answer exercise={data} lang={lang} inline={inline} paragraphs={paragraphs} id={anchor} path={context.path} />
 
 		<div class="csp-exercise-actions not-content">
 			<button type="button" class="csp-exercise-check" data-action="check">{t('csp.exercise.check')}</button>
@@ -189,6 +191,10 @@ const messages = Object.fromEntries(
 
 	:global([data-theme='light']) .csp-exercise-difficulty-alta {
 		color: var(--sl-color-red-high);
+	}
+
+	.csp-exercise-figure {
+		margin-top: 1rem;
 	}
 
 	.csp-exercise-actions {
