@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CalculatorError, evaluate, formatFraction, formatNumber, toFraction } from '../src/calculator/engine.js';
+import { CalculatorError, evaluate, formatFraction, formatNumber, parse, toFraction } from '../src/calculator/engine.js';
 
 /** Resultado escrito como lo enseña la calculadora. */
 const show = (text, context) => formatNumber(evaluate(text, context));
@@ -208,4 +208,41 @@ test('un resultado escrito se puede volver a calcular', () => {
 	for (const value of [1 / 3, 123456789012, 1.234e-7, -2.5, 6.02214076e23]) {
 		assert.equal(formatNumber(evaluate(formatNumber(value))), formatNumber(value));
 	}
+});
+
+test('variables: se leen solo si se piden y se calculan con su valor', () => {
+	const at = (text, values, variables = Object.keys(values)) => evaluate(text, { angle: 'rad' }, { variables, values });
+	assert.equal(at('2x+1', { x: 3 }), 7);
+	assert.equal(at('x^2y', { x: 2, y: 5 }), 20);
+	assert.equal(at('xy(x-y)', { x: 3, y: 1 }), 6);
+	assert.equal(at('exp(x)', { x: 0 }), 1);
+	assert.equal(at('3m+n', { m: 2, n: 1 }), 7, 'una variable gana a la memoria');
+	assert.equal(at('sen(x)', { x: Math.PI / 2 }), 1);
+	fails('2x', 'unknown');
+	assert.throws(() => parse('e+1', { variables: ['e'] }), /no puede ser una variable/);
+	assert.throws(() => parse('ln(1)', { variables: ['ln'] }), /no puede ser una variable/);
+});
+
+test('sin memoria ni cierre automático de paréntesis', () => {
+	const strict = { memory: false, autoClose: false };
+	assert.throws(() => parse('ans+1', strict), (error) => error instanceof CalculatorError && error.code === 'unknown');
+	assert.throws(() => parse('(2+3', strict), (error) => error instanceof CalculatorError && error.code === 'parenthesis');
+	assert.throws(() => parse('raiz(2', strict), (error) => error instanceof CalculatorError && error.code === 'parenthesis');
+	assert.equal(evaluate('(2+3', {}), 5, 'la calculadora sí los cierra');
+});
+
+test('el árbol guarda cómo se escribió', () => {
+	assert.deepEqual(parse('2x', { variables: ['x'] }), {
+		type: 'bin',
+		op: '*',
+		left: { type: 'num', value: 2, text: '2' },
+		right: { type: 'var', name: 'x' },
+		implicit: true,
+	});
+	assert.deepEqual(parse('-2^2'), {
+		type: 'neg',
+		arg: { type: 'bin', op: '^', left: { type: 'num', value: 2, text: '2' }, right: { type: 'num', value: 2, text: '2' } },
+	});
+	assert.deepEqual(parse('2,50'), { type: 'num', value: 2.5, text: '2,50' });
+	assert.deepEqual(parse('√9'), { type: 'root', index: 2, arg: { type: 'num', value: 9, text: '9' } });
 });

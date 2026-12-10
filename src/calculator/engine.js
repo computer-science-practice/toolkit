@@ -14,6 +14,10 @@
  *   `mcd`/`gcd`, `mcm`/`lcm`.
  * - Constantes y valores: `π`/`pi`, `e`, `Ans` (último resultado) y `M` (memoria).
  * - Los paréntesis que quedan abiertos al final se cierran solos, como en una calculadora.
+ * - Fuera de la calculadora (p. ej., las respuestas de los ejercicios de Matemáticas) se pueden
+ *   pedir **variables** (`x`, `y`…), quitar `Ans` y `M` y exigir los paréntesis cerrados: ver
+ *   `parse` y `ParseOptions`. `parse` da el árbol de la expresión y `evaluateTree` la calcula
+ *   con un valor para cada variable; `evaluate` hace las dos cosas.
  *
  * Prioridad, de menor a mayor: `+ -` · `× ÷ mod` e implícita · `nCr nPr` · signo · `^` (por la
  * derecha) · `! % ² ³ ⁻¹`. Así, `-2^2 = -4` y `2^3^2 = 2^9`.
@@ -40,7 +44,29 @@ export class CalculatorError extends Error {
  * @property {number} memory Valor de la memoria.
  */
 
-/** @typedef {{ type: 'num'; value: number } | { type: 'name'; value: string } | { type: 'op'; value: string } | { type: 'end'; value: '' }} Token */
+/** @typedef {{ type: 'num'; value: number; text: string } | { type: 'name'; value: string } | { type: 'var'; value: string } | { type: 'op'; value: string } | { type: 'end'; value: '' }} Token */
+
+/**
+ * Nodo del árbol de una expresión. `bin` lleva `implicit` si la multiplicación no se escribió
+ * (`2x`); `num` guarda cómo se escribió el número (`2,50`).
+ * @typedef {{ type: 'num'; value: number; text: string }
+ *   | { type: 'const'; name: 'π' | 'e' | 'ans' | 'm' }
+ *   | { type: 'var'; name: string }
+ *   | { type: 'neg'; arg: Node }
+ *   | { type: 'bin'; op: string; left: Node; right: Node; implicit?: boolean }
+ *   | { type: 'post'; op: string; arg: Node }
+ *   | { type: 'root'; index: 2 | 3; arg: Node }
+ *   | { type: 'call'; name: string; args: Node[] }} Node
+ */
+
+/**
+ * Opciones de lectura.
+ * @typedef {object} ParseOptions
+ * @property {string[]} [variables] Letras (o palabras) que se leen como variables, en minúscula.
+ *   Tienen prioridad sobre `M` y `mod`, pero no pueden ser `e` ni `pi` ni un nombre de función.
+ * @property {boolean} [memory] Lee `Ans` y `M` (por defecto, sí).
+ * @property {boolean} [autoClose] Cierra solos los paréntesis abiertos al final (por defecto, sí).
+ */
 
 const math = (/** @type {boolean} */ ok) => {
 	if (!ok) throw new CalculatorError('math');
@@ -242,7 +268,24 @@ const ALIASES = {
 /** Palabras que son constantes u operadores, no funciones. */
 const WORDS = ['π', 'e', 'ans', 'm', 'mod', 'ncr', 'npr'];
 
-const NAMES = [...Object.keys(FUNCTIONS), ...Object.keys(ALIASES), ...WORDS].sort((a, b) => b.length - a.length);
+const byLength = (/** @type {string[]} */ names) => [...names].sort((a, b) => b.length - a.length);
+
+const NAMES = byLength([...Object.keys(FUNCTIONS), ...Object.keys(ALIASES), ...WORDS]);
+
+/**
+ * Nombres que se reconocen con unas opciones: los de la calculadora, sin `Ans` ni `M` si no
+ * hay memoria, y las variables (que ganan a una palabra igual, como `m` o `mod`).
+ * @param {ParseOptions} options
+ */
+function namesFor({ variables = [], memory = true }) {
+	for (const variable of variables) {
+		if (!/^\p{Ll}+$/u.test(variable) || variable in FUNCTIONS || variable in ALIASES || ['e', 'π'].includes(variable)) {
+			throw new Error(`«${variable}» no puede ser una variable.`);
+		}
+	}
+	const words = WORDS.filter((word) => !variables.includes(word) && (memory || !['ans', 'm'].includes(word)));
+	return byLength([...Object.keys(FUNCTIONS), ...Object.keys(ALIASES), ...words, ...variables]);
+}
 
 /** Símbolos equivalentes a cada operador. */
 const SYMBOLS = /** @type {Record<string, string>} */ ({
@@ -272,9 +315,12 @@ const SYMBOLS = /** @type {Record<string, string>} */ ({
 /**
  * Parte la expresión en piezas.
  * @param {string} text
+ * @param {ParseOptions} [options]
  * @returns {Token[]}
  */
-export function tokenize(text) {
+export function tokenize(text, options = {}) {
+	const variables = options.variables ?? [];
+	const names = variables.length || options.memory === false ? namesFor(options) : NAMES;
 	/** @type {Token[]} */
 	const tokens = [];
 	let i = 0;
@@ -288,7 +334,7 @@ export function tokenize(text) {
 		// Número: decimales con coma o punto (la coma, solo entre cifras) y exponente con E.
 		const number = /^(?:\d+(?:[.,]\d+|\.)?|\.\d+)(?:E[+\-−]?\d+)?/.exec(rest);
 		if (number) {
-			tokens.push({ type: 'num', value: Number(number[0].replace(',', '.').replace('−', '-')) });
+			tokens.push({ type: 'num', value: Number(number[0].replace(',', '.').replace('−', '-')), text: number[0] });
 			i += number[0].length;
 			continue;
 		}
@@ -313,9 +359,10 @@ export function tokenize(text) {
 			// Las letras seguidas se leen como los nombres más largos posibles: «2pie» = 2·π·e.
 			let letters = word[0].toLowerCase();
 			while (letters) {
-				const name = NAMES.find((candidate) => letters.startsWith(candidate));
+				const name = names.find((candidate) => letters.startsWith(candidate));
 				if (!name) throw new CalculatorError('unknown', word[0]);
-				tokens.push({ type: 'name', value: ALIASES[/** @type {keyof typeof ALIASES} */ (name)] ?? name });
+				if (variables.includes(name)) tokens.push({ type: 'var', value: name });
+				else tokens.push({ type: 'name', value: ALIASES[/** @type {keyof typeof ALIASES} */ (name)] ?? name });
 				letters = letters.slice(name.length);
 			}
 			i += word[0].length;
@@ -335,67 +382,74 @@ const RADICAL = 40;
 
 /** La pieza puede empezar un operando (para la multiplicación implícita). */
 const startsOperand = (/** @type {Token} */ token) =>
+	token.type === 'var' ||
 	(token.type === 'name' && !(token.value in BINARY)) ||
 	(token.type === 'op' && ['(', '√', '∛'].includes(token.value));
 
 /**
- * Calcula una expresión.
+ * Lee una expresión y da su árbol, sin calcularla.
  * @param {string} text
- * @param {Partial<Context>} [context]
- * @returns {number}
+ * @param {ParseOptions} [options]
+ * @returns {Node}
  */
-export function evaluate(text, context = {}) {
-	/** @type {Context} */
-	const c = { angle: 'deg', ans: 0, memory: 0, ...context };
+export function parse(text, options = {}) {
+	const { autoClose = true } = options;
 	if (!text.trim()) throw new CalculatorError('empty');
-	const tokens = tokenize(text);
+	const tokens = tokenize(text, options);
 	let position = 0;
 	const peek = () => tokens[position];
 	const next = () => tokens[position++];
 	const isOp = (/** @type {Token} */ token, /** @type {string} */ value) =>
 		(token.type === 'op' || token.type === 'name') && token.value === value;
 
-	/** Cierra un paréntesis; si la expresión se acaba antes, se da por cerrado. */
+	/** Cierra un paréntesis; si la expresión se acaba antes, se da por cerrado (si se puede). */
 	const close = () => {
 		if (isOp(peek(), ')')) next();
 		else if (peek().type !== 'end') throw new CalculatorError('syntax');
+		else if (!autoClose) throw new CalculatorError('parenthesis');
 	};
 
-	/** @param {number} bindingPower */
+	/**
+	 * @param {number} bindingPower
+	 * @returns {Node}
+	 */
 	const expression = (bindingPower) => {
 		let left = prefix(next());
 		for (;;) {
 			const token = peek();
 			if (token.type === 'op' && POSTFIX.includes(token.value)) {
 				next();
-				left = postfix(token.value, left);
+				left = { type: 'post', op: token.value, arg: left };
 			} else if ((token.type === 'op' || token.type === 'name') && token.value in BINARY) {
 				const power = BINARY[token.value];
 				if (power <= bindingPower) break;
 				next();
 				// La potencia se asocia por la derecha.
 				const right = expression(token.value === '^' ? power - 1 : power);
-				left = binary(token.value, left, right);
+				left = { type: 'bin', op: token.value, left, right };
 			} else if (startsOperand(token)) {
 				if (IMPLICIT <= bindingPower) break;
-				left = finite(left * expression(IMPLICIT));
+				left = { type: 'bin', op: '*', left, right: expression(IMPLICIT), implicit: true };
 			} else break;
 		}
 		return left;
 	};
 
-	/** @param {Token} token */
+	/**
+	 * @param {Token} token
+	 * @returns {Node}
+	 */
 	const prefix = (token) => {
 		if (token.type === 'num') {
 			// Dos números seguidos (`2 3`) no tienen sentido.
 			if (peek().type === 'num') throw new CalculatorError('syntax');
-			return token.value;
+			return { type: 'num', value: token.value, text: token.text };
 		}
+		if (token.type === 'var') return { type: 'var', name: token.value };
 		if (token.type === 'name') {
-			if (token.value === 'π') return Math.PI;
-			if (token.value === 'e') return Math.E;
-			if (token.value === 'ans') return c.ans;
-			if (token.value === 'm') return c.memory;
+			if (['π', 'e', 'ans', 'm'].includes(token.value)) {
+				return { type: 'const', name: /** @type {'π' | 'e' | 'ans' | 'm'} */ (token.value) };
+			}
 			const fn = FUNCTIONS[token.value];
 			if (!fn) throw new CalculatorError('syntax');
 			return call(token.value, fn);
@@ -406,10 +460,10 @@ export function evaluate(text, context = {}) {
 				close();
 				return value;
 			}
-			if (token.value === '-') return -expression(SIGN);
+			if (token.value === '-') return { type: 'neg', arg: expression(SIGN) };
 			if (token.value === '+') return expression(SIGN);
-			if (token.value === '√') return finite(root(expression(RADICAL), 2));
-			if (token.value === '∛') return finite(root(expression(RADICAL), 3));
+			if (token.value === '√') return { type: 'root', index: 2, arg: expression(RADICAL) };
+			if (token.value === '∛') return { type: 'root', index: 3, arg: expression(RADICAL) };
 		}
 		throw new CalculatorError('syntax');
 	};
@@ -418,24 +472,72 @@ export function evaluate(text, context = {}) {
 	 * Llamada a una función: el nombre, un paréntesis y los argumentos separados por `;`.
 	 * @param {string} name
 	 * @param {(typeof FUNCTIONS)[string]} fn
+	 * @returns {Node}
 	 */
 	const call = (name, fn) => {
 		if (!isOp(next(), '(')) throw new CalculatorError('syntax');
-		const values = [expression(0)];
+		const args = [expression(0)];
 		while (isOp(peek(), ';')) {
 			next();
-			values.push(expression(0));
+			args.push(expression(0));
 		}
 		close();
 		const [min, max] = fn.args;
-		if (values.length < min || values.length > max) throw new CalculatorError('arguments', name);
-		return finite(fn.run(values, c));
+		if (args.length < min || args.length > max) throw new CalculatorError('arguments', name);
+		return { type: 'call', name, args };
 	};
 
 	const result = expression(0);
 	const rest = peek();
 	if (rest.type !== 'end') throw new CalculatorError(isOp(rest, ')') ? 'parenthesis' : 'syntax');
 	return result;
+}
+
+/**
+ * Calcula el árbol de una expresión.
+ * @param {Node} node
+ * @param {Partial<Context>} [context]
+ * @param {Record<string, number>} [values] Valor de cada variable.
+ * @returns {number}
+ */
+export function evaluateTree(node, context = {}, values = {}) {
+	/** @type {Context} */
+	const c = { angle: 'deg', ans: 0, memory: 0, ...context };
+	/** @type {(node: Node) => number} */
+	const run = (node) => {
+		switch (node.type) {
+			case 'num':
+				return node.value;
+			case 'const':
+				return { π: Math.PI, e: Math.E, ans: c.ans, m: c.memory }[node.name];
+			case 'var':
+				if (!(node.name in values)) throw new Error(`Falta el valor de la variable «${node.name}».`);
+				return values[node.name];
+			case 'neg':
+				return -run(node.arg);
+			case 'bin':
+				return binary(node.op, run(node.left), run(node.right));
+			case 'post':
+				return postfix(node.op, run(node.arg));
+			case 'root':
+				return finite(root(run(node.arg), node.index));
+			case 'call':
+				return finite(FUNCTIONS[node.name].run(node.args.map(run), c));
+		}
+	};
+	return run(node);
+}
+
+/**
+ * Calcula una expresión.
+ * @param {string} text
+ * @param {Partial<Context>} [context]
+ * @param {ParseOptions & { values?: Record<string, number> }} [options] Opciones de lectura y
+ *   valor de cada variable.
+ * @returns {number}
+ */
+export function evaluate(text, context = {}, options = {}) {
+	return evaluateTree(parse(text, options), context, options.values);
 }
 
 /** @param {number} value */
