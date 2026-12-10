@@ -59,6 +59,8 @@
   "csp.exam.review": "Debajo tienes cada pregunta corregida, con su explicación.",
   "csp.exam.fromPrevious": "Repaso",
   "csp.exam.question": "Pregunta {number}",
+  "csp.exam.loading": "Preparando el examen…",
+  "csp.exam.loadError": "No se ha podido preparar el examen. Revisa la conexión y vuelve a intentarlo.",
   "csp.exam.finalSummary": "{questions} preguntas de los temas que marques: {media} de nivel medio y {alta} difíciles, repartidas por igual entre ellos. Nota de 0 a 10; se aprueba con un 5.",
   "csp.exam.finalTopic": "Al entregar, cada pregunta dice de qué tema era.",
   "csp.exam.topics": "Temas que entran",

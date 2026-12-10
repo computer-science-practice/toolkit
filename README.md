@@ -153,9 +153,13 @@ Con `<Exam final />`, en `examen-final.mdx`, es el examen final de la asignatura
 empezar se marcan los temas que entran (todos de entrada, con un atajo por cada bloque de
 `parts`), y la elección se recuerda en el navegador. Cada intento saca `preguntas` de cada nivel
 (por defecto `{ media: 5, alta: 5 }`) repartidas por igual entre los temas marcados
-(`drawFinal`), ordenadas por tema; al entregar, cada pregunta dice de qué tema era. Para que la
-página no pese varios megas, en cada despliegue entran `muestra` ejercicios de cada nivel y tema
-(20 por defecto), elegidos al azar.
+(`drawFinal`), ordenadas por tema; al entregar, cada pregunta dice de qué tema era.
+
+Los dos exámenes sortean entre todo el banco, pero su página solo lleva la lista de ejercicios:
+al empezar, mientras se ve "Preparando el examen…", traen las preguntas que han salido, cada una
+de su página suelta (`/_ejercicios/<tema>/<nombre>/` y `/en/_ejercicios/…`, que toolkit crea para
+cada ejercicio y deja fuera del mapa del sitio). Así la página del examen pesa unos cientos de KB
+en lugar de decenas de megas.
 
 Los tipos comunes son `test` (una o varias opciones correctas, cada una con su porqué) y
 `respuesta-corta`. Una asignatura añade los suyos con su esquema

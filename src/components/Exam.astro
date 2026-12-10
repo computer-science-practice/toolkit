@@ -5,11 +5,15 @@
 // Examen de un tema:
 // Cada intento se sortea del banco: del tema, cuántas preguntas de cada nivel dice la
 // configuración del tema (`examen` en `src/content/temas/<tema>.yaml`), y `anteriores`
-// preguntas de cualquier tema anterior, al final y marcadas como repaso (de una muestra al azar
-// de los temas anteriores, repartida entre ellos y renovada en cada despliegue: con todos sus
-// ejercicios, el examen del último tema pesaría decenas de megas). Durante el examen no
+// preguntas de cualquier tema anterior, al final y marcadas como repaso. Durante el examen no
 // hay pistas ni soluciones; al entregar se corrige todo, se bloquean las respuestas y sale la
-// nota de 0 a 10 (aprobado con 5). Las preguntas se preparan al compilar en plantillas.
+// nota de 0 a 10 (aprobado con 5).
+//
+// La página solo lleva la lista del banco: al empezar se sortea en el navegador y se traen las
+// preguntas que salen, cada una de su página suelta (routes/exercise.astro), mientras se ve
+// "Preparando el examen…". Con todo el banco dentro, la página pesaría decenas de megas. Para
+// que estén los estilos y los scripts de cada tipo de respuesta, la página lleva un ejercicio de
+// cada tipo en una plantilla que no se usa.
 //
 // Examen final: antes de empezar se eligen los temas que entran (todos, de entrada; con atajos
 // para cada bloque de `parts`), y la elección se recuerda en el navegador. Cada intento saca
@@ -17,8 +21,7 @@
 // entre los temas elegidos (`drawFinal`). Al entregar, cada pregunta dice de qué tema era.
 import { getCollection } from 'astro:content';
 import subject from 'virtual:csp/subject';
-import { shuffle } from '../exercises/draw.js';
-import { DIFFICULTIES, nameOf, topicNumber, topicOf } from '../exercises/schema.js';
+import { DIFFICULTIES, EXERCISE_FRAGMENTS, examAnchor, topicNumber, topicOf } from '../exercises/schema.js';
 import Calculator from './Calculator.astro';
 import Exercise from './exercises/Exercise.astro';
 
@@ -29,19 +32,9 @@ interface Props {
 	final?: boolean;
 	/** Examen final: cuántas preguntas de cada nivel. */
 	preguntas?: Partial<Record<(typeof DIFFICULTIES)[number], number>>;
-	/**
-	 * Examen final: cuántos ejercicios de cada nivel y tema entran en la página, elegidos al azar
-	 * en cada despliegue. Con todo el banco la página pesaría varios megas.
-	 */
-	muestra?: number;
-	/**
-	 * Examen de un tema: cuántos ejercicios de los temas anteriores entran en la página para
-	 * sortear las preguntas de repaso, repartidos por igual entre esos temas.
-	 */
-	repaso?: number;
 }
 
-const { tema, final = false, preguntas = { media: 5, alta: 5 }, muestra = 20, repaso = 40 } = Astro.props;
+const { tema, final = false, preguntas = { media: 5, alta: 5 } } = Astro.props;
 if (!final && !tema) throw new Error('<Exam>: falta `tema`, o `final` para el examen final.');
 const t = (key: string) => Astro.locals.t(key as any) as string;
 const locale = Astro.locals.starlightRoute.locale;
@@ -49,7 +42,6 @@ const locale = Astro.locals.starlightRoute.locale;
 const concepts = new Map((await getCollection('conceptos')).map((entry) => [entry.id, entry.data]));
 const all = await getCollection('ejercicios');
 type Entry = (typeof all)[number];
-const anchor = (exercise: Entry) => `pregunta-${topicOf(exercise.id)}-${nameOf(exercise.id)}`;
 
 let current: Entry[] = [];
 let previous: Entry[] = [];
@@ -63,11 +55,7 @@ let groups: { label?: string; topics: typeof topics }[] = [];
 if (final) {
 	counts = Object.fromEntries(DIFFICULTIES.map((level) => [level, preguntas[level] ?? 0]));
 	levels = DIFFICULTIES.filter((level) => counts[level] > 0);
-	const byGroup = Map.groupBy(
-		all.filter((exercise) => levels.includes(exercise.data.dificultad)),
-		(exercise) => `${topicOf(exercise.id)}/${exercise.data.dificultad}`,
-	);
-	current = [...byGroup.values()].flatMap((group) => shuffle(group).slice(0, muestra));
+	current = all.filter((exercise) => levels.includes(exercise.data.dificultad));
 	questions = levels.reduce((sum, level) => sum + counts[level], 0);
 	// Nombre de cada tema: el de su página del temario ("9. Forma normal de Skolem").
 	const pages = new Map((await getCollection('docs')).map((page) => [page.id, page.data]));
@@ -91,12 +79,7 @@ if (final) {
 	if (!config) throw new Error(`<Exam tema="${tema}">: falta \`examen\` en src/content/temas/${tema}.yaml.`);
 	const number = topicNumber(tema!);
 	current = all.filter((exercise) => topicOf(exercise.id) === tema);
-	const before = Map.groupBy(
-		all.filter((exercise) => topicNumber(topicOf(exercise.id)) < number),
-		(exercise) => topicOf(exercise.id),
-	);
-	const perTopic = Math.ceil(repaso / Math.max(1, before.size));
-	previous = [...before.values()].flatMap((group) => shuffle(group).slice(0, perTopic));
+	previous = all.filter((exercise) => topicNumber(topicOf(exercise.id)) < number);
 	const levelCounts = DIFFICULTIES.map(
 		(level) => Math.min(config[level], current.filter((exercise) => exercise.data.dificultad === level).length),
 	);
@@ -107,8 +90,16 @@ if (final) {
 }
 
 const messages = Object.fromEntries(
-	['grade', 'passed', 'failed', 'fromPrevious', 'question'].map((key) => [key, t(`csp.exam.${key}`)]),
+	['grade', 'passed', 'failed', 'fromPrevious', 'question', 'loading', 'loadError'].map((key) => [key, t(`csp.exam.${key}`)]),
 );
+// Banco: [id, nivel] de cada ejercicio; el tema sale del id.
+const bank = [
+	...current.map((exercise) => [exercise.id, exercise.data.dificultad]),
+	...previous.map((exercise) => [exercise.id, 'anterior']),
+];
+const fragments = `/${subject.slug}/${locale === 'en' ? 'en/' : ''}${EXERCISE_FRAGMENTS}/`;
+// Un ejercicio de cada tipo de respuesta, para que la página tenga sus estilos y scripts.
+const samples = [...new Map([...current, ...previous].map((exercise) => [exercise.data.tipo, exercise])).values()];
 const finalSummary = t('csp.exam.finalSummary')
 	.replace('{questions}', String(questions))
 	.replace('{media}', String(counts.media ?? 0))
@@ -116,6 +107,8 @@ const finalSummary = t('csp.exam.finalSummary')
 ---
 
 <csp-exam
+	data-bank={JSON.stringify(bank)}
+	data-fragments={fragments}
 	data-counts={JSON.stringify(counts)}
 	data-levels={JSON.stringify(levels)}
 	data-messages={JSON.stringify(messages)}
@@ -178,6 +171,8 @@ const finalSummary = t('csp.exam.finalSummary')
 		</button>
 	</div>
 
+	<p class="csp-exam-loading not-content" role="status" aria-live="polite" hidden>{t('csp.exam.loading')}</p>
+
 	<div class="csp-exam-questions" data-mode="exam"></div>
 
 	<div class="csp-exam-submit not-content" hidden>
@@ -185,20 +180,9 @@ const finalSummary = t('csp.exam.finalSummary')
 	</div>
 
 	{
-		current.map((exercise) => (
-			<template
-				data-id={anchor(exercise)}
-				data-level={exercise.data.dificultad}
-				data-topic={topicNumber(topicOf(exercise.id))}
-			>
-				<Exercise exercise={exercise} number={0} concepts={concepts} anchor={anchor(exercise)} />
-			</template>
-		))
-	}
-	{
-		previous.map((exercise) => (
-			<template data-id={anchor(exercise)} data-level="anterior">
-				<Exercise exercise={exercise} number={0} concepts={concepts} anchor={anchor(exercise)} />
+		samples.map((exercise) => (
+			<template class="csp-exam-sample">
+				<Exercise exercise={exercise} number={0} concepts={concepts} anchor={examAnchor(exercise.id)} />
 			</template>
 		))
 	}
@@ -212,12 +196,13 @@ const finalSummary = t('csp.exam.finalSummary')
 	type Card = HTMLElement & { grade(): number };
 
 	class Exam extends HTMLElement {
-		bank = [...this.querySelectorAll<HTMLTemplateElement>(':scope > template')].map((template) => ({
-			id: template.dataset.id as string,
-			level: template.dataset.level as string,
-			topic: Number(template.dataset.topic),
-			template,
+		bank = (JSON.parse(this.dataset.bank ?? '[]') as [string, string][]).map(([id, level]) => ({
+			id,
+			level,
+			topic: Number(/(\d+)\//.exec(id)?.[1] ?? NaN),
 		}));
+		fragments = this.dataset.fragments ?? '';
+		loading = this.querySelector('.csp-exam-loading') as HTMLElement;
 		counts: Record<string, number> = JSON.parse(this.dataset.counts ?? '{}');
 		levels: string[] = JSON.parse(this.dataset.levels ?? '[]');
 		messages: Record<string, string> = JSON.parse(this.dataset.messages ?? '{}');
@@ -273,13 +258,40 @@ const finalSummary = t('csp.exam.finalSummary')
 			} catch {}
 		}
 
-		start() {
+		/** Trae la tarjeta de un ejercicio de su página suelta. */
+		async fetchExercise(id: string) {
+			const response = await fetch(`${this.fragments}${id}/`);
+			if (!response.ok) throw new Error(`${response.status} ${id}`);
+			const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+			const card = page.querySelector('csp-exercise');
+			if (!card) throw new Error(`sin ejercicio: ${id}`);
+			// Los scripts ya están en la página del examen; los de la página suelta sobran.
+			card.querySelectorAll('script').forEach((script) => script.remove());
+			return document.adoptNode(card);
+		}
+
+		async start() {
 			const drawn = this.topicsBox
 				? drawFinal(this.bank, this.counts, { topics: this.selectedTopics(), levels: this.levels })
 				: draw(this.bank, this.counts, { levels: this.levels });
 			if (drawn.length === 0) return;
+			this.startButton.disabled = true;
+			this.result.hidden = true;
+			this.loading.textContent = this.messages.loading;
+			this.loading.hidden = false;
+			let cards: HTMLElement[];
+			try {
+				cards = await Promise.all(drawn.map((item) => this.fetchExercise(item.id)));
+			} catch (error) {
+				console.error(error);
+				this.loading.textContent = this.messages.loadError;
+				this.startButton.disabled = false;
+				return;
+			}
+			this.loading.hidden = true;
+			this.startButton.disabled = false;
 			this.drawnTopics = drawn.map((item) => item.topic);
-			this.questions.replaceChildren(...drawn.map((item) => item.template.content.cloneNode(true)));
+			this.questions.replaceChildren(...cards);
 			this.questions.querySelectorAll<HTMLElement>('csp-exercise').forEach((card, index) => {
 				const label = card.querySelector<HTMLElement>('[data-label]');
 				if (label) label.textContent = this.messages.question.replace('{number}', String(index + 1));
@@ -402,6 +414,16 @@ const finalSummary = t('csp.exam.finalSummary')
 		gap: 0.5rem;
 		align-items: baseline;
 		cursor: pointer;
+	}
+
+	.csp-exam-loading {
+		margin-block: 1.5rem;
+		font-weight: 600;
+		color: var(--sl-color-gray-2);
+	}
+
+	.csp-exam-loading[hidden] {
+		display: none;
 	}
 
 	.csp-exam-topics-empty {
