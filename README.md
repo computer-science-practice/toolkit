@@ -16,6 +16,7 @@ que instala este paquete y lo usa para:
 - las transiciones comunes (`styles/motion.css`), que respetan "reducir movimiento";
 - abrir y cerrar ventanas emergentes con transición (`scripts/dialog.js`): CSS moderno y, en
   navegadores antiguos, [Motion](https://motion.dev) cargado solo cuando hace falta;
+- las estadísticas de visitas, sin cookies (`scripts/analytics.js`);
 - el despliegue a GitHub Pages.
 
 Aquí solo va lo **común** a todas las asignaturas. Lo propio de una asignatura (por ejemplo,
@@ -186,6 +187,17 @@ import References from '@computer-science-practice/toolkit/components/References
 
 La bibliografía son manuales de referencia de la materia, comprobados uno a uno (autor, título,
 edición, editorial y año); nunca el material de una universidad.
+
+## Estadísticas de visitas
+
+Todo el seguimiento de la web está en un solo archivo, [`src/scripts/analytics.js`](src/scripts/analytics.js),
+para que cualquiera pueda comprobar qué hace: carga
+[Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/), sin cookies, y nada
+más. Las asignaturas lo llevan en el pie común, sin configurar nada; la portada lo importa en su
+plantilla. Solo se carga en la web publicada, no en local ni en las comprobaciones.
+
+Lo que se mide está explicado en el aviso legal de la portada: si cambia este archivo, se revisa
+también ese texto.
 
 ## Logo de la asignatura
 
