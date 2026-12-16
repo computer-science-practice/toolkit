@@ -55,6 +55,13 @@ test('escena: un plano tapa lo que tiene detrás', () => {
 	assert.ok(below < plane && plane < above);
 });
 
+test('pseudocódigo: en cada idioma, con sus signos', () => {
+	const spec = { codigo: { es: 'mientras i < n\n    i ← i + 1', en: 'while i < n\n    i ← i + 1' } };
+	assert.match(draw(spec), /<code>mientras i &lt; n\n {4}i ← i \+ 1<\/code>/);
+	assert.match(draw(spec, 'en'), /<code>while/);
+	assert.throws(() => draw({ codigo: { es: 'x' } }, 'en'), /falta el pseudocódigo/);
+});
+
 test('una figura sin descripción o de un tipo desconocido detiene la compilación', () => {
 	assert.throws(() => draw({ escena: { planos: [] } }), /descripción/);
 	assert.throws(() => draw({ dibujo: {} }), /prueba/);

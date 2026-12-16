@@ -168,3 +168,21 @@
 	stroke: var(--sl-color-bg);
 	stroke-width: 1.5;
 }
+
+/* Pseudocódigo en el enunciado de un ejercicio. */
+.pseudocodigo {
+	margin: 1rem 0;
+	padding: 0.75rem 1rem;
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+	font-family: var(--__sl-font-mono, ui-monospace, Menlo, Consolas, monospace);
+	font-size: var(--sl-text-sm);
+	line-height: 1.6;
+	color: var(--sl-color-white);
+	background: var(--sl-color-gray-7, var(--sl-color-gray-6));
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 0.5rem;
+}
+.pseudocodigo code {
+	font: inherit;
+}
