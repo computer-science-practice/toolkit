@@ -1,0 +1,36 @@
+// @ts-check
+// Figuras de los ejercicios (campo `figura` del enunciado y de las opciones de test). Por ahora,
+// gráficas: `figura: { grafica: { … } }`, con las mismas opciones que `Grafica.astro` (ver
+// `graph.js`), las funciones escritas como en la calculadora y los textos en los dos idiomas:
+//
+//   figura:
+//     grafica:
+//       descripcion: { es: Parábola con vértice en (1, −2)., en: Parabola with vertex at (1, −2). }
+//       x: [-3, 5]
+//       y: [-3, 6]
+//       curvas: [{ f: (x - 1)^2 - 2 }]
+import { dibujarGrafica } from './graph.js';
+
+/** Cambia cada `{ es, en }` por el texto del idioma. */
+function enIdioma(/** @type {any} */ value, /** @type {'es' | 'en'} */ lang) {
+	if (Array.isArray(value)) return value.map((item) => enIdioma(item, lang));
+	if (value && typeof value === 'object') {
+		const keys = Object.keys(value);
+		if (keys.length === 2 && keys.includes('es') && keys.includes('en')) return value[lang];
+		return Object.fromEntries(keys.map((key) => [key, enIdioma(value[key], lang)]));
+	}
+	return value;
+}
+
+/**
+ * @param {any} figura
+ * @param {{ lang: 'es' | 'en'; where: string }} options
+ */
+export default function figura(figura, { lang, where }) {
+	if (!figura?.grafica) throw new Error(`${where}: la figura no es una gráfica ({ grafica: … }).`);
+	try {
+		return dibujarGrafica(enIdioma(figura.grafica, lang), lang);
+	} catch (error) {
+		throw new Error(`${where}: ${/** @type {Error} */ (error).message}`);
+	}
+}

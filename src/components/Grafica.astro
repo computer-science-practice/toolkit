@@ -1,0 +1,51 @@
+---
+// Gráfica de funciones en unos ejes, dibujada como SVG al compilar: el navegador no ejecuta nada.
+// El dibujo está en `figures/graph.js` (lo comparten los ejercicios) y el estilo en
+// `styles/figures.css`.
+//
+//   <Grafica
+//     descripcion="Parábola y = x² con el vértice en el origen."
+//     x={[-3, 3]} y={[-1, 9]}
+//     curvas={[{ f: (x) => x ** 2, etiqueta: '$y = x^2$' }]}
+//     puntos={[{ x: 0, y: 0, etiqueta: 'V' }]}
+//   />
+//
+// - `descripcion`: lo que muestra la gráfica, para quien no la ve (obligatoria).
+// - `x`, `y`: intervalos que se ven. `paso`: separación de la cuadrícula ([pasoX, pasoY], 1 por
+//   defecto); `marcas`: cada cuántas líneas de la cuadrícula se escribe el número (1 por defecto).
+// - `curvas`: funciones `f(x)`, cada una con `desde`/`hasta` para dibujar solo un trozo,
+//   `discontinua` y `etiqueta` (con fórmulas entre dólares) para la leyenda.
+// - `puntos`: `{ x, y, abierto?, etiqueta? }`; `abierto` dibuja un círculo vacío.
+// - `verticales`, `horizontales`: rectas discontinuas (asíntotas, valores destacados).
+// - `segmentos`: `{ desde: [x, y], hasta: [x, y], color?, etiqueta? }`, segmentos rectos.
+// - `radianes`: el eje X se numera en múltiplos de π/2 (con `paso` en radianes, p. ej. Math.PI / 2).
+// - `areas`: `{ f, g?, desde, hasta }` sombrea entre `f` y `g` (o el eje X) en ese intervalo.
+// - `pie`: texto bajo la gráfica, con fórmulas entre dólares.
+import { dibujarGrafica } from '../figures/graph.js';
+
+type Funcion = ((x: number) => number) | string;
+interface Curva { f: Funcion; desde?: number; hasta?: number; discontinua?: boolean; etiqueta?: string; color?: number }
+interface Punto { x: number; y: number; abierto?: boolean; etiqueta?: string; color?: number }
+interface Segmento { desde: [number, number]; hasta: [number, number]; color?: number; etiqueta?: string }
+interface Area { f: Funcion; g?: Funcion; desde: number; hasta: number; color?: number }
+interface Props {
+	descripcion: string;
+	x: [number, number];
+	y: [number, number];
+	paso?: [number, number];
+	marcas?: [number, number];
+	curvas?: Curva[];
+	puntos?: Punto[];
+	verticales?: number[];
+	horizontales?: number[];
+	areas?: Area[];
+	segmentos?: Segmento[];
+	radianes?: boolean;
+	pie?: string;
+	ancho?: number;
+}
+
+const lang = Astro.currentLocale === 'en' ? 'en' : 'es';
+---
+
+<Fragment set:html={dibujarGrafica(Astro.props, lang)} />

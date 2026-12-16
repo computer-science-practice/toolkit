@@ -197,6 +197,20 @@ exerciseTypes: {
 Las variantes de respuesta y sus opciones están en `src/math/exercise.js`; cómo se corrige cada una,
 en `src/math/answer.js`.
 
+## Figuras
+
+Gráficas dibujadas como SVG al compilar, a partir de datos: el navegador no ejecuta nada. Las usan el
+temario (`components/Grafica.astro`) y los ejercicios (campo `figura`). Se activan en
+`astro.config.mjs`:
+
+```js
+figures: '@computer-science-practice/toolkit/figures',
+starlight: { customCss: ['@computer-science-practice/toolkit/styles/figures.css'] },
+```
+
+Todas llevan `descripcion`, para quien no las ve. Las opciones están al principio de
+`src/figures/graph.js`.
+
 ## Referencias
 
 Sección común, después de Recursos: un enlace en el menú que sale si la asignatura tiene
