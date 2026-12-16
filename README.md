@@ -175,6 +175,28 @@ Los tipos comunes son `test` (una o varias opciones correctas, cada una con su p
 `defineSubject`); el componente es un elemento con `data-csp-answer` que ofrece `check()` y
 `reveal()` (ver `scripts/exercise.js`).
 
+### Respuesta matemática
+
+Para las asignaturas de matemáticas, `matematica`: el alumno escribe un resultado y se corrige por lo
+que vale, no por cómo está escrito. Toolkit pone el corrector y el campo; los ejercicios, con sus
+respuestas, están en cada asignatura. Se activa en dos sitios:
+
+```ts
+// src/content.config.ts
+import { mathExercise } from '@computer-science-practice/toolkit/math/exercise.js';
+// … schema: exerciseSchema([mathExercise])
+```
+
+```js
+// astro.config.mjs
+exerciseTypes: {
+  matematica: '@computer-science-practice/toolkit/components/exercises/MathAnswer.astro',
+},
+```
+
+Las variantes de respuesta y sus opciones están en `src/math/exercise.js`; cómo se corrige cada una,
+en `src/math/answer.js`.
+
 ## Referencias
 
 Sección común, después de Recursos: un enlace en el menú que sale si la asignatura tiene

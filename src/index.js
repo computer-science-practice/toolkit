@@ -35,10 +35,11 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  *   menú móvil), con la ruta desde la raíz del proyecto: p. ej. `./src/components/HeaderControls.astro`.
  * @property {Record<string, string>} [exerciseTypes] Tipos de ejercicio propios de la asignatura:
  *   para cada `tipo`, el componente de su respuesta, con la ruta desde la raíz del proyecto
- *   (p. ej. `{ formalizacion: './src/components/exercises/Formalization.astro' }`).
+ *   (p. ej. `{ formalizacion: './src/components/exercises/Formalization.astro' }`) o dentro de un
+ *   paquete (`@computer-science-practice/toolkit/components/exercises/MathAnswer.astro`).
  * @property {string} [figures] Módulo de la asignatura que dibuja las figuras de los ejercicios (el
- *   campo `figura` del enunciado y de las opciones de test), con la ruta desde la raíz del proyecto:
- *   su `export default (figura, { lang, where }) => html` devuelve el HTML de la figura.
+ *   campo `figura` del enunciado y de las opciones de test), con la ruta desde la raíz del proyecto
+ *   o dentro de un paquete: su `export default (figura, { lang, where }) => html` devuelve el HTML de la figura.
  * @property {boolean} [calculator] Calculadora científica en las páginas de ejercicios y exámenes
  *   (un botón flotante la abre). Desactivada si no se dice.
  * @property {import('./sidebar.js').SubjectPart[]} [parts] Bloques en que se agrupan los temas en
@@ -137,6 +138,15 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 function projectRoot(root) {
 	if (root instanceof URL) return fileURLToPath(root);
 	return resolve(process.cwd(), root ?? '.');
+}
+
+/**
+ * Un módulo de la asignatura (`./src/…`, desde la raíz del proyecto) o de un paquete, tal cual.
+ * @param {string} root
+ * @param {string} path
+ */
+function modulePath(root, path) {
+	return path.startsWith('.') || path.startsWith('/') ? resolve(root, path) : path;
 }
 
 /** Textos de la interfaz del toolkit, disponibles en los componentes con `Astro.locals.t`. */
@@ -259,7 +269,7 @@ function exerciseTypesModule(types) {
 		load(id) {
 			if (id !== resolved) return;
 			const entries = Object.entries(types);
-			const imports = entries.map(([, path], i) => `import T${i} from ${JSON.stringify(resolve(root, path))};`);
+			const imports = entries.map(([, path], i) => `import T${i} from ${JSON.stringify(modulePath(root, path))};`);
 			const map = entries.map(([type], i) => `${JSON.stringify(type)}: T${i}`);
 			return `${imports.join('\n')}\nexport default { ${map.join(', ')} };`;
 		},
@@ -287,7 +297,7 @@ function figuresModule(path) {
 		/** @param {string} id */
 		load(id) {
 			if (id !== resolved) return;
-			if (path) return `export { default } from ${JSON.stringify(resolve(root, path))};`;
+			if (path) return `export { default } from ${JSON.stringify(modulePath(root, path))};`;
 			return `export default (_figure, { where }) => { throw new Error(\`\${where}: hay una figura, pero la asignatura no dice cómo dibujarlas (opción figures).\`); };`;
 		},
 	};
