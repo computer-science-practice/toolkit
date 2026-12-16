@@ -6,7 +6,7 @@ que instala este paquete y lo usa para:
 - la configuración común (dirección de la web, idiomas y las secciones comunes: temario,
   conceptos, resumen, ejercicios, práctica rápida, examen final y recursos; la lista se puede ampliar);
 - el menú lateral con esas secciones: cada una es un grupo plegable, salvo las de una sola
-  página (como el examen final o los recursos), que son un enlace y solo salen si la asignatura tiene esa página; en
+  página (como los conceptos o el examen final), que son un enlace y solo salen si la asignatura tiene esa página; en
   ordenador, un botón del encabezado oculta o muestra el menú entero (la preferencia se recuerda);
 - el encabezado y el pie comunes; el encabezado deja un hueco para los controles propios de
   cada asignatura (`headerControls`);
