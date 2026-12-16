@@ -208,8 +208,13 @@ figures: '@computer-science-practice/toolkit/figures',
 starlight: { customCss: ['@computer-science-practice/toolkit/styles/figures.css'] },
 ```
 
+- En el plano (`Grafica.astro` o `figura: { grafica: … }`): funciones, puntos, rectas, vectores,
+  ángulos y polígonos.
+- En el espacio (`Escena.astro` o `figura: { escena: … }`): planos, rectas, vectores y polígonos,
+  vistos desde un ángulo fijo.
+
 Todas llevan `descripcion`, para quien no las ve. Las opciones están al principio de
-`src/figures/graph.js`.
+`src/figures/graph.js` y de `src/figures/scene.js`.
 
 ## Referencias
 

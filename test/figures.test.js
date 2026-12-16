@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import figura from '../src/figures/index.js';
+
+const draw = (spec, lang = 'es') => figura(spec, { lang, where: 'prueba' });
+const count = (html, pattern) => [...html.matchAll(pattern)].length;
+
+test('gráfica: vectores, ángulos y polígonos', () => {
+	const html = draw({
+		grafica: {
+			descripcion: { es: 'Un complejo y su argumento.', en: 'A complex number and its argument.' },
+			x: [-1, 4], y: [-1, 4], igual: true, ejes: ['Re', 'Im'],
+			vectores: [{ hasta: [2, 3], etiqueta: 'z' }],
+			angulos: [{ desde: 0, hasta: 56.31, etiqueta: 'θ' }],
+			poligonos: [{ vertices: [[0, 0], [2, 0], [2, 3]], color: 1 }],
+		},
+	}, 'en');
+	assert.match(html, /aria-label="A complex number and its argument\."/);
+	assert.match(html, />Re<.*>Im</s);
+	assert.equal(count(html, /class="vector /g), 1);
+	assert.equal(count(html, /class="angulo /g), 1);
+	assert.equal(count(html, /<polygon /g), 1);
+	assert.doesNotMatch(html, /NaN|undefined/);
+});
+
+test('gráfica con `igual`: la misma unidad en los dos ejes, aunque sea muy alta', () => {
+	const html = draw({ grafica: { descripcion: 'Alta.', x: [0, 2], y: [0, 12], igual: true, puntos: [{ x: 0, y: 0 }, { x: 1, y: 1 }] } });
+	const [a, b] = [...html.matchAll(/cx="([\d.]+)" cy="([\d.]+)"/g)].map((m) => [Number(m[1]), Number(m[2])]);
+	assert.ok(Math.abs(b[0] - a[0] - (a[1] - b[1])) < 0.05);
+});
+
+test('gráfica: una etiqueta con un lado que no existe detiene la compilación', () => {
+	assert.throws(() => draw({ grafica: { descripcion: 'D.', x: [0, 2], y: [0, 2], vectores: [{ hasta: [1, 1], etiqueta: 'v', lado: 'arriba' }] } }), /el lado "arriba" no existe/);
+});
+
+test('escena: dos planos que se cortan se parten por su recta común', () => {
+	const planes = [{ ecuacion: [0, 0, 1, 0] }, { ecuacion: [1, 0, -1, 0] }];
+	const html = draw({ escena: { descripcion: 'Dos planos.', planos: planes, puntos: [{ en: [0, 0, 0], etiqueta: 'P' }] } });
+	assert.equal(count(html, /class="cara /g), 3, 'el segundo plano, en dos trozos');
+	assert.ok(count(html, /class="corte /g) >= 1);
+	assert.doesNotMatch(html, /NaN|undefined/);
+});
+
+test('escena: planos paralelos no tienen recta común; uno fuera del cubo se avisa', () => {
+	const html = draw({ escena: { descripcion: 'Paralelos.', planos: [{ ecuacion: [1, 1, 1, -2] }, { ecuacion: [2, 2, 2, 4] }] } });
+	assert.equal(count(html, /class="corte /g), 0);
+	assert.equal(count(html, /class="cara /g), 2);
+	assert.throws(() => draw({ escena: { descripcion: 'Lejos.', planos: [{ ecuacion: [0, 0, 1, 9] }] } }), /no pasa por el cubo/);
+});
+
+test('escena: un plano tapa lo que tiene detrás', () => {
+	// Se mira desde arriba: el punto de debajo del plano z = 0 se pinta antes que el plano.
+	const html = draw({ escena: { descripcion: 'Delante y detrás.', planos: [{ ecuacion: [0, 0, 1, 0] }], puntos: [{ en: [0, 0, 2], color: 1 }, { en: [0, 0, -2], color: 2 }] } });
+	const [below, plane, above] = [/class="punto c2"/, /class="cara/, /class="punto c1"/].map((pattern) => html.search(pattern));
+	assert.ok(below < plane && plane < above);
+});
+
+test('una figura sin descripción o de un tipo desconocido detiene la compilación', () => {
+	assert.throws(() => draw({ escena: { planos: [] } }), /descripción/);
+	assert.throws(() => draw({ dibujo: {} }), /prueba/);
+});

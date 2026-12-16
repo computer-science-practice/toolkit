@@ -1,0 +1,26 @@
+---
+// Escena sencilla en el espacio (planos, rectas, vectores, polígonos), dibujada como SVG al compilar.
+// El dibujo está en `figures/scene.js`, con todas sus opciones explicadas, y el estilo en
+// `styles/figures.css`.
+//
+//   <Escena
+//     descripcion="Dos planos que se cortan en una recta."
+//     planos={[{ ecuacion: [0, 0, 1, 0], etiqueta: 'π₁' }, { ecuacion: [1, 0, -1, 0], etiqueta: 'π₂' }]}
+//   />
+import { dibujarEscena } from '../figures/scene.js';
+
+type Vec = [number, number, number];
+interface Props {
+	descripcion: string;
+	lado?: number;
+	planos?: { ecuacion: [number, number, number, number]; color?: number; etiqueta?: string }[];
+	rectas?: { punto: Vec; direccion: Vec; color?: number; etiqueta?: string }[];
+	vectores?: { hasta: Vec; desde?: Vec; color?: number; etiqueta?: string }[];
+	puntos?: { en: Vec; color?: number; etiqueta?: string }[];
+	poligonos?: { vertices: Vec[]; color?: number; etiqueta?: string }[];
+	vista?: { giro?: number; altura?: number };
+	pie?: string;
+}
+---
+
+<Fragment set:html={dibujarEscena(Astro.props)} />

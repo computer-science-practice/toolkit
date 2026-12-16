@@ -1,6 +1,7 @@
 // @ts-check
-// Figuras de los ejercicios (campo `figura` del enunciado y de las opciones de test). Por ahora,
-// gráficas: `figura: { grafica: { … } }`, con las mismas opciones que `Grafica.astro` (ver
+// Figuras de los ejercicios (campo `figura` del enunciado y de las opciones de test): gráficas en el
+// plano, `figura: { grafica: { … } }`, y escenas en el espacio, `figura: { escena: { … } }` (ver
+// `scene.js`). Las gráficas, con las mismas opciones que `Grafica.astro` (ver
 // `graph.js`), las funciones escritas como en la calculadora y los textos en los dos idiomas:
 //
 //   figura:
@@ -10,6 +11,7 @@
 //       y: [-3, 6]
 //       curvas: [{ f: (x - 1)^2 - 2 }]
 import { dibujarGrafica } from './graph.js';
+import { dibujarEscena } from './scene.js';
 
 /** Cambia cada `{ es, en }` por el texto del idioma. */
 function enIdioma(/** @type {any} */ value, /** @type {'es' | 'en'} */ lang) {
@@ -27,8 +29,9 @@ function enIdioma(/** @type {any} */ value, /** @type {'es' | 'en'} */ lang) {
  * @param {{ lang: 'es' | 'en'; where: string }} options
  */
 export default function figura(figura, { lang, where }) {
-	if (!figura?.grafica) throw new Error(`${where}: la figura no es una gráfica ({ grafica: … }).`);
+	if (!figura?.grafica && !figura?.escena) throw new Error(`${where}: la figura no es una gráfica ({ grafica: … }) ni una escena ({ escena: … }).`);
 	try {
+		if (figura.escena) return dibujarEscena(enIdioma(figura.escena, lang));
 		return dibujarGrafica(enIdioma(figura.grafica, lang), lang);
 	} catch (error) {
 		throw new Error(`${where}: ${/** @type {Error} */ (error).message}`);

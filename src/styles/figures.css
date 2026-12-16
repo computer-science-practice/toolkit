@@ -121,3 +121,50 @@
 .csp-exercise-figure .grafica {
 	margin-block: 0;
 }
+
+/* Vectores, ángulos y polígonos. Las etiquetas llevan un borde del color del fondo, para que se lean
+   encima de la cuadrícula. */
+.grafica .trazo {
+	fill: none;
+	stroke: var(--c);
+	stroke-width: 2.25;
+	stroke-linecap: round;
+}
+.grafica .punta { fill: var(--c); }
+.grafica .angulo .trazo { stroke-width: 1.75; }
+.grafica .poligono {
+	fill: color-mix(in srgb, var(--c) 18%, transparent);
+	stroke: var(--c);
+	stroke-width: 2;
+	stroke-linejoin: round;
+}
+.grafica .poligono.vacio { fill: none; }
+.grafica .etiqueta {
+	fill: var(--sl-color-white);
+	font-size: 13px;
+	paint-order: stroke;
+	stroke: var(--sl-color-bg);
+	stroke-width: 4px;
+	stroke-linejoin: round;
+}
+
+/* Escenas en el espacio. */
+.grafica.escena { max-width: 26rem; }
+.escena .cara .relleno {
+	fill: var(--c);
+	fill-opacity: 0.28;
+}
+.escena .cara .borde {
+	fill: none;
+	stroke: var(--c);
+	stroke-width: 1.25;
+}
+.escena .eje { --c: var(--sl-color-gray-3); }
+.escena .eje .trazo { stroke-width: 1.25; }
+.escena .corte { --c: var(--sl-color-white); }
+.escena .corte .trazo { stroke-width: 2; }
+.escena circle.punto {
+	fill: var(--c);
+	stroke: var(--sl-color-bg);
+	stroke-width: 1.5;
+}

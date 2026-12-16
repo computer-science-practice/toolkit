@@ -8,7 +8,15 @@
 // - `curvas`: funciones `f`, cada una con `desde`/`hasta` para dibujar solo un trozo,
 //   `discontinua` y `etiqueta` (con fórmulas entre dólares) para la leyenda. `f` es una función
 //   de JavaScript o una expresión en la notación de la calculadora (`x^2 - 4`, `sen(x)`, en radianes).
-// - `puntos`: `{ x, y, abierto?, etiqueta? }`; `abierto` dibuja un círculo vacío.
+// - `puntos`: `{ x, y, abierto?, etiqueta?, lado? }`; `abierto` dibuja un círculo vacío.
+// - `vectores`: `{ hasta: [x, y], desde?, color?, etiqueta?, lado?, discontinuo? }`, flechas (desde el
+//   origen si no se dice).
+// - `angulos`: `{ desde, hasta, centro?, radio?, color?, etiqueta? }`, arcos en grados, con punta de
+//   flecha; `radio` en unidades del eje.
+// - `poligonos`: `{ vertices: [[x, y], …], color?, discontinuo?, vacio? }`.
+// - `lado`: hacia dónde va la etiqueta: `n`, `ne` (por defecto), `e`, `se`, `s`, `so`, `o`, `no`.
+// - `igual`: la misma unidad en los dos ejes siempre (necesaria con ángulos, giros y proyecciones).
+// - `ejes`: los nombres de los ejes (`['x', 'y']` por defecto; `['Re', 'Im']` en el plano complejo).
 // - `verticales`, `horizontales`: rectas discontinuas (asíntotas, valores destacados).
 // - `segmentos`: `{ desde: [x, y], hasta: [x, y], color?, etiqueta? }`, segmentos rectos.
 // - `radianes`: el eje X se numera en múltiplos de π/2 (con `paso` en radianes, p. ej. Math.PI / 2).
@@ -37,6 +45,18 @@ export function funcion(/** @type {Funcion} */ f) {
 const escape = (/** @type {string} */ text) =>
 	text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+/** Hacia dónde va una etiqueta respecto a su punto. */
+const LADOS = /** @type {Record<string, { dx: number; dy: number; ancla: string }>} */ ({
+	n: { dx: 0, dy: -1, ancla: 'middle' },
+	ne: { dx: 0.8, dy: -0.8, ancla: 'start' },
+	e: { dx: 1, dy: 0, ancla: 'start' },
+	se: { dx: 0.8, dy: 0.8, ancla: 'start' },
+	s: { dx: 0, dy: 1, ancla: 'middle' },
+	so: { dx: -0.8, dy: 0.8, ancla: 'end' },
+	o: { dx: -1, dy: 0, ancla: 'end' },
+	no: { dx: -0.8, dy: -0.8, ancla: 'end' },
+});
+
 let contador = 0;
 
 /**
@@ -48,16 +68,22 @@ export function dibujarGrafica(props, lang) {
 	const {
 		descripcion, x: [x0, x1], y: [y0, y1], paso = [1, 1], marcas = [1, 1],
 		curvas = [], puntos = [], verticales = [], horizontales = [], areas = [], segmentos = [],
-		radianes = false, pie, ancho = 480, compacta = false,
+		vectores = [], angulos = [], poligonos = [], igual = false, ejes: [nombreX, nombreY] = ['x', 'y'],
+		radianes = false, pie, ancho: anchoPedido = 480, compacta = false,
 	} = props;
 	if (!descripcion) throw new Error('La gráfica necesita una descripción.');
 	const where = `la gráfica "${descripcion}"`;
+	const fallo = (/** @type {string} */ motivo) => {
+		throw new Error(`En ${where}, ${motivo}.`);
+	};
 
 	// Escala: la misma unidad en los dos ejes salvo que la gráfica quede demasiado alta o baja.
 	const margen = 28;
+	// Con `igual`, un dibujo demasiado alto se estrecha en vez de aplastarse.
+	const ancho = igual ? Math.min(anchoPedido, (520 * (x1 - x0)) / (y1 - y0) + 2 * margen) : anchoPedido;
 	const unidad = (ancho - 2 * margen) / (x1 - x0);
 	const alturaNatural = (y1 - y0) * unidad;
-	const alto = Math.min(Math.max(alturaNatural, compacta ? 240 : 180), 520) + 2 * margen;
+	const alto = (igual ? alturaNatural : Math.min(Math.max(alturaNatural, compacta ? 240 : 180), 520)) + 2 * margen;
 	const ux = unidad;
 	const uy = (alto - 2 * margen) / (y1 - y0);
 	const px = (/** @type {number} */ x) => margen + (x - x0) * ux;
@@ -139,6 +165,41 @@ export function dibujarGrafica(props, lang) {
 	const abajo = r(alto - margen);
 	const derecha = ancho - margen;
 
+	const etiqueta = (/** @type {number} */ x, /** @type {number} */ y, /** @type {string} */ t, lado = 'ne', separacion = 8) => {
+		const { dx, dy, ancla } = LADOS[lado] ?? fallo(`el lado "${lado}" no existe`);
+		return texto(`class="etiqueta" x="${r(px(x) + dx * separacion)}" y="${r(py(y) + dy * separacion + (dy === 0 ? 4 : dy > 0 ? 8 : 0))}" text-anchor="${ancla}"`, t);
+	};
+	/** Punta de flecha en un punto del dibujo (en píxeles), mirando en la dirección dada. */
+	const punta = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ direccion, largo = 11) => {
+		const ala = (/** @type {number} */ giro) => `${r(x - largo * Math.cos(direccion + giro))},${r(y - largo * Math.sin(direccion + giro))}`;
+		return `<path d="M${r(x)},${r(y)} L${ala(0.38)} L${ala(-0.38)} Z" class="punta" />`;
+	};
+	const vector = (/** @type {any} */ v) => {
+		const [desde, hasta] = [v.desde ?? [0, 0], v.hasta];
+		const [ax, ay, bx, by] = [px(desde[0]), py(desde[1]), px(hasta[0]), py(hasta[1])];
+		const direccion = Math.atan2(by - ay, bx - ax);
+		// La línea acaba dentro de la punta, para que no asome.
+		const linea = `<line x1="${r(ax)}" y1="${r(ay)}" x2="${r(bx - 7 * Math.cos(direccion))}" y2="${r(by - 7 * Math.sin(direccion))}" class="trazo${v.discontinuo ? ' discontinua' : ''}" />`;
+		return `<g class="vector c${v.color ?? 0}">${linea}${punta(bx, by, direccion)}</g>`;
+	};
+	const angulo = (/** @type {any} */ a) => {
+		const [cx, cy] = a.centro ?? [0, 0];
+		const radio = a.radio ?? (x1 - x0) / 10;
+		const en = (/** @type {number} */ grados, /** @type {number} */ radio) => [cx + radio * Math.cos((grados * Math.PI) / 180), cy + radio * Math.sin((grados * Math.PI) / 180)];
+		const pasos = Math.max(2, Math.ceil(Math.abs(a.hasta - a.desde) / 3));
+		const arco = Array.from({ length: pasos + 1 }, (_, i) => en(a.desde + ((a.hasta - a.desde) * i) / pasos, radio).map((v, j) => r(j === 0 ? px(v) : py(v))));
+		const [fin, antes] = [arco[pasos], arco[pasos - 1]];
+		const [ex, ey] = en((a.desde + a.hasta) / 2, radio + 15 / ux);
+		return [
+			`<g class="angulo c${a.color ?? 0}"><path d="M${arco.map((p) => p.join(',')).join(' L')}" class="trazo" />`,
+			punta(fin[0], fin[1], Math.atan2(fin[1] - antes[1], fin[0] - antes[0]), 8),
+			a.etiqueta ? texto(`class="etiqueta" x="${r(px(ex))}" y="${r(py(ey)) + 4}" text-anchor="middle"`, a.etiqueta) : '',
+			'</g>',
+		].join('');
+	};
+	const poligono = (/** @type {any} */ p) =>
+		`<polygon points="${p.vertices.map((/** @type {number[]} */ v) => `${r(px(v[0]))},${r(py(v[1]))}`).join(' ')}" class="poligono c${p.color ?? 0}${p.discontinuo ? ' discontinua' : ''}${p.vacio ? ' vacio' : ''}" />`;
+
 	const svg = [
 		`<svg viewBox="0 0 ${ancho} ${r(alto)}" role="img" aria-label="${escape(descripcion)}" xmlns="http://www.w3.org/2000/svg">`,
 		`<defs><clipPath id="${id}"><rect x="${margen}" y="${margen}" width="${ancho - 2 * margen}" height="${r(alto - 2 * margen)}" /></clipPath></defs>`,
@@ -150,8 +211,8 @@ export function dibujarGrafica(props, lang) {
 		linea({ y1: abajo, y2: margen - 8, x1: px(ejeY), x2: px(ejeY) }),
 		`<path d="M${derecha + 8},${r(py(ejeX))} l-6,-3.5 v7 Z" />`,
 		`<path d="M${r(px(ejeY))},${margen - 8} l-3.5,6 h7 Z" />`,
-		texto(`x="${derecha + 6}" y="${r(py(ejeX)) - 8}" class="nombre-eje"`, 'x'),
-		texto(`x="${r(px(ejeY)) + 8}" y="${margen - 4}" class="nombre-eje"`, 'y'),
+		texto(`x="${derecha + 6}" y="${r(py(ejeX)) - 8}" class="nombre-eje"`, nombreX),
+		texto(`x="${r(px(ejeY)) + 8}" y="${margen - 4}" class="nombre-eje"`, nombreY),
 		'</g><g class="numeros">',
 		...cuadriculaX
 			.filter((v) => conMarca(v, paso[0], marcas[0]))
@@ -164,6 +225,7 @@ export function dibujarGrafica(props, lang) {
 		...areas.map((/** @type {any} */ a) => `<path d="${area(a)}" class="area c${a.color ?? 0}" />`),
 		...verticales.map((/** @type {number} */ v) => linea({ class: 'guia', x1: px(v), x2: px(v), y1: margen, y2: abajo })),
 		...horizontales.map((/** @type {number} */ v) => linea({ class: 'guia', y1: py(v), y2: py(v), x1: margen, x2: derecha })),
+		...poligonos.map(poligono),
 		...segmentos.map((/** @type {any} */ s) =>
 			linea({ class: `segmento c${s.color ?? 0}`, x1: px(s.desde[0]), y1: py(s.desde[1]), x2: px(s.hasta[0]), y2: py(s.hasta[1]) }),
 		),
@@ -172,6 +234,9 @@ export function dibujarGrafica(props, lang) {
 			return `<path d="${d}" class="curva c${curva.color ?? i}${curva.discontinua ? ' discontinua' : ''}" />`;
 		}),
 		'</g>',
+		...angulos.map(angulo),
+		...vectores.map(vector),
+		...vectores.filter((/** @type {any} */ v) => v.etiqueta).map((/** @type {any} */ v) => etiqueta(v.hasta[0], v.hasta[1], v.etiqueta, v.lado)),
 		...segmentos
 			.filter((/** @type {any} */ s) => s.etiqueta)
 			.map((/** @type {any} */ s) =>
@@ -181,7 +246,7 @@ export function dibujarGrafica(props, lang) {
 			[
 				`<g class="punto c${p.color ?? 0}">`,
 				`<circle cx="${r(px(p.x))}" cy="${r(py(p.y))}" r="4"${p.abierto ? ' class="abierto"' : ''} />`,
-				p.etiqueta ? texto(`x="${r(px(p.x)) + 7}" y="${r(py(p.y)) - 7}"`, p.etiqueta) : '',
+				p.etiqueta ? (p.lado ? etiqueta(p.x, p.y, p.etiqueta, p.lado) : texto(`x="${r(px(p.x)) + 7}" y="${r(py(p.y)) - 7}"`, p.etiqueta)) : '',
 				'</g>',
 			].join(''),
 		),
