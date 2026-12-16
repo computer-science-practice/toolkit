@@ -3,10 +3,11 @@
 // escribe con el teclado normal (`3/4`, `raiz(2)`, `x^2`), una vista previa con la fórmula tal
 // como se ha leído y una fila de botones para el móvil. Según la variante, una lista de
 // soluciones (con la casilla "No tiene solución"), un punto, un conjunto de intervalos o una
-// matriz (una casilla por elemento, con la vista previa de la matriz entera). Se
+// matriz (una casilla por elemento, con la vista previa de la matriz entera), unos vectores, unas
+// ecuaciones o una solución con parámetros. Se
 // corrige por lo que vale (src/math/answer.js). La tarjeta común (Exercise.astro) pone el resto.
 // Solo la cargan las asignaturas que la piden en `exerciseTypes`.
-import { variantOf } from '../../math/answer.js';
+import { solutionText, variantOf } from '../../math/answer.js';
 
 interface Props {
 	exercise: any;
@@ -27,16 +28,9 @@ const cellLabel = (row: number, column: number) =>
 	t('csp.mathAnswer.cellLabel').replace('{row}', String(row)).replace('{column}', String(column));
 
 /** Lo que se ve al pedir la solución, escrito como lo escribiría el alumno. */
-const solution: string =
-	variant === 'valor'
-		? exercise.respuesta.valor
-		: variant === 'soluciones'
-			? exercise.respuesta.soluciones.join('; ')
-			: variant === 'punto'
-				? `(${exercise.respuesta.punto.join('; ')})`
-				: variant === 'matriz'
-					? exercise.respuesta.matriz.map((row: string[]) => row.join(', ')).join('; ')
-					: exercise.respuesta.intervalo;
+const solution = solutionText(exercise);
+/** Las respuestas que son una lista llevan el botón del separador. */
+const separator = !['valor', 'matriz'].includes(variant);
 
 const symbols = [
 	{ insert: '/', label: 'fraction', show: 'a/b' },
@@ -54,7 +48,11 @@ const symbols = [
 				...(union ? [{ insert: ' U ', label: 'union', show: '∪' }] : []),
 			]
 		: []),
-	...(variant !== 'valor' && !matrix ? [{ insert: '; ', label: 'separator', show: ';' }] : []),
+	...(exercise.complejo ? [{ insert: 'i', label: 'imaginary', show: 'i' }] : []),
+	...(exercise.complejo || exercise.angulo ? [{ insert: '°', label: 'degree', show: '°' }] : []),
+	...(exercise.forma === 'polar' ? [{ insert: '_', label: 'polar', show: 'r_θ' }] : []),
+	...(variant === 'ecuaciones' ? [{ insert: ' = ', label: 'equals', show: '=' }] : []),
+	...(separator ? [{ insert: '; ', label: 'separator', show: ';' }] : []),
 	...exercise.variables.map((name: string) => ({ insert: name, label: null, show: name })),
 	...(exercise.constante ? [{ insert: 'C', label: null, show: 'C' }] : []),
 ];
@@ -63,14 +61,19 @@ const messageKeys = [
 	'preview',
 	'item',
 	'cellLabel',
-	...['missing', 'extra', 'none', 'some'].map((reason) => `reason.${reason}`),
+	...['missing', 'extra', 'none', 'some', 'degrees', 'zero', 'outside', 'dependent', 'fewVectors', 'orthogonal', 'unit', 'fewEquations', 'fewParameters', 'singular'].map((reason) => `reason.${reason}`),
 	...(exercise.forma ? [`form.${exercise.forma}`] : []),
-	...['empty', 'syntax', 'parenthesis', 'unknown', 'arguments', 'math', 'overflow', 'separator', 'bracket', 'infinity', 'order', 'size', 'rows', 'dimension'].map(
+	...['empty', 'syntax', 'parenthesis', 'unknown', 'arguments', 'math', 'overflow', 'separator', 'bracket', 'infinity', 'order', 'size', 'rows', 'dimension', 'equation', 'linear', 'parameter'].map(
 		(code) => `error.${code}`,
 	),
 ];
 const messages = Object.fromEntries(messageKeys.map((key) => [key, t(`csp.mathAnswer.${key}`)]));
-const data = { respuesta: exercise.respuesta, variables: exercise.variables, forma: exercise.forma, constante: exercise.constante };
+const { respuesta, variables, forma, constante, complejo, angulo, condicion, diagonaliza } = exercise;
+const data = { respuesta, variables, forma, constante, complejo, angulo, condicion, diagonaliza };
+/** La ayuda depende de la variante y, con números complejos o ángulos, de cómo se escriben. */
+const help = exercise.angulo ? 'angulo' : exercise.forma === 'polar' ? 'polar' : exercise.complejo ? `complejo.${variant}` : variant === 'base' && exercise.respuesta.base.length === 1 ? 'vector' : variant;
+const helpText = t(`csp.mathAnswer.help.${help}`).replace('{variables}', exercise.variables.join(', '));
+const label = t(`csp.mathAnswer.label.${variant === 'base' && exercise.respuesta.base.length === 1 ? 'vector' : variant}`);
 ---
 
 <csp-math-answer
@@ -84,11 +87,11 @@ const data = { respuesta: exercise.respuesta, variables: exercise.variables, for
 	{
 		matrix ? (
 			<span class="csp-math-answer-label" id={`${id}-etiqueta`}>
-				{exercise.etiqueta ? <span set:html={inline(exercise.etiqueta[lang])} /> : t(`csp.mathAnswer.label.${variant}`)}
+				{exercise.etiqueta ? <span set:html={inline(exercise.etiqueta[lang])} /> : label}
 			</span>
 		) : (
 			<label class="csp-math-answer-label" for={`${id}-respuesta`}>
-				{exercise.etiqueta ? <span set:html={inline(exercise.etiqueta[lang])} /> : t(`csp.mathAnswer.label.${variant}`)}
+				{exercise.etiqueta ? <span set:html={inline(exercise.etiqueta[lang])} /> : label}
 			</label>
 		)
 	}
@@ -164,13 +167,13 @@ const data = { respuesta: exercise.respuesta, variables: exercise.variables, for
 		)
 	}
 
-	<p class="csp-math-answer-help" id={`${id}-ayuda`}>{t(`csp.mathAnswer.help.${variant}`)}</p>
+	<p class="csp-math-answer-help" id={`${id}-ayuda`}>{helpText}</p>
 	<p class="csp-math-answer-preview" id={`${id}-lectura`}></p>
 	<p class="csp-math-answer-result" aria-live="polite"></p>
 </csp-math-answer>
 
 <script>
-	import { AnswerError, answerVariables, checkAnswer, type MathExercise } from '../../math/answer.js';
+	import { AnswerError, answerVariables, checkAnswer, readOptions, type MathExercise } from '../../math/answer.js';
 	import { matrixLatex, previewLatex } from '../../math/latex.js';
 
 	type Katex = typeof import('katex').default;
@@ -180,7 +183,7 @@ const data = { respuesta: exercise.respuesta, variables: exercise.variables, for
 
 	class MathAnswer extends HTMLElement {
 		exercise: MathExercise = JSON.parse(this.dataset.exercise ?? '{}');
-		variant = this.dataset.variant as 'valor' | 'soluciones' | 'punto' | 'intervalo' | 'matriz';
+		variant = this.dataset.variant as 'valor' | 'soluciones' | 'punto' | 'intervalo' | 'matriz' | 'base' | 'ecuaciones' | 'parametrica';
 		messages: Record<string, string> = JSON.parse(this.dataset.messages ?? '{}');
 		/** Los campos: uno, o una casilla por elemento de la matriz (por filas). */
 		inputs = [...this.querySelectorAll<HTMLInputElement>('.csp-math-answer-input')];
@@ -275,7 +278,10 @@ const data = { respuesta: exercise.respuesta, variables: exercise.variables, for
 			let tex: string;
 			try {
 				const variables = answerVariables(this.exercise);
-				tex = this.columns ? matrixLatex(this.cells(), variables) : previewLatex(this.input.value, this.variant, variables);
+				const options = readOptions(this.exercise);
+				const { punto, parametrica, base } = this.exercise.respuesta;
+				const size = (punto ?? parametrica ?? base?.[0] ?? []).length;
+				tex = this.columns ? matrixLatex(this.cells(), variables, options) : previewLatex(this.input.value, this.variant, variables, { ...options, size });
 				// La constante de una primitiva se lee en minúscula, pero se escribe C.
 				if (this.exercise.constante) tex = tex.replace(/(?<![\\A-Za-z])c(?![A-Za-z])/g, 'C');
 			} catch (error) {

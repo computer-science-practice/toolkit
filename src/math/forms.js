@@ -3,6 +3,8 @@
 // irreducible", "simplifica la raíz", "en notación científica"… Se miran en el árbol de lo que
 // ha escrito el alumno (motor de la calculadora), no en el texto.
 
+import { isBinomial, isPolar } from './complex.js';
+
 /** @typedef {import('../calculator/engine.js').Node} Node */
 
 /**
@@ -18,8 +20,10 @@
  *   grado 2 sin raíces reales, con sus potencias y números delante (`2(x - 1)^2 (x + 3)`).
  * - `simplificada`: una fracción algebraica cuyo numerador y denominador no tienen factores
  *   comunes (`(x - 2)/x`), o un polinomio.
+ * - `binomica`: un número complejo como `a + bi`, ya operado.
+ * - `polar`: un número complejo como `r_θ`, `r e^(iθ)` o `r(cos θ + i sen θ)`.
  */
-export const FORMS = /** @type {const} */ (['fraccion', 'decimal', 'potencia', 'radical', 'cientifica', 'expandida', 'factorizada', 'simplificada']);
+export const FORMS = /** @type {const} */ (['fraccion', 'decimal', 'potencia', 'radical', 'cientifica', 'expandida', 'factorizada', 'simplificada', 'binomica', 'polar']);
 
 const gcd = (/** @type {number} */ a, /** @type {number} */ b) => {
 	[a, b] = [Math.abs(a), Math.abs(b)];
@@ -411,6 +415,10 @@ export function matchesForm(node, form) {
 			return isFactored(node);
 		case 'simplificada':
 			return isSimplifiedFraction(node);
+		case 'binomica':
+			return isBinomial(node);
+		case 'polar':
+			return isPolar(node);
 		default:
 			throw new Error(`Forma desconocida: "${form}".`);
 	}

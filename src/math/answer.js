@@ -16,23 +16,44 @@
 // - `matriz`: una casilla por elemento (`cells`, por filas). También se lee escrita en una línea,
 //   por filas, con los elementos separados por una coma y un espacio y las filas por `;`:
 //   `1, 2; 3, 4` (así la usan las pruebas y el generador).
+//
+// Y las que tienen muchas respuestas válidas, que se corrigen por lo que cumplen (ver linear.js):
+// - `base`: vectores que generan el mismo subespacio que los esperados, sin sobrar ninguno:
+//   `(1; 0; 2), (0; 1; 1)`. Con uno solo, cualquier múltiplo no nulo (un vector propio, el director
+//   de una recta). Con `condicion`, además ortogonales u ortonormales.
+// - `ecuaciones`: ecuaciones lineales con las mismas soluciones que las esperadas: un plano, una
+//   recta, un subespacio. `x + y = 1; y - 2z = 0`, y también `(x - 1)/2 = y = z/3`.
+// - `parametrica`: todas las soluciones, con uno o más parámetros (las `variables`): `(1 + 2t; -t; t)`.
+// - `matriz` con `diagonaliza`: cualquier matriz que diagonalice a la del enunciado.
+//
+// Con `complejo: true`, la letra `i` es la unidad imaginaria (ver complex.js). Con `angulo: true`,
+// el valor es un ángulo: en radianes o en grados con `°`, y vale sumarle vueltas enteras.
 
 import { CalculatorError, evaluateTree, parse } from '../calculator/engine.js';
+import { closeComplex, evaluateComplex } from './complex.js';
 import { FORMS, matchesForm } from './forms.js';
+import { diagonalizes, orthogonal, rank, reduce, spans, unitary } from './linear.js';
 
-/** @typedef {import('../calculator/engine.js').Node} Node */
+/**
+ * Lo que se lee: una expresión del motor o, con números complejos, también `r_θ`.
+ * @typedef {import('../calculator/engine.js').Node | import('./complex.js').PolarNode} Node
+ * @typedef {import('./complex.js').Complex} Complex
+ * @typedef {{ complex?: boolean; degrees?: boolean }} ReadOptions `complex`: con números complejos;
+ *   `degrees`: se lee el símbolo de grado.
+ */
 
 export { FORMS };
 
 /** Variantes de respuesta. */
-export const VARIANTS = /** @type {const} */ (['valor', 'soluciones', 'punto', 'intervalo', 'matriz']);
+export const VARIANTS = /** @type {const} */ (['valor', 'soluciones', 'punto', 'intervalo', 'matriz', 'base', 'ecuaciones', 'parametrica']);
 
 /** Error al leer lo que ha escrito el alumno; `code` elige el mensaje. */
 export class AnswerError extends Error {
 	/**
 	 * @param {string} code `empty`, `syntax`, `parenthesis`, `unknown`, `arguments`, `math`,
 	 *   `overflow` (del motor) o `separator`, `bracket`, `infinity`, `order`, `size` (de las listas
-	 *   e intervalos) o `rows`, `dimension` (de las matrices).
+	 *   e intervalos), `rows`, `dimension` (de las matrices) o `equation`, `linear`, `parameter` (de
+	 *   las ecuaciones y las soluciones con parámetros).
 	 * @param {string} [detail]
 	 */
 	constructor(code, detail) {
@@ -49,11 +70,20 @@ export class AnswerError extends Error {
  * Lee una expresión con las variables del ejercicio.
  * @param {string} text
  * @param {string[]} [variables]
+ * @param {ReadOptions} [options]
  * @returns {Node}
  */
-export function read(text, variables = []) {
+export function read(text, variables = [], { complex = false, degrees = complex } = {}) {
 	try {
-		return parse(text, { variables, memory: false, autoClose: false });
+		const options = { variables: complex ? [...variables, 'i'] : variables, degrees, memory: false, autoClose: false };
+		// `e^(i 4pi/3)`: la `i` delante de un número también multiplica.
+		if (complex) text = text.replace(/(?<!\p{L})i\s*(?=\d)/gu, 'i*');
+		const polar = complex ? /^([^_]+)_([^_]+)$/.exec(text) : null;
+		if (polar) {
+			const argument = polar[2].trim().replace(/^\{(.*)\}$/, '$1');
+			return { type: 'polar', modulus: parse(polar[1], options), argument: parse(argument, options) };
+		}
+		return parse(text, options);
 	} catch (error) {
 		if (error instanceof CalculatorError) throw new AnswerError(error.code, error.detail);
 		throw error;
@@ -67,7 +97,18 @@ export const close = (/** @type {number} */ a, /** @type {number} */ b) =>
 /** Calcula, o `null` si en ese punto no se puede (fuera del dominio). Ángulos en radianes. */
 function value(/** @type {Node} */ node, /** @type {Record<string, number>} */ values = {}) {
 	try {
+		if (node.type === 'polar') return null;
 		return evaluateTree(node, { angle: 'rad' }, values);
+	} catch (error) {
+		if (error instanceof CalculatorError) return null;
+		throw error;
+	}
+}
+
+/** Lo mismo, con números complejos. */
+function complexValue(/** @type {Node} */ node, /** @type {Record<string, Complex>} */ values = {}) {
+	try {
+		return evaluateComplex(node, values);
 	} catch (error) {
 		if (error instanceof CalculatorError) return null;
 		throw error;
@@ -89,8 +130,19 @@ function random(seed = 12345) {
  * @param {Node} expected
  * @param {Node} given
  * @param {string[]} [variables]
+ * @param {boolean} [complex] Con números complejos.
  */
-export function equivalent(expected, given, variables = []) {
+export function equivalent(expected, given, variables = [], complex = false) {
+	if (complex) {
+		const next = random();
+		// Sin variables, una vez; con variables, en varios puntos del plano.
+		for (let attempt = 0; attempt < (variables.length === 0 ? 1 : 12); attempt++) {
+			const values = Object.fromEntries(variables.map((name) => [name, { re: next() * 4 - 2, im: next() * 4 - 2 }]));
+			const [a, b] = [complexValue(expected, values), complexValue(given, values)];
+			if (a === null || b === null || !closeComplex(a, b)) return false;
+		}
+		return true;
+	}
 	if (variables.length === 0) {
 		const [a, b] = [value(expected), value(given)];
 		return a !== null && b !== null && close(a, b);
@@ -171,7 +223,7 @@ function topLevel(/** @type {string} */ text) {
 /**
  * Resultado de corregir.
  * @typedef {{ result: 'correct' }
- *   | { result: 'incorrect'; reason?: 'missing' | 'extra' | 'none' | 'some' }
+ *   | { result: 'incorrect'; reason?: string }
  *   | { result: 'form'; form: string }
  *   | { result: 'error'; code: string; detail?: string; item?: number | string }} Check
  */
@@ -179,16 +231,26 @@ function topLevel(/** @type {string} */ text) {
 /**
  * Ejercicio, tal como está en su YAML.
  * @typedef {object} MathExercise
- * @property {{ valor?: string; soluciones?: string[]; punto?: string[]; intervalo?: string; matriz?: string[][] }} respuesta
+ * @property {{ valor?: string; soluciones?: string[]; punto?: string[]; intervalo?: string; matriz?: string[][]; base?: string[][]; ecuaciones?: string[]; parametrica?: string[] }} respuesta
  * @property {string[]} [variables]
  * @property {string} [forma]
  * @property {boolean} [constante] La respuesta es una primitiva: vale cualquiera que se diferencie
  *   en una constante, escrita o no con `C`.
+ * @property {boolean} [complejo] Con números complejos: `i` es la unidad imaginaria.
+ * @property {boolean} [angulo] El valor es un ángulo: vale sumarle vueltas enteras.
+ * @property {'ortogonal' | 'ortonormal'} [condicion] Lo que además tiene que cumplir una base.
+ * @property {string[][]} [diagonaliza] La matriz que tiene que diagonalizar la respuesta.
  */
 
 /** Variables con las que se lee la respuesta: con `constante`, también la `C` (en minúscula). */
 export const answerVariables = (/** @type {MathExercise} */ exercise) =>
 	exercise.constante ? [...(exercise.variables ?? []), 'c'] : (exercise.variables ?? []);
+
+/** Cómo se lee la respuesta de un ejercicio. @returns {ReadOptions} */
+export const readOptions = (/** @type {MathExercise} */ exercise) => ({
+	complex: Boolean(exercise.complejo),
+	degrees: Boolean(exercise.complejo || exercise.angulo),
+});
 
 /** Variante de un ejercicio. */
 export const variantOf = (/** @type {MathExercise} */ exercise) =>
@@ -211,7 +273,8 @@ export function checkAnswer(exercise, { text = '', none = false, cells }) {
 					const names = answerVariables(exercise);
 					return sameUpToConstant(read(exercise.respuesta.valor ?? '', names), read(text, names), variables) ? { result: 'correct' } : { result: 'incorrect' };
 				}
-				return checkValue(read(exercise.respuesta.valor ?? '', variables), read(text, variables), variables, exercise.forma);
+				if (exercise.angulo) return checkAngle(exercise, text);
+				return checkValue(exercise, text);
 			case 'soluciones':
 				return checkSolutions(exercise, text, none);
 			case 'punto':
@@ -220,6 +283,12 @@ export function checkAnswer(exercise, { text = '', none = false, cells }) {
 				return sameSet(readSet(exercise.respuesta.intervalo ?? ''), readSet(text)) ? { result: 'correct' } : { result: 'incorrect' };
 			case 'matriz':
 				return checkMatrix(exercise, cells ?? readMatrixText(text));
+			case 'base':
+				return checkBasis(exercise, text);
+			case 'ecuaciones':
+				return checkEquations(exercise, text);
+			case 'parametrica':
+				return checkParametric(exercise, text);
 		}
 	} catch (error) {
 		if (error instanceof AnswerError) return { result: 'error', code: error.code, detail: error.detail, item: error.item };
@@ -228,23 +297,64 @@ export function checkAnswer(exercise, { text = '', none = false, cells }) {
 }
 
 /**
- * @param {Node} expected
- * @param {Node} given
- * @param {string[]} variables
- * @param {string} [form]
+ * Lee y compara con las opciones de un ejercicio (sus variables y si hay números complejos).
+ * @param {MathExercise} exercise
+ */
+function toolsOf(exercise) {
+	const variables = exercise.variables ?? [];
+	return {
+		read: (/** @type {string} */ text) => read(text, variables, readOptions(exercise)),
+		same: (/** @type {Node} */ a, /** @type {Node} */ b) => equivalent(a, b, variables, exercise.complejo),
+	};
+}
+
+/**
+ * @param {MathExercise} exercise
+ * @param {string} text
  * @returns {Check}
  */
-function checkValue(expected, given, variables, form) {
-	if (!equivalent(expected, given, variables)) return { result: 'incorrect' };
-	if (form && !matchesForm(given, form)) return { result: 'form', form };
+function checkValue(exercise, text) {
+	const { read, same } = toolsOf(exercise);
+	const form = exercise.forma;
+	const expected = read(exercise.respuesta.valor ?? '');
+	const given = read(text);
+	if (!same(expected, given)) {
+		// `2_60` son 60 radianes: casi siempre, unos grados sin su símbolo.
+		const degrees = given.type === 'polar' && same(expected, { ...given, argument: { type: 'post', op: '°', arg: given.argument } });
+		return degrees ? { result: 'incorrect', reason: 'degrees' } : { result: 'incorrect' };
+	}
+	if (form && !matchesForm(/** @type {any} */ (given), form)) return { result: 'form', form };
 	return { result: 'correct' };
 }
 
-/** Lee los elementos de una lista; un error dice en cuál está (desde 1). */
-function readItems(/** @type {string} */ text, /** @type {string[]} */ variables) {
-	return splitList(text).map((part, index) => {
+/**
+ * Un ángulo: vale cualquiera que se diferencie en vueltas enteras.
+ * @param {MathExercise} exercise
+ * @param {string} text
+ * @returns {Check}
+ */
+function checkAngle(exercise, text) {
+	const { read } = toolsOf(exercise);
+	const [expected, given] = [value(read(exercise.respuesta.valor ?? '')), value(read(text))];
+	if (expected === null || given === null) return { result: 'incorrect' };
+	const turns = (/** @type {number} */ angle) => {
+		const count = (angle - expected) / (2 * Math.PI);
+		return Math.abs(count - Math.round(count)) < 1e-9;
+	};
+	if (turns(given)) return { result: 'correct' };
+	return turns((given * Math.PI) / 180) ? { result: 'incorrect', reason: 'degrees' } : { result: 'incorrect' };
+}
+
+/**
+ * Lee los elementos de una lista; un error dice en cuál está (desde 1).
+ * @param {string[]} parts
+ * @param {string[]} variables
+ * @param {ReadOptions} [options]
+ */
+function readItems(parts, variables, options) {
+	return parts.map((part, index) => {
 		try {
-			return read(part, variables);
+			return read(part, variables, options);
 		} catch (error) {
 			if (error instanceof AnswerError) Object.assign(error, { item: index + 1 });
 			throw error;
@@ -260,21 +370,18 @@ function readItems(/** @type {string} */ text, /** @type {string[]} */ variables
  */
 function checkSolutions(exercise, text, none) {
 	const variables = exercise.variables ?? [];
-	const expected = (exercise.respuesta.soluciones ?? []).map((solution) => read(solution, variables));
+	const { read, same } = toolsOf(exercise);
+	const expected = (exercise.respuesta.soluciones ?? []).map(read);
 	if (none) return expected.length === 0 ? { result: 'correct' } : { result: 'incorrect', reason: 'some' };
 	if (!text.trim()) throw new AnswerError('empty');
 	if (expected.length === 0) return { result: 'incorrect', reason: 'none' };
 	// Sin repetidas: una raíz doble se escribe una vez (o dos, da igual).
-	const given = readItems(text, variables).filter(
-		(item, index, all) => !all.slice(0, index).some((other) => equivalent(other, item, variables)),
+	const given = readItems(splitList(text), variables, readOptions(exercise)).filter(
+		(item, index, all) => !all.slice(0, index).some((other) => same(other, item)),
 	);
-	if (given.some((item) => !expected.some((solution) => equivalent(solution, item, variables)))) {
-		return { result: 'incorrect', reason: 'extra' };
-	}
-	if (expected.some((solution) => !given.some((item) => equivalent(solution, item, variables)))) {
-		return { result: 'incorrect', reason: 'missing' };
-	}
-	const wrongForm = exercise.forma && given.find((item) => !matchesForm(item, /** @type {string} */ (exercise.forma)));
+	if (given.some((item) => !expected.some((solution) => same(solution, item)))) return { result: 'incorrect', reason: 'extra' };
+	if (expected.some((solution) => !given.some((item) => same(solution, item)))) return { result: 'incorrect', reason: 'missing' };
+	const wrongForm = exercise.forma && given.find((item) => !matchesForm(/** @type {any} */ (item), /** @type {string} */ (exercise.forma)));
 	if (wrongForm) return { result: 'form', form: /** @type {string} */ (exercise.forma) };
 	return { result: 'correct' };
 }
@@ -293,22 +400,202 @@ export function unwrap(/** @type {string} */ text) {
 }
 
 /**
+ * Las coordenadas de un punto o un vector, con o sin paréntesis. `(1,2,3)` se lee como tres
+ * coordenadas si son tres las que se esperan; si no, la coma entre cifras es decimal.
+ * @param {string} text
+ * @param {number} size Coordenadas que se esperan.
+ */
+export function splitCoordinates(text, size) {
+	const inner = unwrap(text);
+	const parts = splitList(inner);
+	if (parts.length === size || inner.includes(';')) return parts;
+	const commas = topLevel(inner);
+	if (commas.length !== size - 1) return parts;
+	return [...commas, inner.length].map((end, index) => inner.slice(index === 0 ? 0 : commas[index - 1] + 1, end).trim());
+}
+
+/**
  * @param {MathExercise} exercise
  * @param {string} text
  * @returns {Check}
  */
 function checkPoint(exercise, text) {
 	const variables = exercise.variables ?? [];
-	const expected = (exercise.respuesta.punto ?? []).map((coordinate) => read(coordinate, variables));
+	const { read, same } = toolsOf(exercise);
+	const expected = (exercise.respuesta.punto ?? []).map(read);
 	if (!text.trim()) throw new AnswerError('empty');
-	const given = readItems(unwrap(text), variables);
+	const given = readItems(splitCoordinates(text, expected.length), variables, readOptions(exercise));
 	if (given.length !== expected.length) throw new AnswerError('size', String(expected.length));
-	for (let index = 0; index < expected.length; index++) {
-		if (!equivalent(expected[index], given[index], variables)) return { result: 'incorrect' };
-	}
-	if (exercise.forma && given.some((item) => !matchesForm(item, /** @type {string} */ (exercise.forma)))) {
+	if (expected.some((item, index) => !same(item, given[index]))) return { result: 'incorrect' };
+	if (exercise.forma && given.some((item) => !matchesForm(/** @type {any} */ (item), /** @type {string} */ (exercise.forma)))) {
 		return { result: 'form', form: /** @type {string} */ (exercise.forma) };
 	}
+	return { result: 'correct' };
+}
+
+/** El número que vale una expresión sin variables; un error si no se puede calcular. */
+function numberOf(/** @type {Node} */ node) {
+	const number = value(node);
+	if (number === null) throw new AnswerError('math');
+	return number;
+}
+
+/**
+ * Los vectores de una lista, `(1; 0; 2), (0; 1; 1)`, cada uno con sus coordenadas. Uno solo se puede
+ * escribir sin paréntesis.
+ * @param {string} text
+ * @param {number} size Coordenadas de cada vector.
+ * @returns {string[][]}
+ */
+export function splitVectors(text, size) {
+	const pieces = [];
+	let depth = 0;
+	let start = 0;
+	for (let index = 0; index < text.length; index++) {
+		if ('([{'.includes(text[index])) depth++;
+		else if (')]}'.includes(text[index]) && --depth === 0) {
+			pieces.push(text.slice(start, index + 1));
+			// Entre dos vectores puede haber una coma, un punto y coma, una "y" o solo un espacio.
+			const gap = /^\s*(?:[;,]|y|and)?\s*(?=\()/.exec(text.slice(index + 1));
+			start = index + 1 + (gap?.[0].length ?? 0);
+		}
+	}
+	const rest = text.slice(start).trim();
+	const isList = pieces.length > 0 && !rest && pieces.every((piece) => /^\(.*\)$/s.test(piece.trim()));
+	const vectors = (isList ? pieces : [text]).map((piece) => splitCoordinates(piece, size));
+	if (vectors.some((vector) => vector.length !== size)) throw new AnswerError('size', String(size));
+	return vectors;
+}
+
+/**
+ * Vectores que generan el mismo subespacio que los esperados y son independientes.
+ * @param {MathExercise} exercise
+ * @param {string} text
+ * @returns {Check}
+ */
+function checkBasis(exercise, text) {
+	if (!text.trim()) throw new AnswerError('empty');
+	const expected = (exercise.respuesta.base ?? []).map((vector) => vector.map((item) => numberOf(read(item))));
+	const given = splitVectors(text, expected[0].length).map((vector, index) => {
+		try {
+			return readItems(vector, []).map(numberOf);
+		} catch (error) {
+			if (error instanceof AnswerError) error.item = index + 1;
+			throw error;
+		}
+	});
+	const incorrect = (/** @type {string} */ reason) => /** @type {Check} */ ({ result: 'incorrect', reason });
+	if (given.some((vector) => rank([vector]) === 0)) return incorrect('zero');
+	if (!spans(expected, given)) return expected.length === 1 ? { result: 'incorrect' } : incorrect('outside');
+	if (rank(given) < given.length) return incorrect('dependent');
+	if (given.length < expected.length) return incorrect('fewVectors');
+	if (exercise.condicion && !orthogonal(given)) return incorrect('orthogonal');
+	if (exercise.condicion === 'ortonormal' && !unitary(given)) return incorrect('unit');
+	return { result: 'correct' };
+}
+
+/**
+ * Los coeficientes de una expresión lineal en las variables y, al final, su término independiente;
+ * `null` si no es lineal.
+ * @param {(values: Record<string, number>) => number | null} expression
+ * @param {string[]} variables
+ */
+function coefficients(expression, variables) {
+	const at = (/** @type {(name: string, index: number) => number} */ choose) =>
+		expression(Object.fromEntries(variables.map((name, index) => [name, choose(name, index)])));
+	const constant = at(() => 0);
+	if (constant === null) return null;
+	const row = variables.map((name) => {
+		const one = at((other) => (other === name ? 1 : 0));
+		return one === null ? NaN : one - constant;
+	});
+	const next = random();
+	for (let attempt = 0; attempt < 5; attempt++) {
+		const point = variables.map(() => next() * 10 - 5);
+		const result = at((_, index) => point[index]);
+		const linear = row.reduce((sum, coefficient, index) => sum + coefficient * point[index], constant);
+		if (result === null || Number.isNaN(linear) || Math.abs(result - linear) > 1e-8 * Math.max(1, Math.abs(linear))) return null;
+	}
+	return [...row, constant];
+}
+
+/**
+ * Lee unas ecuaciones lineales, `x + y = 1; y = 2z`, o encadenadas, `(x - 1)/2 = y = z/3`. Cada fila
+ * son los coeficientes y el término independiente, todo en el primer miembro.
+ * @param {string} text
+ * @param {string[]} variables
+ */
+export function readEquations(text, variables) {
+	if (!text.trim()) throw new AnswerError('empty');
+	return splitList(text).flatMap((part, index) => {
+		try {
+			const sides = part.split('=');
+			if (sides.length < 2) throw new AnswerError('equation', part);
+			const nodes = sides.map((side) => read(side, variables));
+			return nodes.slice(1).map((right, position) => {
+				const row = coefficients((values) => {
+					const [a, b] = [value(nodes[position], values), value(right, values)];
+					return a === null || b === null ? null : a - b;
+				}, variables);
+				if (!row) throw new AnswerError('linear', part);
+				return row;
+			});
+		} catch (error) {
+			if (error instanceof AnswerError) error.item ??= index + 1;
+			throw error;
+		}
+	});
+}
+
+/**
+ * Ecuaciones con las mismas soluciones que las esperadas.
+ * @param {MathExercise} exercise
+ * @param {string} text
+ * @returns {Check}
+ */
+function checkEquations(exercise, text) {
+	const variables = exercise.variables ?? [];
+	const expected = readEquations((exercise.respuesta.ecuaciones ?? []).join('; '), variables);
+	const given = readEquations(text, variables);
+	if (!spans(expected, given)) return { result: 'incorrect' };
+	if (rank(given) < rank(expected)) return { result: 'incorrect', reason: 'fewEquations' };
+	return { result: 'correct' };
+}
+
+/**
+ * Un conjunto de soluciones escrito con parámetros: un punto y las direcciones.
+ * @param {string[]} coordinates
+ * @param {string[]} parameters
+ */
+function readParametric(coordinates, parameters) {
+	const rows = readItems(coordinates, parameters).map((node, index) => {
+		const row = coefficients((values) => value(node, values), parameters);
+		if (!row) throw Object.assign(new AnswerError('parameter'), { item: index + 1 });
+		return row;
+	});
+	return {
+		point: rows.map((row) => row[parameters.length]),
+		directions: reduce(parameters.map((_, column) => rows.map((row) => row[column]))),
+	};
+}
+
+/**
+ * Las mismas soluciones que las esperadas, con otro punto o con otras direcciones si hace falta.
+ * @param {MathExercise} exercise
+ * @param {string} text
+ * @returns {Check}
+ */
+function checkParametric(exercise, text) {
+	if (!text.trim()) throw new AnswerError('empty');
+	const parameters = exercise.variables ?? [];
+	const solution = exercise.respuesta.parametrica ?? [];
+	const expected = readParametric(solution, parameters);
+	const coordinates = splitCoordinates(text, solution.length);
+	if (coordinates.length !== solution.length) throw new AnswerError('size', String(solution.length));
+	const given = readParametric(coordinates, parameters);
+	const gap = expected.point.map((coordinate, index) => coordinate - given.point[index]);
+	if (!spans(expected.directions, [...given.directions, gap])) return { result: 'incorrect' };
+	if (given.directions.length < expected.directions.length) return { result: 'incorrect', reason: 'fewParameters' };
 	return { result: 'correct' };
 }
 
@@ -342,13 +629,14 @@ export function readMatrixText(text) {
  * Lee las casillas de una matriz; un error dice en cuál está ("(fila, columna)").
  * @param {string[][]} cells
  * @param {string[]} [variables]
+ * @param {ReadOptions} [options]
  * @returns {Node[][]}
  */
-export function readMatrix(cells, variables = []) {
+export function readMatrix(cells, variables = [], options) {
 	return cells.map((row, r) =>
 		row.map((cell, c) => {
 			try {
-				return read(cell, variables);
+				return read(cell, variables, options);
 			} catch (error) {
 				if (error instanceof AnswerError) error.item = `(${r + 1}, ${c + 1})`;
 				throw error;
@@ -381,15 +669,20 @@ function rowTexts(/** @type {string} */ text) {
  * @returns {Check}
  */
 function checkMatrix(exercise, cells) {
-	const variables = exercise.variables ?? [];
-	const expected = (exercise.respuesta.matriz ?? []).map((row) => row.map((cell) => read(cell, variables)));
-	const given = readMatrix(cells, variables);
+	const { read, same } = toolsOf(exercise);
+	const expected = (exercise.respuesta.matriz ?? []).map((row) => row.map(read));
+	const given = readMatrix(cells, exercise.variables ?? [], readOptions(exercise));
 	if (given.length !== expected.length || given[0].length !== expected[0].length) {
 		throw new AnswerError('dimension', `${expected.length} × ${expected[0].length}`);
 	}
-	const same = expected.every((row, r) => row.every((cell, c) => equivalent(cell, given[r][c], variables)));
-	if (!same) return { result: 'incorrect' };
-	if (exercise.forma && given.flat().some((item) => !matchesForm(item, /** @type {string} */ (exercise.forma)))) {
+	if (exercise.diagonaliza) {
+		const matrix = exercise.diagonaliza.map((row) => row.map((cell) => numberOf(read(cell))));
+		const { invertible, diagonal } = diagonalizes(matrix, given.map((row) => row.map(numberOf)));
+		if (!invertible) return { result: 'incorrect', reason: 'singular' };
+		return diagonal ? { result: 'correct' } : { result: 'incorrect' };
+	}
+	if (expected.some((row, r) => row.some((cell, c) => !same(cell, given[r][c])))) return { result: 'incorrect' };
+	if (exercise.forma && given.flat().some((item) => !matchesForm(/** @type {any} */ (item), /** @type {string} */ (exercise.forma)))) {
 		return { result: 'form', form: /** @type {string} */ (exercise.forma) };
 	}
 	return { result: 'correct' };
@@ -465,6 +758,50 @@ export function sameSet(/** @type {Interval[]} */ a, /** @type {Interval[]} */ b
 }
 
 /**
+ * La solución, escrita como la escribiría el alumno.
+ * @param {MathExercise} exercise
+ */
+export function solutionText({ respuesta }) {
+	const vector = (/** @type {string[]} */ items) => `(${items.join('; ')})`;
+	if (respuesta.valor !== undefined) return respuesta.valor;
+	if (respuesta.soluciones) return respuesta.soluciones.join('; ');
+	if (respuesta.punto) return vector(respuesta.punto);
+	if (respuesta.matriz) return respuesta.matriz.map((row) => row.join(', ')).join('; ');
+	if (respuesta.base) return respuesta.base.map(vector).join(', ');
+	if (respuesta.ecuaciones) return respuesta.ecuaciones.join('; ');
+	if (respuesta.parametrica) return vector(respuesta.parametrica);
+	return respuesta.intervalo ?? '';
+}
+
+/**
+ * Problemas propios de las respuestas que se corrigen por lo que cumplen: la de muestra tiene que
+ * darse por buena y los campos, ir con su variante.
+ * @param {MathExercise} exercise
+ * @returns {string | null}
+ */
+function propertyProblem(exercise) {
+	const { base, ecuaciones, parametrica, matriz, valor } = exercise.respuesta;
+	const variables = exercise.variables ?? [];
+	if (exercise.condicion && !base) return '`condicion` es de las respuestas `base`.';
+	if (exercise.diagonaliza && !matriz) return '`diagonaliza` es de las respuestas `matriz`.';
+	if (exercise.angulo && valor === undefined) return '`angulo` es de las respuestas `valor`.';
+	if (exercise.complejo && variables.includes('i')) return 'Con `complejo`, `i` no puede ser una variable.';
+	if (exercise.complejo && (base || ecuaciones || parametrica)) return 'Las respuestas que se corrigen por lo que cumplen son de números reales.';
+	if ((ecuaciones || parametrica) && variables.length === 0) return 'Faltan las `variables`.';
+	if (base && (base.length === 0 || base.some((vector) => vector.length !== base[0].length))) return 'Todos los vectores tienen que tener las mismas coordenadas.';
+	if (ecuaciones) {
+		const rows = readEquations(ecuaciones.join('; '), variables);
+		if (rank(rows.map((row) => row.slice(0, -1))) < rank(rows)) return 'Las ecuaciones no tienen solución.';
+	}
+	if (parametrica && readParametric(parametrica, variables).directions.length < variables.length) return 'Sobra algún parámetro.';
+	if (base || ecuaciones || parametrica || exercise.diagonaliza || exercise.angulo) {
+		const check = checkAnswer(exercise, { text: solutionText(exercise) });
+		if (check.result !== 'correct') return `La solución no se da por buena: ${JSON.stringify(check)}.`;
+	}
+	return null;
+}
+
+/**
  * La respuesta del ejercicio se lee y, si pide una forma, la cumple. Para detener los errores al
  * compilar. Devuelve el problema o `null`.
  * @param {MathExercise} exercise
@@ -476,6 +813,8 @@ export function exerciseProblem(exercise) {
 	const given = VARIANTS.filter((name) => exercise.respuesta[name] !== undefined);
 	if (given.length !== 1) return `La respuesta tiene que tener una sola variante (${VARIANTS.join(', ')}).`;
 	try {
+		const problem = propertyProblem(exercise);
+		if (problem || ['base', 'ecuaciones', 'parametrica'].includes(variant)) return problem;
 		/** @type {string[]} */
 		const texts =
 			variant === 'valor'
@@ -484,11 +823,11 @@ export function exerciseProblem(exercise) {
 					? []
 					: variant === 'matriz'
 						? (exercise.respuesta.matriz ?? []).flat()
-						: (exercise.respuesta[variant] ?? []);
+						: /** @type {string[]} */ (exercise.respuesta[variant] ?? []);
 		for (const text of texts) {
-			const node = read(text, variables);
-			if (variables.length === 0 && value(node) === null) return `"${text}" no se puede calcular.`;
-			if (exercise.forma && !matchesForm(node, exercise.forma)) return `"${text}" no tiene la forma "${exercise.forma}".`;
+			const node = read(text, variables, readOptions(exercise));
+			if (variables.length === 0 && (exercise.complejo ? complexValue(node) : value(node)) === null) return `"${text}" no se puede calcular.`;
+			if (exercise.forma && !matchesForm(/** @type {any} */ (node), exercise.forma)) return `"${text}" no tiene la forma "${exercise.forma}".`;
 		}
 		if (variant === 'intervalo') readSet(exercise.respuesta.intervalo ?? '');
 		if (variant === 'punto' && texts.length < 2) return 'Un punto tiene al menos dos coordenadas.';

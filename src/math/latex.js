@@ -4,9 +4,10 @@
 // calculadora, así que lo que se ve es exactamente lo que se ha leído: los paréntesis
 // que sobran no salen y los que hacen falta se ponen.
 
-import { read, readMatrix, readMatrixText, readSet, splitList, unwrap } from './answer.js';
+import { read, readEquations, readMatrix, readMatrixText, readSet, splitCoordinates, splitList, splitVectors } from './answer.js';
 
 /** @typedef {import('../calculator/engine.js').Node} Node */
+/** @typedef {import('./complex.js').PolarNode} PolarNode */
 
 /** Prioridad de cada nodo al escribirlo: las fracciones y las llamadas no necesitan paréntesis. */
 const SUM = 10;
@@ -16,7 +17,7 @@ const POWER = 40;
 const POSTFIX = 50;
 const ATOM = 100;
 
-/** @param {Node} node */
+/** @param {Node | PolarNode} node */
 function precedence(node) {
 	switch (node.type) {
 		case 'neg':
@@ -27,7 +28,7 @@ function precedence(node) {
 			if (node.op === '^') return POWER;
 			return PRODUCT;
 		case 'post':
-			return node.op === '%' || node.op === '!' ? POSTFIX : POWER;
+			return ['%', '!', '°'].includes(node.op) ? POSTFIX : POWER;
 		case 'num':
 			return /E/.test(node.text) ? PRODUCT : ATOM;
 		default:
@@ -68,7 +69,7 @@ const needsDot = (/** @type {string} */ tex) => /^\d/.test(tex) || tex.startsWit
 
 /**
  * Árbol → LaTeX.
- * @param {Node} node
+ * @param {Node | PolarNode} node
  * @returns {string}
  */
 export function toLatex(node) {
@@ -79,6 +80,8 @@ export function toLatex(node) {
 	};
 
 	switch (node.type) {
+		case 'polar':
+			return `{${child(node.modulus, POWER)}}_{${toLatex(node.argument)}}`;
 		case 'num':
 			return number(node.text);
 		case 'const':
@@ -113,6 +116,7 @@ export function toLatex(node) {
 		}
 		case 'post': {
 			if (node.op === '!') return `${child(node.arg, POSTFIX)}!`;
+			if (node.op === '°') return `${child(node.arg, POSTFIX)}^{\\circ}`;
 			if (node.op === '%') return `${child(node.arg, POSTFIX)}\\%`;
 			const exponent = { '²': '2', '³': '3', '⁻¹': '-1' }[node.op];
 			const base = node.arg.type === 'neg' || precedence(node.arg) <= POWER || (node.arg.type === 'bin' && node.arg.op === '/') ? paren(toLatex(node.arg)) : toLatex(node.arg);
@@ -149,21 +153,29 @@ function endpointLatex(/** @type {string} */ text) {
 /**
  * Vista previa de una respuesta según su variante. Lanza `AnswerError` si no se lee.
  * @param {string} text
- * @param {'valor' | 'soluciones' | 'punto' | 'intervalo' | 'matriz'} variant
+ * @param {(typeof import('./answer.js').VARIANTS)[number]} variant
  * @param {string[]} [variables]
+ * @param {import('./answer.js').ReadOptions & { size?: number }} [options] Cómo se lee y, en un
+ *   punto o unos vectores, cuántas coordenadas se esperan.
  */
-export function previewLatex(text, variant, variables = []) {
+export function previewLatex(text, variant, variables = [], { size = 0, ...options } = {}) {
+	const item = (/** @type {string} */ part) => toLatex(read(part, variables, options));
+	const vector = (/** @type {string[]} */ parts) => `\\left(${parts.map(item).join(';\\ ')}\\right)`;
 	switch (variant) {
 		case 'valor':
-			return toLatex(read(text, variables));
+			return item(text);
 		case 'soluciones':
-			return splitList(text)
-				.map((item) => toLatex(read(item, variables)))
-				.join(';\\quad ');
+			return splitList(text).map(item).join(';\\quad ');
 		case 'punto':
-			return `\\left(${splitList(unwrap(text))
-				.map((item) => toLatex(read(item, variables)))
-				.join(';\\ ')}\\right)`;
+		case 'parametrica':
+			return vector(splitCoordinates(text, size));
+		case 'base':
+			return splitVectors(text, size).map(vector).join(',\\ ');
+		case 'ecuaciones':
+			readEquations(text, variables);
+			return splitList(text)
+				.map((equation) => equation.split('=').map(item).join(' = '))
+				.join(';\\quad ');
 		case 'intervalo': {
 			readSet(text);
 			const compact = text.trim();
@@ -179,7 +191,7 @@ export function previewLatex(text, variant, variables = []) {
 				.join(' \\cup ');
 		}
 		case 'matriz':
-			return matrixLatex(readMatrixText(text), variables);
+			return matrixLatex(readMatrixText(text), variables, options);
 	}
 }
 
@@ -188,10 +200,11 @@ export function previewLatex(text, variant, variables = []) {
  * Lanza `AnswerError` (con la casilla) si alguna no se lee.
  * @param {string[][]} cells
  * @param {string[]} [variables]
+ * @param {import('./answer.js').ReadOptions} [options]
  */
-export function matrixLatex(cells, variables = []) {
+export function matrixLatex(cells, variables = [], options = {}) {
 	const filled = cells.map((row) => row.map((cell) => (cell.trim() ? cell : '0')));
-	const nodes = readMatrix(filled, variables);
+	const nodes = readMatrix(filled, variables, options);
 	const body = nodes.map((row, r) => row.map((node, c) => (cells[r][c].trim() ? toLatex(node) : '\\square')).join(' & ')).join(' \\\\ ');
 	return `\\begin{pmatrix} ${body} \\end{pmatrix}`;
 }

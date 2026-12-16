@@ -65,6 +65,8 @@ export class CalculatorError extends Error {
  * @property {string[]} [variables] Letras (o palabras) que se leen como variables, en minúscula.
  *   Tienen prioridad sobre `M` y `mod`, pero no pueden ser `e` ni `pi` ni un nombre de función.
  * @property {boolean} [memory] Lee `Ans` y `M` (por defecto, sí).
+ * @property {boolean} [degrees] Lee el símbolo de grado (`60°`): el ángulo, en la unidad que se use al
+ *   calcular (por defecto, no).
  * @property {boolean} [autoClose] Cierra solos los paréntesis abiertos al final (por defecto, sí).
  */
 
@@ -349,6 +351,12 @@ export function tokenize(text, options = {}) {
 			i += 1;
 			continue;
 		}
+		// `º`, la tecla del teclado español, vale como símbolo de grado.
+		if (options.degrees && /^[°º]/.test(rest)) {
+			tokens.push({ type: 'op', value: '°' });
+			i += 1;
+			continue;
+		}
 		if (SYMBOLS[rest[0]]) {
 			tokens.push({ type: 'op', value: SYMBOLS[rest[0]] });
 			i += 1;
@@ -375,7 +383,7 @@ export function tokenize(text, options = {}) {
 }
 
 const BINARY = /** @type {Record<string, number>} */ ({ '+': 10, '-': 10, '*': 20, '/': 20, mod: 20, ncr: 25, npr: 25, '^': 40 });
-const POSTFIX = ['!', '%', '²', '³', '⁻¹'];
+const POSTFIX = ['!', '%', '²', '³', '⁻¹', '°'];
 const IMPLICIT = 20;
 const SIGN = 30;
 const RADICAL = 40;
@@ -518,6 +526,7 @@ export function evaluateTree(node, context = {}, values = {}) {
 			case 'bin':
 				return binary(node.op, run(node.left), run(node.right));
 			case 'post':
+				if (node.op === '°') return c.angle === 'deg' ? run(node.arg) : (run(node.arg) * Math.PI) / 180;
 				return postfix(node.op, run(node.arg));
 			case 'root':
 				return finite(root(run(node.arg), node.index));

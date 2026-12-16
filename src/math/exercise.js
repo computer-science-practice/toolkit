@@ -10,7 +10,15 @@
 //     punto: ["1", "-2"]
 //     intervalo: "(-inf; 2] U (3; inf)"
 //     matriz: [["1", "2"], ["3", "4"]]
-//   variables: [x]        # si la respuesta es una expresión con variables
+//     # Con muchas respuestas válidas: se da una de muestra y se corrige por lo que cumple.
+//     base: [["1", "0", "2"], ["0", "1", "1"]]   # vale cualquier base del mismo subespacio
+//     ecuaciones: ["x + y = 1", "y - 2z = 0"]    # y cualesquiera con las mismas soluciones
+//     parametrica: ["1 + 2t", "-t", "t"]         # todas las soluciones, con los parámetros de `variables`
+//   variables: [x]        # si la respuesta es una expresión con variables, y en `ecuaciones` y `parametrica`
+//   complejo: true        # `i` es la unidad imaginaria (ver complex.js); con las formas `binomica` y `polar`
+//   angulo: true          # un `valor` que es un ángulo: en radianes o en grados (60°), salvo vueltas enteras
+//   condicion: ortonormal # lo que además cumple la `base`: ortogonal u ortonormal
+//   diagonaliza: [["2", "1"], ["1", "2"]]   # con `matriz`: vale cualquiera que diagonalice a esta
 //   forma: fraccion       # si se pide una forma (ver forms.js)
 //   constante: true       # primitivas: vale cualquiera que se diferencie en una constante (con C o sin ella)
 //   etiqueta: { es: "$x =$", en: "$x =$" }   # lo que va delante del campo (opcional)
@@ -35,11 +43,18 @@ export const mathExercise = z
 				punto: z.array(expression).min(2).optional(),
 				intervalo: z.string().min(1).optional(),
 				matriz: z.array(z.array(expression).min(1)).min(1).optional(),
+				base: z.array(z.array(expression).min(2)).min(1).optional(),
+				ecuaciones: z.array(expression).min(1).optional(),
+				parametrica: z.array(expression).min(2).optional(),
 			})
 			.strict(),
 		variables: z.array(z.string().regex(/^[a-z]$/)).default([]),
 		forma: z.enum(FORMS).optional(),
 		constante: z.boolean().optional(),
+		complejo: z.boolean().optional(),
+		angulo: z.boolean().optional(),
+		condicion: z.enum(['ortogonal', 'ortonormal']).optional(),
+		diagonaliza: z.array(z.array(expression).min(1)).min(1).optional(),
 		etiqueta: text.optional(),
 	})
 	.strict()
