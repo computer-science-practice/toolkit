@@ -96,11 +96,14 @@ const label = t(`csp.mathAnswer.label.${variant === 'base' && exercise.respuesta
 	{
 		matrix ? (
 			<span class="csp-math-answer-label" id={`${id}-etiqueta`}>
-				{exercise.etiqueta ? <span set:html={inline(exercise.etiqueta[lang])} /> : label}
+				{/* La etiqueta propia puede ser solo una fórmula: el texto oculto le da siempre un nombre. */}
+				<span class:list={{ 'sr-only': exercise.etiqueta }}>{label}</span>
+				{exercise.etiqueta && <span set:html={inline(exercise.etiqueta[lang])} />}
 			</span>
 		) : (
 			<label class="csp-math-answer-label" for={`${id}-respuesta`}>
-				{exercise.etiqueta ? <span set:html={inline(exercise.etiqueta[lang])} /> : label}
+				<span class:list={{ 'sr-only': exercise.etiqueta }}>{label}</span>
+				{exercise.etiqueta && <span set:html={inline(exercise.etiqueta[lang])} />}
 			</label>
 		)
 	}
