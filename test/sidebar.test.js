@@ -38,3 +38,9 @@ test('una sección de una sola página es un enlace, y no sale si no existe', ()
 	writeFileSync(join(docs, 'examen-final.mdx'), '');
 	assert.deepEqual(pageItem('examen-final', names, docs), [{ ...names, slug: 'examen-final' }]);
 });
+
+test('una sección de una sola página puede estar en su carpeta', () => {
+	const names = { label: 'Recursos', translations: { en: 'Resources' } };
+	writeFileSync(join(docs, 'recursos', 'index.md'), '');
+	assert.deepEqual(pageItem('recursos', names, docs), [{ ...names, slug: 'recursos' }]);
+});
