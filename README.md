@@ -173,7 +173,8 @@ Los tipos comunes son `test` (una o varias opciones correctas, cada una con su p
 `respuesta-corta`. Una asignatura añade los suyos con su esquema
 (`exerciseSchema([miTipo])`) y su componente de respuesta (`exerciseTypes` en
 `defineSubject`); el componente es un elemento con `data-csp-answer` que ofrece `check()` y
-`reveal()` (ver `scripts/exercise.js`).
+`reveal()` (ver `scripts/exercise.js`). Los tipos de `notInExams` (en `defineSubject`) se practican, pero no
+salen en los exámenes.
 
 ### Respuesta matemática
 

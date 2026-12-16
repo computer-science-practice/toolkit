@@ -37,6 +37,8 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  *   para cada `tipo`, el componente de su respuesta, con la ruta desde la raíz del proyecto
  *   (p. ej. `{ formalizacion: './src/components/exercises/Formalization.astro' }`) o dentro de un
  *   paquete (`@computer-science-practice/toolkit/components/exercises/MathAnswer.astro`).
+ * @property {string[]} [notInExams] Tipos de ejercicio que no salen en los exámenes (ni en los de tema ni en
+ *   el final), p. ej. porque llevan demasiado tiempo. En la práctica salen igual.
  * @property {string} [figures] Módulo de la asignatura que dibuja las figuras de los ejercicios (el
  *   campo `figura` del enunciado y de las opciones de test), con la ruta desde la raíz del proyecto
  *   o dentro de un paquete: su `export default (figura, { lang, where }) => html` devuelve el HTML de la figura.
@@ -54,7 +56,7 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * Configuración completa de una asignatura: la usa su `astro.config.mjs`.
  * @param {SubjectOptions} options
  */
-export function defineSubject({ slug, name, description, headerControls, exerciseTypes = {}, figures, calculator = false, parts = [], starlight: free = {}, astro = {} }) {
+export function defineSubject({ slug, name, description, headerControls, exerciseTypes = {}, notInExams = [], figures, calculator = false, parts = [], starlight: free = {}, astro = {} }) {
 	if (!SLUG_PATTERN.test(slug)) {
 		throw new Error(`slug "${slug}" no válido: minúsculas, sin tildes y con guiones.`);
 	}
@@ -76,7 +78,7 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 	const icon = existsSync(resolve(publicDir, 'favicon.svg')) ? 'favicon.svg' : undefined;
 	const touchIcon = existsSync(resolve(publicDir, 'apple-touch-icon.png'));
 
-	const subject = { slug, name, description, icon, hasHeaderControls: Boolean(headerControls), calculator, sections: SECTIONS, parts, teamAnchor: TEAM_ANCHOR, repository: `https://github.com/${GITHUB_ORG}/${slug}` };
+	const subject = { slug, name, description, icon, hasHeaderControls: Boolean(headerControls), calculator, notInExams, sections: SECTIONS, parts, teamAnchor: TEAM_ANCHOR, repository: `https://github.com/${GITHUB_ORG}/${slug}` };
 
 	return defineConfig({
 		...astro,

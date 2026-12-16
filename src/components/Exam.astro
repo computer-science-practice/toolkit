@@ -41,7 +41,7 @@ const t = (key: string) => Astro.locals.t(key as any) as string;
 const locale = Astro.locals.starlightRoute.locale;
 
 const concepts = new Map((await getCollection('conceptos')).map((entry) => [entry.id, entry.data]));
-const all = await getCollection('ejercicios');
+const all = (await getCollection('ejercicios')).filter((exercise) => !subject.notInExams.includes(exercise.data.tipo));
 type Entry = (typeof all)[number];
 
 let current: Entry[] = [];
