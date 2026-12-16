@@ -4,9 +4,9 @@ Base compartida de **Computer Science Practice**. Cada asignatura es un reposito
 que instala este paquete y lo usa para:
 
 - la configuración común (dirección de la web, idiomas y las secciones comunes: temario,
-  conceptos, resumen, ejercicios, examen final y recursos; la lista se puede ampliar);
+  conceptos, resumen, ejercicios, práctica rápida, examen final y recursos; la lista se puede ampliar);
 - el menú lateral con esas secciones: cada una es un grupo plegable, salvo las de una sola
-  página (el examen final), que son un enlace y solo salen si la asignatura tiene esa página; en
+  página (como el examen final), que son un enlace y solo salen si la asignatura tiene esa página; en
   ordenador, un botón del encabezado oculta o muestra el menú entero (la preferencia se recuerda);
 - el encabezado y el pie comunes; el encabezado deja un hueco para los controles propios de
   cada asignatura (`headerControls`);
@@ -156,8 +156,15 @@ empezar se marcan los temas que entran (todos de entrada, con un atajo por cada 
 (por defecto `{ media: 5, alta: 5 }`) repartidas por igual entre los temas marcados
 (`drawFinal`), ordenadas por tema; al entregar, cada pregunta dice de qué tema era.
 
-Los exámenes y las páginas de ejercicios sortean entre todo el banco, pero su página solo lleva
-la lista de ejercicios: mientras se ve "Preparando el examen…" o "Cargando ejercicios…", traen
+`QuickPractice.astro` (`<QuickPractice />`, en `practica-rapida.mdx`) es la práctica rápida: ejercicios
+al azar de uno en uno, con sus pistas y su solución, para un rato suelto. Antes de empezar se marcan
+los temas y los niveles (de entrada, todos los temas y los niveles fácil y medio). "Continuar" trae
+otro, se haya resuelto o no, y "Volver al menú", o el botón de atrás del navegador, vuelve a la
+elección. No repite hasta haberlos visto todos (`drawNext`); la elección y los ya vistos se recuerdan
+en el navegador, y el contador de hechos y bien, solo mientras la página está abierta.
+
+Los exámenes, la práctica rápida y las páginas de ejercicios sortean entre todo el banco, pero su página solo lleva
+la lista de ejercicios: mientras se ve "Preparando el examen…" o "Cargando…", traen
 los que han salido, cada uno de su página suelta (`/_ejercicios/<tema>/<nombre>/` y
 `/en/_ejercicios/…`, que toolkit crea para cada ejercicio y deja fuera del mapa del sitio). Así
 cada página pesa unos cientos de KB en lugar de varios megas.

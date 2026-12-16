@@ -1,0 +1,360 @@
+---
+// Práctica rápida, en `practica-rapida` (<QuickPractice />): ejercicios al azar de uno en uno, con
+// sus pistas y su solución, para un rato suelto.
+//
+// Antes de empezar se eligen los temas y los niveles; la elección se recuerda en el navegador, y
+// también los ejercicios ya vistos, que no se repiten hasta haberlos visto todos (`drawNext`).
+// "Continuar" está siempre activo, así que sirve también para saltar. "Volver al menú" y el botón
+// de atrás del navegador hacen lo mismo. El contador dura lo que la página abierta.
+//
+// Como en el examen, la página solo lleva la lista del banco: cada ejercicio se trae de su página
+// suelta (routes/exercise.astro), y el siguiente se va trayendo mientras se hace el actual.
+import { getCollection } from 'astro:content';
+import subject from 'virtual:csp/subject';
+import { DIFFICULTIES, EXERCISE_FRAGMENTS, examAnchor, topicNumber, topicOf } from '../exercises/schema.js';
+import Calculator from './Calculator.astro';
+import TopicPicker from './TopicPicker.astro';
+import Exercise from './exercises/Exercise.astro';
+
+const t = (key: string) => Astro.locals.t(key as any) as string;
+const locale = Astro.locals.starlightRoute.locale;
+const concepts = new Map((await getCollection('conceptos')).map((entry) => [entry.id, entry.data]));
+const all = await getCollection('ejercicios');
+const storage = `csp-practica-rapida:${subject.slug}`;
+const levels = DIFFICULTIES.filter((level) => all.some((exercise) => exercise.data.dificultad === level));
+const messages = Object.fromEntries(['count', 'loading', 'loadError'].map((key) => [key, t(`csp.quick.${key}`)]));
+const bank = all.map((exercise) => [exercise.id, exercise.data.dificultad]);
+const fragments = `/${subject.slug}/${locale === 'en' ? 'en/' : ''}${EXERCISE_FRAGMENTS}/`;
+// Un ejercicio de cada tipo de respuesta, para que la página tenga sus estilos y scripts.
+const samples = [...new Map(all.map((exercise) => [exercise.data.tipo, exercise])).values()];
+---
+
+<csp-quick-practice
+	data-bank={JSON.stringify(bank)}
+	data-fragments={fragments}
+	data-messages={JSON.stringify(messages)}
+	data-storage={storage}
+>
+	<div class="csp-quick-menu">
+		<p>{t('csp.quick.intro')}</p>
+		<fieldset class="csp-quick-levels not-content">
+			<legend>{t('csp.quick.levels')}</legend>
+			{
+				levels.map((level) => (
+					<label>
+						<input type="checkbox" value={level} checked={level !== 'alta'} />
+						{t(`csp.exercise.difficulty.${level}`)}
+					</label>
+				))
+			}
+			<p class="csp-quick-empty" role="alert" hidden>{t('csp.quick.noLevels')}</p>
+		</fieldset>
+		<TopicPicker
+			topics={all.map((exercise) => topicNumber(topicOf(exercise.id)))}
+			legend={t('csp.quick.topics')}
+			storage={`${storage}:temas`}
+		/>
+		<div class="csp-quick-start not-content">
+			<button type="button" class="csp-quick-primary" data-action="start">{t('csp.quick.start')}</button>
+		</div>
+	</div>
+
+	<div class="csp-quick-card"></div>
+
+	<p class="csp-quick-status not-content" role="status" aria-live="polite"></p>
+
+	<div class="csp-quick-bar not-content" hidden>
+		<button type="button" data-action="menu">{t('csp.quick.menu')}</button>
+		<button type="button" class="csp-quick-primary" data-action="next">{t('csp.quick.next')}</button>
+		<span class="csp-quick-count"></span>
+	</div>
+
+	{
+		samples.map((exercise) => (
+			<template class="csp-quick-sample">
+				<Exercise exercise={exercise} number={0} concepts={concepts} anchor={examAnchor(exercise.id)} />
+			</template>
+		))
+	}
+</csp-quick-practice>
+
+{subject.calculator && <Calculator />}
+
+<script>
+	import { drawNext } from '../exercises/draw.js';
+	import { fetchExercise } from '../scripts/fetch-exercise.js';
+	import type { TopicPicker } from '../scripts/topic-picker.js';
+	import '../scripts/topic-picker.js';
+
+	type Item = { id: string; level: string; topic: number };
+	type Ready = { item: Item; card: HTMLElement };
+
+	function read(key: string): unknown {
+		try {
+			return JSON.parse(localStorage.getItem(key) ?? 'null');
+		} catch {
+			return null;
+		}
+	}
+
+	function write(key: string, value: unknown) {
+		try {
+			localStorage.setItem(key, JSON.stringify(value));
+		} catch {}
+	}
+
+	class QuickPractice extends HTMLElement {
+		bank: Item[] = (JSON.parse(this.dataset.bank ?? '[]') as [string, string][]).map(([id, level]) => ({
+			id,
+			level,
+			topic: Number(/(\d+)\//.exec(id)?.[1] ?? NaN),
+		}));
+		fragments = this.dataset.fragments ?? '';
+		messages: Record<string, string> = JSON.parse(this.dataset.messages ?? '{}');
+		levelsKey = `${this.dataset.storage}:niveles`;
+		seenKey = `${this.dataset.storage}:vistos`;
+		menu = this.querySelector('.csp-quick-menu') as HTMLElement;
+		picker = this.querySelector('csp-topic-picker') as TopicPicker;
+		levelBoxes = [...this.querySelectorAll<HTMLInputElement>('.csp-quick-levels input')];
+		startButton = this.querySelector('[data-action="start"]') as HTMLButtonElement;
+		nextButton = this.querySelector('[data-action="next"]') as HTMLButtonElement;
+		place = this.querySelector('.csp-quick-card') as HTMLElement;
+		status = this.querySelector('.csp-quick-status') as HTMLElement;
+		bar = this.querySelector('.csp-quick-bar') as HTMLElement;
+		seen = new Set<string>();
+		last?: string;
+		/** El siguiente ejercicio, que se va trayendo; nulo si no se ha podido. */
+		upcoming?: Promise<Ready | null>;
+		/** Cambia al volver al menú, para no pintar un ejercicio que llega tarde. */
+		round = 0;
+		shown = 0;
+		done = 0;
+		right = 0;
+
+		connectedCallback() {
+			const seen = read(this.seenKey);
+			if (Array.isArray(seen)) this.seen = new Set(seen);
+			const levels = read(this.levelsKey);
+			if (Array.isArray(levels) && this.levelBoxes.some((box) => levels.includes(box.value))) {
+				for (const box of this.levelBoxes) box.checked = levels.includes(box.value);
+			}
+			this.querySelector('.csp-quick-levels')?.addEventListener('change', () => {
+				write(this.levelsKey, this.levels);
+				this.choiceChanged();
+			});
+			this.picker.addEventListener('csp:topics', () => this.choiceChanged());
+			this.choiceChanged();
+			this.startButton.addEventListener('click', () => this.advance());
+			this.nextButton.addEventListener('click', () => this.advance());
+			this.querySelector('[data-action="menu"]')?.addEventListener('click', () => {
+				this.showMenu();
+				if (history.state?.cspQuick) history.back();
+			});
+			// El botón de atrás del móvil vuelve al menú en vez de salir de la página.
+			window.addEventListener('popstate', () => {
+				if (!history.state?.cspQuick && !location.hash) this.showMenu();
+			});
+		}
+
+		get levels() {
+			return this.levelBoxes.filter((box) => box.checked).map((box) => box.value);
+		}
+
+		/** Solo se puede empezar si hay ejercicios con los temas y niveles marcados. */
+		choiceChanged() {
+			const { levels } = this;
+			const topics = this.picker.selected;
+			const any = this.bank.some((item) => topics.includes(item.topic) && levels.includes(item.level));
+			this.startButton.disabled = !any;
+			// Sin temas ya avisa el menú de temas.
+			(this.querySelector('.csp-quick-empty') as HTMLElement).hidden = any || topics.length === 0;
+		}
+
+		/** Sortea el siguiente y lo trae. */
+		async prepare(): Promise<Ready | null> {
+			const { seen, last, levels } = this;
+			const item = drawNext(this.bank, { topics: this.picker.selected, levels, seen, last });
+			if (!item) return null;
+			try {
+				return { item, card: await fetchExercise(this.fragments, item.id) };
+			} catch (error) {
+				console.error(error);
+				return null;
+			}
+		}
+
+		async advance() {
+			const round = this.round;
+			this.startButton.disabled = this.nextButton.disabled = true;
+			this.status.textContent = this.messages.loading;
+			// Si el que se iba trayendo falló (sin cobertura, por ejemplo), se intenta otra vez.
+			const ready = (await this.upcoming) ?? (round === this.round ? await this.prepare() : null);
+			if (round !== this.round) return;
+			this.startButton.disabled = this.nextButton.disabled = false;
+			this.upcoming = undefined;
+			this.status.textContent = ready ? '' : this.messages.loadError;
+			if (ready) this.show(ready);
+		}
+
+		show({ item, card }: Ready) {
+			this.last = item.id;
+			this.seen.add(item.id);
+			write(this.seenKey, [...this.seen]);
+			this.shown += 1;
+
+			const label = card.querySelector<HTMLElement>('[data-label]');
+			if (label) {
+				label.textContent = (label.dataset.label as string).replace('{number}', String(this.shown));
+				// Aquí el ancla no lleva a ningún sitio: cada vez sale un ejercicio distinto.
+				label.removeAttribute('href');
+			}
+			const topic = document.createElement('span');
+			topic.className = 'csp-quick-topic';
+			topic.textContent = this.picker.titles[item.topic] ?? '';
+			card.querySelector('.csp-exercise-header')?.append(topic);
+
+			// Cada ejercicio cuenta una vez: hecho al comprobarlo o ver la solución; bien, si se
+			// acierta sin haberla visto.
+			let done = false;
+			let right = false;
+			card.addEventListener('csp:exercise', (event) => {
+				const { correct, revealed } = (event as CustomEvent<{ correct: boolean; revealed: boolean }>).detail;
+				if (!done) this.done += 1;
+				done = true;
+				if (correct && !revealed && !right) {
+					this.right += 1;
+					right = true;
+				}
+				this.count();
+			});
+
+			this.menu.hidden = true;
+			this.bar.hidden = false;
+			this.place.replaceChildren(card);
+			this.count();
+			if (!history.state?.cspQuick) history.pushState({ ...history.state, cspQuick: true }, '');
+			card.tabIndex = -1;
+			card.focus({ preventScroll: true });
+			card.scrollIntoView({ block: 'start' });
+			this.upcoming = this.prepare();
+		}
+
+		count() {
+			const text = this.messages.count.replace('{done}', String(this.done)).replace('{right}', String(this.right));
+			(this.querySelector('.csp-quick-count') as HTMLElement).textContent = text;
+		}
+
+		showMenu() {
+			if (!this.menu.hidden) return;
+			this.round += 1;
+			this.upcoming = undefined;
+			this.place.replaceChildren();
+			this.status.textContent = '';
+			this.bar.hidden = true;
+			this.menu.hidden = false;
+			this.nextButton.disabled = false;
+			this.choiceChanged();
+			this.startButton.focus({ preventScroll: true });
+			window.scrollTo(0, 0);
+		}
+	}
+
+	customElements.define('csp-quick-practice', QuickPractice);
+</script>
+
+<style>
+	csp-quick-practice {
+		display: block;
+	}
+
+	.csp-quick-levels {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 1.25rem;
+		margin-top: 1.5rem;
+		padding: 0.75rem 1.25rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.75rem;
+	}
+
+	.csp-quick-levels legend {
+		padding-inline: 0.4rem;
+		font-weight: 600;
+		color: var(--sl-color-white);
+	}
+
+	.csp-quick-levels label {
+		display: flex;
+		gap: 0.5rem;
+		align-items: baseline;
+		cursor: pointer;
+	}
+
+	.csp-quick-empty {
+		flex-basis: 100%;
+		margin: 0;
+		color: var(--sl-color-red);
+	}
+
+	.csp-quick-empty[hidden],
+	.csp-quick-bar[hidden],
+	.csp-quick-status:empty {
+		display: none;
+	}
+
+	/* A la vista aunque la lista de temas sea larga: desde la segunda vez basta con un toque. */
+	.csp-quick-start {
+		position: sticky;
+		bottom: 0;
+		margin-top: 0.5rem;
+		padding-block: 1rem;
+		background: var(--sl-color-bg);
+	}
+
+	.csp-quick-bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem;
+		margin-block: 1.5rem;
+	}
+
+	.csp-quick-start button,
+	.csp-quick-bar button {
+		padding: 0.6rem 1.4rem;
+		font: inherit;
+		font-weight: 600;
+		color: var(--sl-color-white);
+		background: transparent;
+		border: 1px solid var(--sl-color-gray-4);
+		border-radius: 0.5rem;
+		cursor: pointer;
+	}
+
+	.csp-quick-start .csp-quick-primary,
+	.csp-quick-bar .csp-quick-primary {
+		color: var(--sl-color-black);
+		background: var(--sl-color-text-accent);
+		border-color: var(--sl-color-text-accent);
+	}
+
+	.csp-quick-start button:disabled,
+	.csp-quick-bar button:disabled {
+		opacity: 0.5;
+		cursor: not-allowed;
+	}
+
+	.csp-quick-count,
+	.csp-quick-status {
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-2);
+	}
+
+	.csp-quick-card :global(.csp-quick-topic) {
+		padding: 0.05rem 0.6rem;
+		font-size: var(--sl-text-xs);
+		color: var(--sl-color-text-accent);
+		border: 1px solid currentColor;
+		border-radius: 999px;
+	}
+</style>

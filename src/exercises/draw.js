@@ -1,6 +1,6 @@
 // @ts-check
 // Sorteo de ejercicios: de un banco clasificado por nivel, cuántos de cada nivel se muestran.
-// Lo usan la página de práctica y el examen. Sin dependencias del navegador, para poder probarlo.
+// Lo usan las páginas de ejercicios, los exámenes y la práctica rápida. Sin dependencias del navegador, para poder probarlo.
 
 /**
  * Baraja una copia de la lista (Fisher-Yates).
@@ -83,4 +83,27 @@ export function drawFinal(bank, counts, { topics, levels, random = Math.random }
 	});
 	const rank = (/** @type {T} */ item) => item.topic * levels.length + levels.indexOf(item.level);
 	return result.sort((a, b) => rank(a) - rank(b));
+}
+
+/**
+ * Siguiente ejercicio de la práctica rápida: uno al azar de los temas y niveles elegidos que no
+ * esté en `seen`. Primero se sortea el tema, para que los que tienen más ejercicios no salgan más.
+ * Cuando ya se han visto todos, los quita de `seen` y vuelve a empezar, sin repetir el último.
+ * @template {{ id: string; level: string; topic: number }} T
+ * @param {T[]} bank
+ * @param {{ topics: number[]; levels: string[]; seen: Set<string>; last?: string; random?: () => number }} options
+ * @returns {T | undefined} Nada si no hay ejercicios con esa elección.
+ */
+export function drawNext(bank, { topics, levels, seen, last, random = Math.random }) {
+	const pool = bank.filter((item) => topics.includes(item.topic) && levels.includes(item.level));
+	let fresh = pool.filter((item) => !seen.has(item.id) && item.id !== last);
+	if (fresh.length === 0) {
+		for (const item of pool) seen.delete(item.id);
+		fresh = pool.length > 1 ? pool.filter((item) => item.id !== last) : pool;
+	}
+	const [topic] = shuffle([...new Set(fresh.map((item) => item.topic))], random);
+	return shuffle(
+		fresh.filter((item) => item.topic === topic),
+		random,
+	)[0];
 }
