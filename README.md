@@ -161,7 +161,7 @@ al azar de uno en uno, con sus pistas y su solución, para un rato suelto. Antes
 los temas y los niveles (de entrada, todos los temas y los niveles fácil y medio). "Continuar" trae
 otro, se haya resuelto o no, y "Volver al menú", o el botón de atrás del navegador, vuelve a la
 elección. No repite hasta haberlos visto todos (`drawNext`); la elección y los ya vistos se recuerdan
-en el navegador, y el contador de hechos y bien, solo mientras la página está abierta.
+en el navegador. Sin nota ni contador.
 
 Los exámenes, la práctica rápida y las páginas de ejercicios sortean entre todo el banco, pero su página solo lleva
 la lista de ejercicios: mientras se ve "Preparando el examen…" o "Cargando…", traen

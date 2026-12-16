@@ -5,7 +5,7 @@
 // Antes de empezar se eligen los temas y los niveles; la elección se recuerda en el navegador, y
 // también los ejercicios ya vistos, que no se repiten hasta haberlos visto todos (`drawNext`).
 // "Continuar" está siempre activo, así que sirve también para saltar. "Volver al menú" y el botón
-// de atrás del navegador hacen lo mismo. El contador dura lo que la página abierta.
+// de atrás del navegador hacen lo mismo.
 //
 // Como en el examen, la página solo lleva la lista del banco: cada ejercicio se trae de su página
 // suelta (routes/exercise.astro), y el siguiente se va trayendo mientras se hace el actual.
@@ -22,7 +22,7 @@ const concepts = new Map((await getCollection('conceptos')).map((entry) => [entr
 const all = await getCollection('ejercicios');
 const storage = `csp-practica-rapida:${subject.slug}`;
 const levels = DIFFICULTIES.filter((level) => all.some((exercise) => exercise.data.dificultad === level));
-const messages = Object.fromEntries(['count', 'loading', 'loadError'].map((key) => [key, t(`csp.quick.${key}`)]));
+const messages = Object.fromEntries(['loading', 'loadError'].map((key) => [key, t(`csp.quick.${key}`)]));
 const bank = all.map((exercise) => [exercise.id, exercise.data.dificultad]);
 const fragments = `/${subject.slug}/${locale === 'en' ? 'en/' : ''}${EXERCISE_FRAGMENTS}/`;
 // Un ejercicio de cada tipo de respuesta, para que la página tenga sus estilos y scripts.
@@ -66,7 +66,6 @@ const samples = [...new Map(all.map((exercise) => [exercise.data.tipo, exercise]
 	<div class="csp-quick-bar not-content" hidden>
 		<button type="button" data-action="menu">{t('csp.quick.menu')}</button>
 		<button type="button" class="csp-quick-primary" data-action="next">{t('csp.quick.next')}</button>
-		<span class="csp-quick-count"></span>
 	</div>
 
 	{
@@ -128,8 +127,6 @@ const samples = [...new Map(all.map((exercise) => [exercise.data.tipo, exercise]
 		/** Cambia al volver al menú, para no pintar un ejercicio que llega tarde. */
 		round = 0;
 		shown = 0;
-		done = 0;
-		right = 0;
 
 		connectedCallback() {
 			const seen = read(this.seenKey);
@@ -213,35 +210,14 @@ const samples = [...new Map(all.map((exercise) => [exercise.data.tipo, exercise]
 			topic.textContent = this.picker.titles[item.topic] ?? '';
 			card.querySelector('.csp-exercise-header')?.append(topic);
 
-			// Cada ejercicio cuenta una vez: hecho al comprobarlo o ver la solución; bien, si se
-			// acierta sin haberla visto.
-			let done = false;
-			let right = false;
-			card.addEventListener('csp:exercise', (event) => {
-				const { correct, revealed } = (event as CustomEvent<{ correct: boolean; revealed: boolean }>).detail;
-				if (!done) this.done += 1;
-				done = true;
-				if (correct && !revealed && !right) {
-					this.right += 1;
-					right = true;
-				}
-				this.count();
-			});
-
 			this.menu.hidden = true;
 			this.bar.hidden = false;
 			this.place.replaceChildren(card);
-			this.count();
 			if (!history.state?.cspQuick) history.pushState({ ...history.state, cspQuick: true }, '');
 			card.tabIndex = -1;
 			card.focus({ preventScroll: true });
 			card.scrollIntoView({ block: 'start' });
 			this.upcoming = this.prepare();
-		}
-
-		count() {
-			const text = this.messages.count.replace('{done}', String(this.done)).replace('{right}', String(this.right));
-			(this.querySelector('.csp-quick-count') as HTMLElement).textContent = text;
 		}
 
 		showMenu() {
@@ -344,7 +320,6 @@ const samples = [...new Map(all.map((exercise) => [exercise.data.tipo, exercise]
 		cursor: not-allowed;
 	}
 
-	.csp-quick-count,
 	.csp-quick-status {
 		font-size: var(--sl-text-sm);
 		color: var(--sl-color-gray-2);

@@ -78,7 +78,6 @@
   "csp.quick.start": "Start",
   "csp.quick.next": "Continue",
   "csp.quick.menu": "Back to the menu",
-  "csp.quick.count": "Done: {done} · Right: {right}",
   "csp.quick.loading": "Loading the exercise…",
   "csp.quick.loadError": "The exercise could not be loaded. Check your connection and try again.",
   "csp.calculator.title": "Calculator",
