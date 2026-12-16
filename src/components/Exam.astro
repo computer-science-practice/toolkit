@@ -23,6 +23,7 @@ import { getCollection } from 'astro:content';
 import subject from 'virtual:csp/subject';
 import { DIFFICULTIES, EXERCISE_FRAGMENTS, examAnchor, topicNumber, topicOf } from '../exercises/schema.js';
 import Calculator from './Calculator.astro';
+import TopicPicker from './TopicPicker.astro';
 import Exercise from './exercises/Exercise.astro';
 
 interface Props {
@@ -49,30 +50,14 @@ let counts: Record<string, number> = {};
 let levels: string[] = [];
 let questions = 0;
 let reviewCount = 0;
-let topics: { number: number; label: string; title: string }[] = [];
-let groups: { label?: string; topics: typeof topics }[] = [];
+let topics: number[] = [];
 
 if (final) {
 	counts = Object.fromEntries(DIFFICULTIES.map((level) => [level, preguntas[level] ?? 0]));
 	levels = DIFFICULTIES.filter((level) => counts[level] > 0);
 	current = all.filter((exercise) => levels.includes(exercise.data.dificultad));
 	questions = levels.reduce((sum, level) => sum + counts[level], 0);
-	// Nombre de cada tema: el de su página del temario ("9. Forma normal de Skolem").
-	const pages = new Map((await getCollection('docs')).map((page) => [page.id, page.data]));
-	topics = [...new Set(current.map((exercise) => topicNumber(topicOf(exercise.id))))]
-		.sort((a, b) => a - b)
-		.map((number) => {
-			const page = pages.get(`${locale ? `${locale}/` : ''}temario/tema-${number}`);
-			return { number, label: page?.sidebar.label ?? `${number}`, title: page?.title ?? `${number}` };
-		});
-	const inParts = new Set(subject.parts.flatMap((part) => part.topics));
-	groups = [
-		...subject.parts.map((part) => ({
-			label: part.label[locale === 'en' ? 'en' : 'es'],
-			topics: topics.filter((topic) => part.topics.includes(topic.number)),
-		})),
-		{ topics: topics.filter((topic) => !inParts.has(topic.number)) },
-	].filter((group) => group.topics.length > 0);
+	topics = current.map((exercise) => topicNumber(topicOf(exercise.id)));
 } else {
 	const topic = (await getCollection('temas')).find((entry) => entry.id === tema);
 	const config = topic?.data.examen;
@@ -112,8 +97,6 @@ const finalSummary = t('csp.exam.finalSummary')
 	data-counts={JSON.stringify(counts)}
 	data-levels={JSON.stringify(levels)}
 	data-messages={JSON.stringify(messages)}
-	data-final={final ? subject.slug : undefined}
-	data-titles={final ? JSON.stringify(Object.fromEntries(topics.map((topic) => [topic.number, topic.title]))) : undefined}
 >
 	<div class="csp-exam-intro not-content">
 		<p>{final ? finalSummary : t('csp.exam.summary').replace('{questions}', String(questions))}</p>
@@ -122,43 +105,7 @@ const finalSummary = t('csp.exam.finalSummary')
 		{final && <p>{t('csp.exam.finalTopic')}</p>}
 	</div>
 
-	{
-		final && (
-			<fieldset class="csp-exam-topics not-content">
-				<legend>{t('csp.exam.topics')}</legend>
-				<p class="csp-exam-shortcuts">
-					<button type="button" data-select={topics.map((topic) => topic.number).join(',')}>
-						{t('csp.exam.allTopics')}
-					</button>
-					{groups
-						.filter((group) => group.label)
-						.map((group) => (
-							<button type="button" data-select={group.topics.map((topic) => topic.number).join(',')}>
-								{t('csp.exam.onlyPart').replace('{part}', group.label!)}
-							</button>
-						))}
-				</p>
-				{groups.map((group) => (
-					<div class="csp-exam-group">
-						{group.label && <p class="csp-exam-group-name">{group.label}</p>}
-						<ul>
-							{group.topics.map((topic) => (
-								<li>
-									<label>
-										<input type="checkbox" value={topic.number} checked />
-										{topic.label}
-									</label>
-								</li>
-							))}
-						</ul>
-					</div>
-				))}
-				<p class="csp-exam-topics-empty" role="alert" hidden>
-					{t('csp.exam.noTopics')}
-				</p>
-			</fieldset>
-		)
-	}
+	{final && <TopicPicker topics={topics} legend={t('csp.exam.topics')} storage={`csp-examen-final:${subject.slug}`} />}
 
 	<div class="csp-exam-result not-content" role="status" aria-live="polite" hidden>
 		<p class="csp-exam-grade"></p>
@@ -192,6 +139,9 @@ const finalSummary = t('csp.exam.finalSummary')
 
 <script>
 	import { draw, drawFinal } from '../exercises/draw.js';
+	import { fetchExercise } from '../scripts/fetch-exercise.js';
+	import type { TopicPicker } from '../scripts/topic-picker.js';
+	import '../scripts/topic-picker.js';
 
 	type Card = HTMLElement & { grade(): number };
 
@@ -210,69 +160,26 @@ const finalSummary = t('csp.exam.finalSummary')
 		startButton = this.querySelector('[data-action="start"]') as HTMLButtonElement;
 		submit = this.querySelector('.csp-exam-submit') as HTMLElement;
 		result = this.querySelector('.csp-exam-result') as HTMLElement;
-		/** Examen final: temas que se pueden elegir y dónde se recuerda la elección. */
-		topicsBox = this.querySelector('.csp-exam-topics') as HTMLElement | null;
-		checkboxes = [...this.querySelectorAll<HTMLInputElement>('.csp-exam-topics input[type="checkbox"]')];
-		titles: Record<string, string> = JSON.parse(this.dataset.titles ?? '{}');
+		/** Examen final: menú de los temas que entran. */
+		picker = this.querySelector<TopicPicker>('csp-topic-picker');
 		drawnTopics: number[] = [];
-		storageKey = `csp-examen-final:${this.dataset.final}`;
 
 		connectedCallback() {
 			this.startButton.addEventListener('click', () => this.start());
 			this.querySelector('[data-action="submit"]')?.addEventListener('click', () => this.finish());
-			if (!this.topicsBox) return;
-			this.restoreTopics();
-			this.topicsBox.addEventListener('change', () => this.topicsChanged());
-			this.topicsBox.querySelectorAll<HTMLButtonElement>('[data-select]').forEach((button) =>
-				button.addEventListener('click', () => {
-					const wanted = (button.dataset.select ?? '').split(',');
-					for (const box of this.checkboxes) box.checked = wanted.includes(box.value);
-					this.topicsChanged();
-				}),
-			);
+			if (!this.picker) return;
+			this.picker.addEventListener('csp:topics', () => this.topicsChanged());
+			this.topicsChanged();
 		}
 
-		selectedTopics() {
-			return this.checkboxes.filter((box) => box.checked).map((box) => Number(box.value));
-		}
-
-		restoreTopics() {
-			let saved: unknown;
-			try {
-				saved = JSON.parse(localStorage.getItem(this.storageKey) ?? 'null');
-			} catch {}
-			if (Array.isArray(saved) && saved.some((n) => this.checkboxes.some((box) => box.value === String(n)))) {
-				for (const box of this.checkboxes) box.checked = saved.includes(Number(box.value));
-			}
-			this.topicsChanged(false);
-		}
-
-		/** Sin temas no se puede empezar; la elección se guarda para el próximo intento. */
-		topicsChanged(save = true) {
-			const selected = this.selectedTopics();
-			this.startButton.disabled = selected.length === 0;
-			(this.querySelector('.csp-exam-topics-empty') as HTMLElement).hidden = selected.length > 0;
-			if (!save) return;
-			try {
-				localStorage.setItem(this.storageKey, JSON.stringify(selected));
-			} catch {}
-		}
-
-		/** Trae la tarjeta de un ejercicio de su página suelta. */
-		async fetchExercise(id: string) {
-			const response = await fetch(`${this.fragments}${id}/`);
-			if (!response.ok) throw new Error(`${response.status} ${id}`);
-			const page = new DOMParser().parseFromString(await response.text(), 'text/html');
-			const card = page.querySelector('csp-exercise');
-			if (!card) throw new Error(`sin ejercicio: ${id}`);
-			// Los scripts ya están en la página del examen; los de la página suelta sobran.
-			card.querySelectorAll('script').forEach((script) => script.remove());
-			return document.adoptNode(card);
+		/** Sin temas no se puede empezar. */
+		topicsChanged() {
+			this.startButton.disabled = this.picker!.selected.length === 0;
 		}
 
 		async start() {
-			const drawn = this.topicsBox
-				? drawFinal(this.bank, this.counts, { topics: this.selectedTopics(), levels: this.levels })
+			const drawn = this.picker
+				? drawFinal(this.bank, this.counts, { topics: this.picker.selected, levels: this.levels })
 				: draw(this.bank, this.counts, { levels: this.levels });
 			if (drawn.length === 0) return;
 			this.startButton.disabled = true;
@@ -281,7 +188,7 @@ const finalSummary = t('csp.exam.finalSummary')
 			this.loading.hidden = false;
 			let cards: HTMLElement[];
 			try {
-				cards = await Promise.all(drawn.map((item) => this.fetchExercise(item.id)));
+				cards = await Promise.all(drawn.map((item) => fetchExercise(this.fragments, item.id)));
 			} catch (error) {
 				console.error(error);
 				this.loading.textContent = this.messages.loadError;
@@ -306,7 +213,7 @@ const finalSummary = t('csp.exam.finalSummary')
 			this.result.hidden = true;
 			this.submit.hidden = false;
 			this.startButton.parentElement!.hidden = true;
-			if (this.topicsBox) this.topicsBox.hidden = true;
+			if (this.picker) this.picker.hidden = true;
 			this.questions.querySelector<HTMLElement>('csp-exercise')?.scrollIntoView({ block: 'start' });
 		}
 
@@ -326,11 +233,12 @@ const finalSummary = t('csp.exam.finalSummary')
 			this.submit.hidden = true;
 			this.startButton.textContent = this.startButton.dataset.again ?? this.startButton.textContent;
 			this.startButton.parentElement!.hidden = false;
-			if (this.topicsBox) {
-				this.topicsBox.hidden = false;
+			if (this.picker) {
+				const { titles } = this.picker;
+				this.picker.hidden = false;
 				// Al corregir, cada pregunta dice de qué tema era (durante el examen, no: sería una pista).
 				cards.forEach((card, index) => {
-					const title = this.titles[this.drawnTopics[index]];
+					const title = titles[this.drawnTopics[index]];
 					if (!title) return;
 					const badge = document.createElement('span');
 					badge.className = 'csp-exam-review-badge';
@@ -354,68 +262,6 @@ const finalSummary = t('csp.exam.finalSummary')
 		margin: 0.25rem 0;
 	}
 
-	.csp-exam-topics {
-		margin-block: 1.5rem 0;
-		padding: 1rem 1.25rem;
-		border: 1px solid var(--sl-color-gray-5);
-		border-radius: 0.75rem;
-	}
-
-	.csp-exam-topics[hidden] {
-		display: none;
-	}
-
-	.csp-exam-topics legend {
-		padding-inline: 0.4rem;
-		font-weight: 600;
-		color: var(--sl-color-white);
-	}
-
-	.csp-exam-shortcuts {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem;
-		margin: 0 0 0.75rem;
-	}
-
-	.csp-exam-shortcuts button {
-		padding: 0.2rem 0.8rem;
-		font: inherit;
-		font-size: var(--sl-text-sm);
-		color: var(--sl-color-text-accent);
-		background: transparent;
-		border: 1px solid currentColor;
-		border-radius: 999px;
-		cursor: pointer;
-	}
-
-	.csp-exam-group + .csp-exam-group {
-		margin-top: 0.75rem;
-	}
-
-	.csp-exam-group-name {
-		margin: 0 0 0.25rem;
-		font-size: var(--sl-text-sm);
-		font-weight: 600;
-		color: var(--sl-color-gray-2);
-	}
-
-	.csp-exam-group ul {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-		gap: 0.25rem 1rem;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.csp-exam-group label {
-		display: flex;
-		gap: 0.5rem;
-		align-items: baseline;
-		cursor: pointer;
-	}
-
 	.csp-exam-loading {
 		margin-block: 1.5rem;
 		font-weight: 600;
@@ -423,15 +269,6 @@ const finalSummary = t('csp.exam.finalSummary')
 	}
 
 	.csp-exam-loading[hidden] {
-		display: none;
-	}
-
-	.csp-exam-topics-empty {
-		margin: 0.75rem 0 0;
-		color: var(--sl-color-red);
-	}
-
-	.csp-exam-topics-empty[hidden] {
 		display: none;
 	}
 

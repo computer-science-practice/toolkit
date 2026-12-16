@@ -88,6 +88,7 @@ const samples = [...new Map(exercises.map((exercise) => [exercise.data.tipo, exe
 
 <script>
 	import { draw } from '../exercises/draw.js';
+	import { fetchExercise } from '../scripts/fetch-exercise.js';
 
 	class ExerciseList extends HTMLElement {
 		bank = (JSON.parse(this.dataset.bank ?? '[]') as [string, string][]).map(([path, level]) => ({
@@ -125,22 +126,6 @@ const samples = [...new Map(exercises.map((exercise) => [exercise.data.tipo, exe
 			else this.render([id]);
 		}
 
-		/**
-		 * Trae la tarjeta de un ejercicio de su página suelta, que usa el ancla del examen
-		 * (`pregunta-<tema>-<nombre>`): aquí se cambia por la de la práctica.
-		 */
-		async fetchExercise(item: { id: string; path: string }) {
-			const response = await fetch(`${this.fragments}${item.path}/`);
-			if (!response.ok) throw new Error(`${response.status} ${item.path}`);
-			const examAnchor = `pregunta-${item.path.replace('/', '-')}`;
-			const html = (await response.text()).replaceAll(examAnchor, item.id);
-			const card = new DOMParser().parseFromString(html, 'text/html').querySelector('csp-exercise');
-			if (!card) throw new Error(`sin ejercicio: ${item.path}`);
-			// Los scripts ya están en esta página; los de la página suelta sobran.
-			card.querySelectorAll('script').forEach((script) => script.remove());
-			return document.adoptNode(card);
-		}
-
 		async render(required: string[] = []) {
 			const round = ++this.round;
 			const drawn = draw(this.bank, this.counts, { levels: this.levels, required });
@@ -150,7 +135,7 @@ const samples = [...new Map(exercises.map((exercise) => [exercise.data.tipo, exe
 			if (redraw) redraw.disabled = true;
 			let cards: HTMLElement[];
 			try {
-				cards = await Promise.all(drawn.map((item) => this.fetchExercise(item)));
+				cards = await Promise.all(drawn.map((item) => fetchExercise(this.fragments, item.path, item.id)));
 			} catch (error) {
 				if (round !== this.round) return;
 				console.error(error);

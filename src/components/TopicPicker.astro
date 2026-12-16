@@ -1,0 +1,155 @@
+---
+// Menú de temas: una casilla por tema, agrupadas por bloque, con atajos para marcarlos todos o los
+// de un bloque. Lo usan el examen final y la práctica rápida. El comportamiento está en
+// scripts/topic-picker.js.
+import { getCollection } from 'astro:content';
+import subject from 'virtual:csp/subject';
+
+interface Props {
+	/** Números de los temas que se pueden elegir (puede haber repetidos). */
+	topics: number[];
+	/** Título del recuadro. */
+	legend: string;
+	/** Clave con la que se recuerda la elección en el navegador. */
+	storage: string;
+}
+
+const { legend, storage } = Astro.props;
+const t = (key: string) => Astro.locals.t(key as any) as string;
+const locale = Astro.locals.starlightRoute.locale;
+
+// Nombre de cada tema: el de su página del temario ("9. Forma normal de Skolem").
+const pages = new Map((await getCollection('docs')).map((page) => [page.id, page.data]));
+const topics = [...new Set(Astro.props.topics)]
+	.sort((a, b) => a - b)
+	.map((number) => {
+		const page = pages.get(`${locale ? `${locale}/` : ''}temario/tema-${number}`);
+		return { number, label: page?.sidebar.label ?? `${number}`, title: page?.title ?? `${number}` };
+	});
+const titles = Object.fromEntries(topics.map((topic) => [topic.number, topic.title]));
+const inParts = new Set(subject.parts.flatMap((part) => part.topics));
+const groups: { label?: string; topics: typeof topics }[] = [
+	...subject.parts.map((part) => ({
+		label: part.label[locale === 'en' ? 'en' : 'es'],
+		topics: topics.filter((topic) => part.topics.includes(topic.number)),
+	})),
+	{ topics: topics.filter((topic) => !inParts.has(topic.number)) },
+].filter((group) => group.topics.length > 0);
+---
+
+<csp-topic-picker data-storage={storage} data-titles={JSON.stringify(titles)}>
+	<fieldset class="csp-topics not-content">
+		<legend>{legend}</legend>
+		<p class="csp-topics-shortcuts">
+			<button type="button" data-select={topics.map((topic) => topic.number).join(',')}>{t('csp.exam.allTopics')}</button>
+			{
+				groups
+					.filter((group) => group.label)
+					.map((group) => (
+						<button type="button" data-select={group.topics.map((topic) => topic.number).join(',')}>
+							{t('csp.exam.onlyPart').replace('{part}', group.label!)}
+						</button>
+					))
+			}
+		</p>
+		{
+			groups.map((group) => (
+				<div class="csp-topics-group">
+					{group.label && <p class="csp-topics-group-name">{group.label}</p>}
+					<ul>
+						{group.topics.map((topic) => (
+							<li>
+								<label>
+									<input type="checkbox" value={topic.number} checked />
+									{topic.label}
+								</label>
+							</li>
+						))}
+					</ul>
+				</div>
+			))
+		}
+		<p class="csp-topics-empty" role="alert" hidden>{t('csp.exam.noTopics')}</p>
+	</fieldset>
+</csp-topic-picker>
+
+<script>
+	import '../scripts/topic-picker.js';
+</script>
+
+<style>
+	csp-topic-picker {
+		display: block;
+	}
+
+	csp-topic-picker[hidden] {
+		display: none;
+	}
+
+	.csp-topics {
+		margin-block: 1.5rem 0;
+		padding: 1rem 1.25rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.75rem;
+	}
+
+	.csp-topics legend {
+		padding-inline: 0.4rem;
+		font-weight: 600;
+		color: var(--sl-color-white);
+	}
+
+	.csp-topics-shortcuts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin: 0 0 0.75rem;
+	}
+
+	.csp-topics-shortcuts button {
+		padding: 0.2rem 0.8rem;
+		font: inherit;
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-text-accent);
+		background: transparent;
+		border: 1px solid currentColor;
+		border-radius: 999px;
+		cursor: pointer;
+	}
+
+	.csp-topics-group + .csp-topics-group {
+		margin-top: 0.75rem;
+	}
+
+	.csp-topics-group-name {
+		margin: 0 0 0.25rem;
+		font-size: var(--sl-text-sm);
+		font-weight: 600;
+		color: var(--sl-color-gray-2);
+	}
+
+	.csp-topics-group ul {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+		gap: 0.25rem 1rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.csp-topics-group label {
+		display: flex;
+		gap: 0.5rem;
+		align-items: baseline;
+		cursor: pointer;
+	}
+
+	.csp-topics-empty {
+		margin: 0.75rem 0 0;
+		color: var(--sl-color-red);
+	}
+
+	.csp-topics-empty[hidden] {
+		display: none;
+	}
+</style>
