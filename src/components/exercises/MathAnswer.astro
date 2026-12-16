@@ -57,13 +57,22 @@ const symbols = [
 	...(exercise.constante ? [{ insert: 'C', label: null, show: 'C' }] : []),
 ];
 
+/** Solo los mensajes que puede dar este ejercicio: cada uno viaja en su página. */
+const reasons = [
+	'missing', 'extra', 'none', 'some',
+	...(exercise.complejo || exercise.angulo ? ['degrees'] : []),
+	...(variant === 'base' ? ['zero', 'outside', 'dependent', 'fewVectors', 'orthogonal', 'unit'] : []),
+	...(variant === 'ecuaciones' ? ['fewEquations'] : []),
+	...(variant === 'parametrica' ? ['fewParameters'] : []),
+	...(exercise.diagonaliza ? ['singular'] : []),
+];
 const messageKeys = [
 	'preview',
 	'item',
 	'cellLabel',
-	...['missing', 'extra', 'none', 'some', 'degrees', 'zero', 'outside', 'dependent', 'fewVectors', 'orthogonal', 'unit', 'fewEquations', 'fewParameters', 'singular'].map((reason) => `reason.${reason}`),
+	...reasons.map((reason) => `reason.${reason}`),
 	...(exercise.forma ? [`form.${exercise.forma}`] : []),
-	...['empty', 'syntax', 'parenthesis', 'unknown', 'arguments', 'math', 'overflow', 'separator', 'bracket', 'infinity', 'order', 'size', 'rows', 'dimension', 'equation', 'linear', 'parameter'].map(
+	...['empty', 'syntax', 'parenthesis', 'unknown', 'arguments', 'math', 'overflow', 'separator', 'bracket', 'infinity', 'order', 'size', 'rows', 'dimension', ...(variant === 'ecuaciones' ? ['equation', 'linear'] : []), ...(variant === 'parametrica' ? ['parameter'] : [])].map(
 		(code) => `error.${code}`,
 	),
 ];
