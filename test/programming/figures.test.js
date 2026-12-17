@@ -77,3 +77,26 @@ test('el dibujo de la memoria se describe con palabras', () => {
 	assert.match(memoryAt(source, 'c', 'es', { line: 3 }, interpreter), /aria-label="Memoria\. main: a = 5; v = \[1, 0\]; c = sin valor\. zero: p = apunta a a\."/);
 	assert.throws(() => memoryAt(source, 'c', 'es', { line: 3, time: 2 }, interpreter), /no pasa 2 veces/);
 });
+
+test('memoria: en una lista doble, los nodos salen en orden y las flechas de vuelta van por encima', () => {
+	const source = `#include <stdio.h>
+#include <stdlib.h>
+typedef struct node { int item; struct node *next; struct node *prev; } tNode;
+int main() {
+tNode *first = malloc(sizeof(tNode)), *last = malloc(sizeof(tNode)), *fresh = malloc(sizeof(tNode));
+first->item = 3; first->prev = NULL; first->next = last;
+last->item = 8; last->next = NULL; last->prev = first;
+fresh->item = 5; fresh->next = last; fresh->prev = first;
+printf("%d", fresh->item);
+free(first); free(last); free(fresh);
+return 0;
+}
+`;
+	const svg = memoryAt(source, 'c', 'es', { line: 9 }, interpreter);
+	const at = (/** @type {string} */ value) => [...(new RegExp(`x="([\\d.]+)" y="([\\d.]+)" text-anchor="middle">${value}<`).exec(svg) ?? [])].slice(1).map(Number);
+	const [three, eight, five] = [at('3'), at('8'), at('5')];
+	assert.ok(three[0] < eight[0] && three[1] === eight[1] && five[1] > three[1]);
+	// La de vuelta, con esquinas: sale por la derecha y entra por arriba.
+	assert.equal((svg.match(/Q/g) ?? []).length, 3);
+	assert.doesNotMatch(svg, /NaN|undefined|="-|[ML ]-\d/);
+});

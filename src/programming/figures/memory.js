@@ -146,34 +146,82 @@ export function drawMemory(picture, lang, before = null) {
 	const start = left + COLUMN;
 	/** Los recuadros de los bloques: una flecha que tendría que pasar por encima de alguno los rodea. @type {{ x: number; y: number; width: number; height: number }[]} */
 	const blocks = [];
+	/** De qué bloque es cada recuadro. @type {string[]} */
+	const ids = [];
+	const inHeap = new Set(picture.heap.map((block) => idOf(block.view.at)));
+	/** Las flechas que vuelven atrás, a un bloque anterior o a una variable: van por encima. @type {Map<string, { exit: number; lane: number }[]>} */
+	const returns = new Map();
 	let right = left;
 	y = 1;
 	for (const row of heap) {
+		/** @type {{ id: string; links: string[]; part: Part; x: number }[][]} */
+		const lines = [[]];
 		let x = start;
-		let height = 0;
-		for (const { part: drawn } of row) {
+		for (const { block, part: drawn } of row) {
 			if (x > start && x + drawn.width > start + MAX_WIDTH) {
 				x = start;
-				y += height + 22;
-				height = 0;
+				lines.push([]);
 			}
-			body += drawn.draw(x, y);
-			blocks.push({ x, y, width: drawn.width, height: drawn.height });
-			right = Math.max(right, x + drawn.width);
+			/** @type {typeof lines[number]} */ (lines.at(-1)).push({ id: idOf(block.view.at), links: pointersOf(block.view), part: drawn, x });
 			x += drawn.width + 34;
-			height = Math.max(height, drawn.height);
 		}
-		y += height + 18;
+		lines.forEach((line, index) => {
+			/** @type {{ key: string; from: number; to: number; exit: number }[]} */
+			const back = line.flatMap(({ id, links, part: { width }, x: at }, place) => {
+				let exits = 0;
+				return links.flatMap((to) => {
+					const earlier = line.slice(0, place).find((other) => other.id === to);
+					if (!earlier && (inHeap.has(to) || index > 0)) return [];
+					const exit = at + width + 8 + 6 * exits++;
+					return [{ key: `${id}>${earlier ? to : ''}`, from: earlier ? earlier.x + earlier.part.width / 2 : left, to: exit, exit }];
+				});
+			});
+			// Las más cortas, más abajo: así se cruzan menos.
+			/** @type {typeof back[]} */
+			const lanes = [];
+			for (const link of [...back].sort((a, b) => a.to - a.from - (b.to - b.from))) {
+				let lane = lanes.findIndex((others) => others.every(({ from, to }) => link.to < from || to < link.from));
+				if (lane < 0) lane = lanes.push([]) - 1;
+				lanes[lane].push(link);
+			}
+			const above = lanes.length ? 14 + 7 * (lanes.length - 1) : 0;
+			y += above;
+			for (const link of back) {
+				const lane = y - 11 - 7 * lanes.findIndex((others) => others.includes(link));
+				returns.set(link.key, [...(returns.get(link.key) ?? []), { exit: link.exit, lane }]);
+			}
+			for (const { id, part: drawn, x: at } of line) {
+				body += drawn.draw(at, y);
+				blocks.push({ x: at, y, width: drawn.width, height: drawn.height });
+				ids.push(id);
+				right = Math.max(right, at + drawn.width);
+			}
+			y += Math.max(...line.map(({ part: { height } }) => height)) + (index < lines.length - 1 ? 22 : 18);
+		});
 		bottom = Math.max(bottom, y - 18);
 	}
 
 	let turns = 0;
 	let lanes = 0;
+	let entries = 0;
 	for (const { x, y: from, to } of arrows) {
 		const box = places.get(to) ?? places.get(to.replace(/:.*/, ':0'));
 		if (!box) continue;
 		const target = blocks.find((block) => block.x <= box.x && box.x < block.x + block.width && block.y <= box.y && box.y < block.y + block.height);
 		const middle = box.y + box.height / 2;
+		const source = blocks.findIndex((block) => block.x <= x && x < block.x + block.width && block.y <= from && from < block.y + block.height);
+		if (source >= 0 && (!target || (box.x === target.x && box.y === target.y))) {
+			const way = returns.get(`${ids[source]}>${target ? idOf(to) : ''}`)?.shift();
+			if (way) {
+				if (target) body += route([[x, from], [way.exit, from], [way.exit, way.lane], [target.x + target.width / 2, way.lane], [target.x + target.width / 2, target.y]]);
+				else {
+					const turn = left + 12 + 7 * entries++;
+					body += route([[x, from], [way.exit, from], [way.exit, way.lane], [turn, way.lane], [turn, middle], [box.x + box.width, middle]]);
+				}
+				right = Math.max(right, way.exit);
+				continue;
+			}
+		}
 		const between = target ? blocks.filter((block) => block !== target && block.x > x && block.x + block.width < target.x && block.y < Math.max(from, middle) && block.y + block.height > Math.min(from, middle)) : [];
 		if (target && between.length) {
 			const lane = Math.max(from, ...[target, ...between].map((block) => block.y + block.height)) + 12 + 8 * lanes++;
@@ -200,16 +248,22 @@ function padded(inner) {
 	return { width: inner.width + 12, height: inner.height + 12, draw: (x, y) => `${rect(x, y, inner.width + 12, inner.height + 12, 'memoria-estructura', 6)}${inner.draw(x + 6, y + 6)}` };
 }
 
+/** De qué bloque es una casilla. @param {string} at */
+const idOf = (at) => at.split(':')[0];
+
+/** A qué bloques apunta lo que hay en una parte del dibujo. @param {View} view @returns {string[]} */
+const pointersOf = (view) => (view.kind === 'cell' ? (view.to ? [idOf(view.to)] : []) : view.kind === 'array' ? view.items.flatMap(pointersOf) : view.fields.flatMap((field) => pointersOf(field.view)));
+
 /** Los bloques reservados, por filas: cada uno detrás del que apunta a él. @param {Picture} picture */
 function rows({ frames, heap }) {
-	const at = (/** @type {string} */ to) => to.split(':')[0];
-	/** @param {View} view @returns {string[]} */
-	const pointers = (view) => (view.kind === 'cell' ? (view.to ? [at(view.to)] : []) : view.kind === 'array' ? view.items.flatMap(pointers) : view.fields.flatMap((field) => pointers(field.view)));
+	const [at, pointers] = [idOf, pointersOf];
 	const blocks = new Map(heap.map((block) => [at(block.view.at), block]));
 	const linked = new Set(heap.flatMap((block) => pointers(block.view).filter((to) => to !== at(block.view.at))));
 	// Primero, lo que cuelga de una variable; al final, lo que ya no alcanza nadie.
 	const named = frames.flatMap(({ variables }) => variables.flatMap(({ view }) => pointers(view)));
-	const starts = [...named.filter((id) => !linked.has(id)), ...[...blocks.keys()].filter((id) => !linked.has(id)), ...named, ...blocks.keys()];
+	// En una lista doble se apuntan unos a otros: se empieza por el que nombra la primera variable.
+	const both = (/** @type {string} */ id) => blocks.has(id) && pointers(/** @type {(typeof heap)[number]} */ (blocks.get(id)).view).some((to) => to !== id && blocks.has(to) && pointers(/** @type {(typeof heap)[number]} */ (blocks.get(to)).view).includes(id));
+	const starts = [...named.filter(both), ...named.filter((id) => !linked.has(id)), ...[...blocks.keys()].filter((id) => !linked.has(id)), ...named, ...blocks.keys()];
 	/** @type {(typeof heap)[]} */
 	const found = [];
 	for (const first of starts) {
@@ -239,6 +293,22 @@ function arrow(x, y, box, edge, bend) {
 	// De una variable a otra, o hacia atrás: se rodea por la derecha.
 	if (box.slot) return [line([side + 20, y], [box.x + box.width / 2, box.y - 34], [box.x + box.width / 2, box.y], [0, 1]), side];
 	return [line([side + 14, y], [side + 14, middle], [box.x + box.width, middle], [-1, 0]), side + 4];
+}
+
+/** Una flecha de tramos rectos con las esquinas redondeadas. @param {number[][]} points */
+function route(points) {
+	const last = points.length - 1;
+	const [tx, ty] = points[last];
+	const [dx, dy] = [Math.sign(tx - points[last - 1][0]), Math.sign(ty - points[last - 1][1])];
+	const bends = points.slice(1, last).map(([x, y], index) => {
+		const towards = (/** @type {number[]} */ [ox, oy]) => {
+			const size = Math.hypot(ox - x, oy - y) || 1;
+			const near = Math.min(6, size / 2);
+			return `${round(x + ((ox - x) / size) * near)} ${round(y + ((oy - y) / size) * near)}`;
+		};
+		return `L${towards(points[index])}Q${round(x)} ${round(y)} ${towards(points[index + 2])}`;
+	});
+	return `<path class="memoria-flecha" d="M${round(points[0][0])} ${round(points[0][1])}${bends.join('')}L${round(tx - 5 * dx)} ${round(ty - 5 * dy)}"/><path class="memoria-punta" d="M${round(tx)} ${round(ty)}L${round(tx - 8 * dx - 4.5 * dy)} ${round(ty - 8 * dy - 4.5 * dx)}L${round(tx - 8 * dx + 4.5 * dy)} ${round(ty - 8 * dy + 4.5 * dx)}Z"/>`;
 }
 
 /** Una flecha que pasa por debajo de los bloques y entra en el suyo desde abajo. @param {number} x @param {number} y @param {{ x: number; y: number; width: number; height: number }} target @param {number} lane */
