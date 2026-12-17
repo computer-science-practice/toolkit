@@ -44,6 +44,16 @@ import { written } from './written.js';
  * @property {Step[]} steps Vacío si no se han pedido.
  * @property {boolean} cut Había más pasos de los que se guardan.
  * @property {ProgramError[]} warnings Memoria que se ha quedado sin liberar.
+ * @property {Made[]} calls Las llamadas a funciones del programa desde el principal, con las que hace cada una. Vacío si no se han pedido.
+ */
+/**
+ * Una llamada a una función del programa.
+ * @typedef {object} Made
+ * @property {string} name
+ * @property {string[]} args Lo que recibe: el valor, o el nombre del parámetro si es un vector, una estructura,
+ *   un puntero o un parámetro de salida.
+ * @property {string | null} result Lo que devuelve, si es un valor suelto.
+ * @property {Made[]} calls Las llamadas que hace, en orden.
  */
 
 const MAX_STEPS = 1_000_000;
@@ -53,12 +63,12 @@ const MAX_CELLS = 1_000_000;
 
 /**
  * @param {import('./ast.js').Program} program Comprobado y sin errores.
- * @param {{ input?: string; maxSteps?: number; record?: number }} [options] `record`: cuántos pasos se
- *   guardan como mucho; 0, ninguno.
+ * @param {{ input?: string; maxSteps?: number; record?: number; calls?: boolean }} [options] `record`: cuántos pasos se
+ *   guardan como mucho; 0, ninguno. `calls`: guardar las llamadas.
  * @returns {Result}
  */
-export function execute(program, { input = '', maxSteps = MAX_STEPS, record = 0 } = {}) {
-	const machine = new Machine(program, input, maxSteps, record);
+export function execute(program, { input = '', maxSteps = MAX_STEPS, record = 0, calls = false } = {}) {
+	const machine = new Machine(program, input, maxSteps, record, calls);
 	/** @type {ProgramError | null} */
 	let error = null;
 	try {
@@ -69,18 +79,20 @@ export function execute(program, { input = '', maxSteps = MAX_STEPS, record = 0 
 		else if (thrown instanceof ProgramError) error = thrown;
 		else throw thrown;
 	}
-	return { output: machine.output, error, steps: machine.steps, cut: machine.cut, warnings: error ? [] : machine.leaks() };
+	return { output: machine.output, error, steps: machine.steps, cut: machine.cut, warnings: error ? [] : machine.leaks(), calls: machine.calls ?? [] };
 }
 
 class Machine {
-	/** @param {import('./ast.js').Program} program @param {string} input @param {number} maxSteps @param {number} record */
-	constructor(program, input, maxSteps, record) {
+	/** @param {import('./ast.js').Program} program @param {string} input @param {number} maxSteps @param {number} record @param {boolean} calls */
+	constructor(program, input, maxSteps, record, calls) {
 		this.program = program;
 		this.input = input.replace(/\r\n?/g, '\n');
 		this.at = 0;
 		this.output = '';
 		this.maxSteps = maxSteps;
 		this.record = record;
+		/** Las llamadas de la función en marcha, si se guardan. @type {Made[] | null} */
+		this.calls = calls ? [] : null;
 		this.count = 0;
 		/** @type {Step[]} */
 		this.steps = [];
@@ -592,15 +604,38 @@ class Machine {
 		if (this.frames.length > MAX_DEPTH) throw this.tooDeep();
 		this.frames.push({ name: called.name, position: called.position, slots, live });
 		const loops = this.loops.splice(0);
+		const before = this.calls;
+		const made = before && this.made(called, live);
+		if (made) {
+			before.push(made);
+			this.calls = made.calls;
+		}
 		this.result = undefined;
 		const exit = this.block(/** @type {import('./ast.js').Block} */ (called.body).body);
 		this.loops.push(...loops);
 		this.forget(live, 0);
 		this.frames.pop();
+		this.calls = before;
 		const { result } = this;
 		if (called.returns.kind === 'void') return 0;
 		if (exit !== 'return' || result === undefined) throw new ProgramError('no-return', called.position, { name: called.name });
+		if (made) made.result = this.single(called.returns, result);
 		return result;
+	}
+
+	/** Una llamada que empieza, con lo que recibe. @param {Function} called @param {{ name: string; place: Place; alias?: boolean }[]} live @returns {Made} */
+	made({ name, params }, live) {
+		const args = params.map(({ type }, index) => {
+			const { place, alias, name: param } = live[index];
+			return (alias ? null : this.single(type, place.block.cells[place.offset])) ?? param;
+		});
+		return { name, args, result: null, calls: [] };
+	}
+
+	/** Un valor suelto, como se ve en la tabla; `null`, si no lo es. @param {Type} type @param {Value | undefined} value */
+	single(type, value) {
+		if (type.kind === 'array' || type.kind === 'record' || value === undefined || value instanceof Pointer || Array.isArray(value)) return null;
+		return show(type, [value], 0, this.isC);
 	}
 
 	/** @param {import('./ast.js').Binary} node @returns {number | Pointer} */
@@ -738,8 +773,7 @@ class Machine {
 		try {
 			const { type, block, offset } = this.place(node);
 			const value = block.cells[offset];
-			if (type.kind === 'array' || type.kind === 'record' || value === undefined || value instanceof Pointer) return null;
-			return show(type, block.cells, offset, this.isC);
+			return this.single(type, value);
 		} catch (error) {
 			// La parte de la condición que no se ha mirado: `p->x` en `p != NULL && p->x > 0`.
 			if (error instanceof ProgramError) return null;
