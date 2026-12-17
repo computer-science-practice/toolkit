@@ -241,6 +241,11 @@ Los programas van en `src/programs/` de la asignatura: `nombre.pseudo`, `nombre.
 - `Llamadas.astro`: árbol de llamadas de una función recursiva, con lo que recibe y lo que devuelve cada
   una. Como mucho, 31 llamadas. En los ejercicios, `figura: { llamadas: … }` (las opciones, en
   `figures/calls.js`).
+- `Pasos.astro`: las veces que se ejecuta cada línea de una función con varios tamaños de los datos. Si se da
+  la fórmula de los pasos, se comprueba con lo contado; si no cuadra, la web no compila. En los ejercicios,
+  `figura: { pasos: … }`, y se puede ocultar un tamaño, los totales o la fórmula.
+- `Crecimiento.astro`: gráfica de los pasos de hasta cuatro programas según el tamaño. En los ejercicios,
+  `figura: { crecimiento: … }`. Las opciones de los dos, en `figures/steps.js`.
 
 Los tipos de ejercicio son `salida` (¿qué muestra?), `completar`, `corregir` y `escribir`, que no sale en los
 exámenes. Sus esquemas se añaden en `src/content.config.ts`:
