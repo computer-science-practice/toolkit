@@ -1,0 +1,71 @@
+---
+// "Encontrar el error" y "Escribir": el editor de `Programa.astro`, con el programa que falla o el punto de
+// partida. Se corrige ejecutándolo con cada caso y comparando lo que sale con la solución.
+import Programa from '../Programa.astro';
+import { run, visible } from '../../exercises/check.js';
+import '../../styles/ejercicios.css';
+
+interface Props {
+	exercise: any;
+	lang: 'es' | 'en';
+	paragraphs: (text: string) => string;
+}
+
+const { exercise, lang, paragraphs } = Astro.props;
+const t = (key: string) => Astro.locals.t(`programacion.exercise.${key}` as any) as string;
+const language = exercise.lenguaje;
+const source = exercise.programa[lang].trimEnd();
+const solution = exercise.solucion[lang].trimEnd();
+const [input] = exercise.casos;
+const writing = exercise.tipo === 'escribir';
+---
+
+<csp-programa-respuesta
+	class="ejercicio-programa not-content"
+	data-csp-answer
+	data-source={source}
+	data-language={language}
+	data-solution={solution}
+	data-inputs={JSON.stringify(exercise.casos)}
+	data-statement={writing && language === 'c' ? exercise.enunciado[lang] : undefined}
+>
+	<p>{t(language === 'c' ? 'in.c' : 'in.pseudocode')}</p>
+	{
+		writing && (
+			<div class="ejercicio-ejemplo">
+				{input.trim() && (
+					<div>
+						<p>{t('example.input')}</p>
+						<pre class="codigo codigo-suelto"><code>{input.trimEnd()}</code></pre>
+					</div>
+				)}
+				<div>
+					<p>{t('example.output')}</p>
+					<pre class="codigo codigo-suelto"><code>{visible(run(solution, language, input).output)}</code></pre>
+				</div>
+			</div>
+		)
+	}
+	<Programa {...{ [language === 'c' ? 'c' : 'pseudocodigo']: source }} entrada={input} lang={lang} />
+	{
+		writing && (
+			<details class="ejercicio-aviso">
+				<summary>{t('notice.title')}</summary>
+				<Fragment set:html={paragraphs(t('notice'))} />
+			</details>
+		)
+	}
+	{writing && language === 'c' && <button type="button" class="ejercicio-descargar">{t('download')}</button>}
+	<p class="ejercicio-mensaje" aria-live="polite"></p>
+	<div class="ejercicio-comparacion" hidden>
+		<div class="ejercicio-con-entrada"><p>{t('case.input')}</p><pre class="codigo codigo-suelto ejercicio-salida"></pre></div>
+		<div><p>{t('case.yours')}</p><pre class="codigo codigo-suelto ejercicio-salida"></pre></div>
+		<div><p>{t('case.expected')}</p><pre class="codigo codigo-suelto ejercicio-salida"></pre></div>
+	</div>
+</csp-programa-respuesta>
+
+<script>
+	import { ProgramFix } from '../../scripts/program-answers.js';
+
+	if (!customElements.get('csp-programa-respuesta')) customElements.define('csp-programa-respuesta', ProgramFix);
+</script>

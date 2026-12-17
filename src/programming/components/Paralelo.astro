@@ -1,0 +1,51 @@
+---
+// El mismo programa en pseudocódigo y en C, uno al lado del otro, con las líneas que se corresponden a la
+// misma altura y con el mismo número. Una línea que no cabe sigue debajo, sangrada:
+//
+//   <Paralelo nombre="tema-1/saludo" grupos="0:2 1:1 2:2 1:2" />
+//
+// Cada grupo son tantas líneas del pseudocódigo y tantas de C; entre todos tienen que cubrir los dos
+// programas. Las líneas en blanco también cuentan. En el móvil, un programa queda debajo del otro.
+// El programa está en `src/programs/`, como los de `Programa.astro`.
+import { highlightLines } from '../language/highlight.js';
+import { pairLines } from '../figures/parallel.js';
+import { programFile } from '../programs.js';
+import '../styles/codigo.css';
+import '../styles/figuras.css';
+
+interface Props {
+	nombre: string;
+	grupos: string;
+}
+
+const { nombre, grupos } = Astro.props;
+const lang = Astro.currentLocale === 'en' ? 'en' : 'es';
+const t = (key: string) => Astro.locals.t(`programacion.editor.${key}` as any) as string;
+const lines = (extension: 'pseudo' | 'c', language: 'pseudocode' | 'c') => {
+	const source = programFile(nombre, extension, lang);
+	if (source === undefined) throw new Error(`<Paralelo>: no hay ningún programa "${nombre}.${extension}" en src/programs/.`);
+	return highlightLines(source.trimEnd(), language);
+};
+const { pseudocode, c, rows } = pairLines(lines('pseudo', 'pseudocode'), lines('c', 'c'), grupos, nombre);
+---
+
+<div class="paralelo not-content" style={`--filas: ${rows + 1}`}>
+	{
+		(
+			[
+				['pseudocode', pseudocode],
+				['c', c],
+			] as const
+		).map(([language, parts]) => (
+			<div class="paralelo-lado codigo" role="group" aria-label={t(language)}>
+				<p>{t(language)}</p>
+				{parts.map(({ number, lines }) => (
+					<div class:list={['paralelo-grupo', { 'paralelo-vacio': lines.length === 0 }]}>
+						<span aria-hidden="true">{number}</span>
+						<pre><code>{lines.map((line) => <span style={`--sangria: ${line.search(/\S|$/)}`} set:html={line || ' '} />)}</code></pre>
+					</div>
+				))}
+			</div>
+		))
+	}
+</div>

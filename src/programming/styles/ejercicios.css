@@ -1,0 +1,114 @@
+/* Ejercicios con programas. */
+
+.ejercicio-programa {
+	display: grid;
+	gap: 0.5rem;
+	margin-top: 1rem;
+}
+
+.ejercicio-programa > * {
+	min-width: 0;
+	margin: 0;
+}
+
+.ejercicio-programa [hidden],
+.ejercicio-mensaje:empty {
+	display: none;
+}
+
+.ejercicio-programa > :is(label, p),
+.ejercicio-programa :is(.ejercicio-ejemplo, .ejercicio-comparacion, .ejercicio-aviso) p {
+	font-size: var(--sl-text-sm);
+	color: var(--sl-color-gray-2);
+}
+
+.ejercicio-programa > label {
+	margin-top: 0.5rem;
+	font-weight: 600;
+	color: var(--sl-color-white);
+}
+
+.ejercicio-programa > .ejercicio-mensaje {
+	font-size: var(--sl-text-base);
+	color: var(--sl-color-white);
+}
+
+.ejercicio-programa .ejercicio-salida {
+	font-family: var(--mono);
+	font-size: 0.8125rem;
+	line-height: 1.375rem;
+	color: var(--sl-color-white);
+}
+
+.ejercicio-programa > textarea,
+.ejercicio-programa .codigo-suelto input {
+	border: 1px solid var(--sl-color-gray-3);
+	border-radius: 0.375rem;
+	background: var(--sl-color-black);
+	font-family: var(--__sl-font-mono, ui-monospace, Menlo, Consolas, monospace);
+	color: var(--sl-color-white);
+}
+
+.ejercicio-programa > textarea {
+	box-sizing: border-box;
+	width: 100%;
+	padding: 0.5rem 0.75rem;
+	font-size: var(--sl-text-sm);
+	line-height: 1.6;
+	white-space: pre;
+	resize: vertical;
+}
+
+.ejercicio-programa .codigo-suelto input {
+	max-width: 100%;
+	padding: 0 0.375rem;
+	font-size: inherit;
+	line-height: 1.375rem;
+}
+
+.ejercicio-programa > textarea:focus-visible,
+.ejercicio-programa .codigo-suelto input:focus-visible {
+	outline: 2px solid var(--sl-color-text-accent);
+	outline-offset: 1px;
+}
+
+.ejercicio-ejemplo,
+.ejercicio-comparacion {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+	gap: 0.75rem;
+}
+
+.ejercicio-programa :is(.ejercicio-ejemplo, .ejercicio-comparacion) > div {
+	min-width: 0;
+}
+
+.ejercicio-programa :is(.ejercicio-ejemplo, .ejercicio-comparacion) :is(p, pre) {
+	margin: 0 0 0.25rem;
+}
+
+.ejercicio-aviso summary {
+	font-size: var(--sl-text-sm);
+	color: var(--sl-color-gray-2);
+	cursor: pointer;
+}
+
+.ejercicio-aviso p {
+	margin: 0.5rem 0 0;
+}
+
+.ejercicio-descargar {
+	justify-self: start;
+	padding: 0.375rem 0.875rem;
+	border: 1px solid var(--sl-color-gray-4);
+	border-radius: 0.375rem;
+	background: none;
+	font: inherit;
+	font-size: var(--sl-text-sm);
+	color: var(--sl-color-white);
+	cursor: pointer;
+}
+
+.ejercicio-descargar:hover {
+	border-color: var(--sl-color-text-accent);
+}

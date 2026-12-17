@@ -1,0 +1,25 @@
+/* Colores del código. */
+.codigo {
+	--codigo-palabra: var(--sl-color-text-accent);
+	--codigo-tipo: #7cc7ff;
+	--codigo-numero: #ffb86b;
+	--codigo-texto: #f2a2d0;
+	--codigo-comentario: #a3a9b5;
+	--fondo-codigo: var(--sl-color-gray-6);
+	--mono: var(--__sl-font-mono, ui-monospace, Menlo, Consolas, monospace);
+}
+
+[data-theme='light'] .codigo {
+	--codigo-tipo: #0b5ea8;
+	--codigo-numero: #9a4a00;
+	--codigo-texto: #a3246c;
+	--codigo-comentario: #59606c;
+	--fondo-codigo: var(--sl-color-gray-7);
+}
+
+.codigo-keyword { color: var(--codigo-palabra); font-weight: 600; }
+.codigo-type { color: var(--codigo-tipo); }
+.codigo-directive { color: var(--codigo-tipo); }
+.codigo-number { color: var(--codigo-numero); }
+.codigo-string { color: var(--codigo-texto); }
+.codigo-comment { color: var(--codigo-comentario); font-style: italic; }

@@ -8,6 +8,8 @@ import en from './i18n/en.json' with { type: 'json' };
 import es from './i18n/es.json' with { type: 'json' };
 import { conceptLinksIntegration } from './concepts/markdown.js';
 import { EXERCISE_FRAGMENTS } from './exercises/schema.js';
+import programmingEn from './programming/i18n/en.json' with { type: 'json' };
+import programmingEs from './programming/i18n/es.json' with { type: 'json' };
 import { mathIntegration } from './math/index.js';
 import { pageItem, sectionItems } from './sidebar.js';
 import { GITHUB_ORG, PAGE_SECTIONS, PROJECT_NAME, SECTIONS, SITE, SUBJECT_MANIFEST, TEAM_ANCHOR } from './project.js';
@@ -25,6 +27,19 @@ const HEADER_CONTROLS_ID = 'virtual:csp/header-controls';
 const EXERCISE_TYPES_ID = 'virtual:csp/exercise-types';
 const FIGURES_ID = 'virtual:csp/figures';
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+const PROGRAMMING_PATH = '@computer-science-practice/toolkit/programming';
+/** Lo que añade la opción `programming`. */
+const PROGRAMMING = {
+	exerciseTypes: {
+		salida: `${PROGRAMMING_PATH}/components/exercises/Output.astro`,
+		completar: `${PROGRAMMING_PATH}/components/exercises/Gaps.astro`,
+		corregir: `${PROGRAMMING_PATH}/components/exercises/Program.astro`,
+		escribir: `${PROGRAMMING_PATH}/components/exercises/Program.astro`,
+	},
+	notInExams: ['escribir'],
+	figures: `${PROGRAMMING_PATH}/figures/index.js`,
+};
 
 /**
  * @typedef {object} SubjectOptions
@@ -44,6 +59,9 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  *   o dentro de un paquete: su `export default (figura, { lang, where }) => html` devuelve el HTML de la figura.
  * @property {boolean} [calculator] Calculadora científica en las páginas de ejercicios y exámenes
  *   (un botón flotante la abre). Desactivada si no se dice.
+ * @property {boolean} [programming] Asignatura de programación: los tipos de ejercicio con programas (`salida`,
+ *   `completar`, `corregir` y `escribir`, que no sale en los exámenes), sus figuras y los textos del intérprete.
+ *   Los componentes de las páginas están en `programming/components/` y los programas, en `src/programs/`.
  * @property {import('./sidebar.js').SubjectPart[]} [parts] Bloques en que se agrupan los temas en
  *   el menú (p. ej. "Lógica de enunciados" y "Lógica de predicados"). Las páginas `tema-<n>` de cada sección se reparten por
  *   bloques sin cambiar sus direcciones; las secciones sin temas no cambian.
@@ -56,7 +74,12 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * Configuración completa de una asignatura: la usa su `astro.config.mjs`.
  * @param {SubjectOptions} options
  */
-export function defineSubject({ slug, name, description, headerControls, exerciseTypes = {}, notInExams = [], figures, calculator = false, parts = [], starlight: free = {}, astro = {} }) {
+export function defineSubject({ slug, name, description, headerControls, exerciseTypes = {}, notInExams = [], figures, calculator = false, programming = false, parts = [], starlight: free = {}, astro = {} }) {
+	if (programming) {
+		exerciseTypes = { ...PROGRAMMING.exerciseTypes, ...exerciseTypes };
+		notInExams = [...PROGRAMMING.notInExams, ...notInExams];
+		figures ??= PROGRAMMING.figures;
+	}
 	if (!SLUG_PATTERN.test(slug)) {
 		throw new Error(`slug "${slug}" no válido: minúsculas, sin tildes y con guiones.`);
 	}
@@ -121,7 +144,7 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 					Footer: '@computer-science-practice/toolkit/components/Footer.astro',
 					MobileMenuFooter: '@computer-science-practice/toolkit/components/MobileMenuFooter.astro',
 				},
-				plugins: [...(free.plugins ?? []), translations()],
+				plugins: [...(free.plugins ?? []), translations(programming)],
 			}),
 			subjectManifest(),
 			conceptPages(),
@@ -151,13 +174,13 @@ function modulePath(root, path) {
 	return path.startsWith('.') || path.startsWith('/') ? resolve(root, path) : path;
 }
 
-/** Textos de la interfaz del toolkit, disponibles en los componentes con `Astro.locals.t`. */
-function translations() {
+/** Textos de la interfaz del toolkit, disponibles en los componentes con `Astro.locals.t`. @param {boolean} programming */
+function translations(programming) {
 	return {
 		name: '@computer-science-practice/toolkit',
 		hooks: {
 			'i18n:setup'(/** @type {any} */ { injectTranslations }) {
-				injectTranslations({ es, en });
+				injectTranslations(programming ? { es: { ...es, ...programmingEs }, en: { ...en, ...programmingEn } } : { es, en });
 			},
 			'config:setup'() {},
 		},

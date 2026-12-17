@@ -1,0 +1,42 @@
+---
+// "Completar": un programa con huecos para escribir dentro. Se corrige ejecutándolo con los casos del
+// ejercicio y comparando lo que sale con la solución (ver `programming/exercises/check.js`).
+import { GAP } from '../../exercises/check.js';
+import { drawCode } from '../../figures/index.js';
+import '../../styles/ejercicios.css';
+
+interface Props {
+	exercise: any;
+	lang: 'es' | 'en';
+}
+
+const { exercise, lang } = Astro.props;
+const t = (key: string) => Astro.locals.t(`programacion.exercise.${key}` as any) as string;
+const source = exercise.programa[lang].trimEnd();
+const solution = exercise.huecos[lang];
+let number = 0;
+const html = drawCode(source, exercise.lenguaje).replaceAll(GAP, () => {
+	number += 1;
+	const label = t('gap').replace('{number}', String(number)).replace('{total}', String(solution.length));
+	return `<input type="text" size="8" aria-label="${label}" spellcheck="false" autocapitalize="off" autocomplete="off" />`;
+});
+---
+
+<csp-completar
+	class="ejercicio-programa not-content"
+	data-csp-answer
+	data-source={source}
+	data-language={exercise.lenguaje}
+	data-solution={JSON.stringify(solution)}
+	data-inputs={JSON.stringify(exercise.casos)}
+>
+	<Fragment set:html={html} />
+	<p class="ejercicio-mensaje" aria-live="polite"></p>
+	<pre class="codigo codigo-suelto ejercicio-salida" hidden></pre>
+</csp-completar>
+
+<script>
+	import { GapsAnswer } from '../../scripts/program-answers.js';
+
+	if (!customElements.get('csp-completar')) customElements.define('csp-completar', GapsAnswer);
+</script>

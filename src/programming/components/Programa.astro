@@ -1,0 +1,131 @@
+---
+// Un programa que se puede cambiar y ejecutar en la página, en pseudocódigo, en C o en los dos:
+//
+//   <Programa nombre="tema-5/media" />
+//
+// El programa está en `src/programs/`, en `media.pseudo` y `media.c` (o en uno de los dos), y lo que lee, en
+// `media.in`. Si cambia con el idioma de la página, `media.es.c` y `media.en.c`. Las pruebas ejecutan todos
+// los de esa carpeta y los comparan con un compilador. Fuera de una página (un ejercicio), también se
+// puede dar el texto: `pseudocodigo`, `c` y `entrada`.
+//
+// Con los dos, se elige cuál se ve. El paso a paso ejecuta el programa entero y guarda cada estado, así que
+// también va hacia atrás. Todo pasa en el navegador, con el intérprete de `language/`. Sin
+// JavaScript se ve el programa coloreado.
+import { highlightLines } from '../language/highlight.js';
+import { programFile, programInput } from '../programs.js';
+import '../styles/codigo.css';
+import '../styles/figuras.css';
+import '../styles/programa.css';
+
+interface Props {
+	nombre?: string;
+	/** Enseña solo uno de los dos lenguajes. */
+	solo?: 'pseudocode' | 'c';
+	pseudocodigo?: string;
+	c?: string;
+	/** Lo que lee el programa. */
+	entrada?: string;
+	/** Por defecto, el de la página. */
+	lang?: 'es' | 'en';
+}
+
+const { nombre, solo } = Astro.props;
+const lang = Astro.props.lang ?? (Astro.currentLocale === 'en' ? 'en' : 'es');
+const file = (extension: 'pseudo' | 'c') => (nombre === undefined ? undefined : programFile(nombre, extension, lang));
+const pseudocodigo = Astro.props.pseudocodigo ?? file('pseudo');
+const c = Astro.props.c ?? file('c');
+const entrada = Astro.props.entrada ?? (nombre === undefined ? '' : (programInput(nombre, lang) ?? ''));
+const t = (key: string) => Astro.locals.t(`programacion.editor.${key}` as any) as string;
+
+const sources = Object.fromEntries(
+	Object.entries({ pseudocode: pseudocodigo, c }).flatMap(([language, source]) => (source === undefined || (solo && solo !== language) ? [] : [[language, source.replace(/^\n+|\s+$/g, '')]])),
+);
+const languages = Object.keys(sources) as ('pseudocode' | 'c')[];
+if (languages.length === 0) throw new Error(nombre ? `No hay ningún programa "${nombre}" en src/programs/.` : '<Programa> necesita `nombre`, `pseudocodigo` o `c`.');
+const [first] = languages;
+const id = `programa-${Math.random().toString(36).slice(2, 9)}`;
+const lines = highlightLines(sources[first], first);
+---
+
+<csp-programa class="programa codigo not-content" data-sources={JSON.stringify(sources)} data-language={first}>
+	<div class="programa-barra">
+		{
+			languages.length > 1 ? (
+				<fieldset class="programa-lenguajes">
+					<legend class="sr-only">{t('language')}</legend>
+					{languages.map((language) => (
+						<label>
+							<input type="radio" name={`${id}-language`} value={language} checked={language === first} />
+							<span>{t(language)}</span>
+						</label>
+					))}
+				</fieldset>
+			) : (
+				<span class="programa-lenguaje">{t(first)}</span>
+			)
+		}
+		<button type="button" class="programa-original" hidden>{t('reset')}</button>
+	</div>
+
+	<div class="programa-codigo">
+		<div class="programa-numeros" aria-hidden="true">{lines.map((_, index) => <span>{index + 1}</span>)}</div>
+		<div class="programa-hoja">
+			<pre aria-hidden="true"><code set:html={lines.map((line) => `<span class="programa-linea">${line || ' '}</span>`).join('')} /></pre>
+			<textarea
+				class="programa-editor"
+				aria-label={`${t('code')}: ${t(first)}`}
+				aria-describedby={`${id}-keyboard`}
+				spellcheck="false"
+				autocapitalize="off"
+				autocomplete="off"
+				wrap="off"
+				set:text={sources[first]}
+			/>
+		</div>
+	</div>
+	<p class="programa-ayuda programa-teclado" id={`${id}-keyboard`} hidden={first !== 'pseudocode'}>{t('keyboard')}</p>
+
+	<div class="programa-entrada" hidden={!/\b(read[A-Z]|scanf)/.test(sources[first])}>
+		<label for={`${id}-input`}>{t('input')}</label>
+		<textarea id={`${id}-input`} aria-describedby={`${id}-hint`} rows={Math.max(1, entrada.trim().split('\n').length)} spellcheck="false" autocapitalize="off" autocomplete="off" set:text={entrada.trim()} />
+		<p class="programa-ayuda" id={`${id}-hint`}>{t('input.hint')}</p>
+	</div>
+
+	<div class="programa-botones">
+		<button type="button" class="programa-ejecutar">{t('run')}</button>
+		<button type="button" class="programa-pasos">{t('steps')}</button>
+	</div>
+
+	<div class="programa-seguimiento" role="group" aria-label={t('steps')} hidden>
+		<div class="programa-mandos">
+			<button type="button" data-go="first" aria-label={t('first')} title={t('first')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M19 5l-9 7 9 7z" /></svg></button>
+			<button type="button" data-go="previous" aria-label={t('previous')} title={t('previous')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5l-10 7 10 7z" /></svg></button>
+			<button type="button" data-go="next" aria-label={t('next')} title={t('next')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l10 7-10 7z" /></svg></button>
+			<button type="button" data-go="last" aria-label={t('last')} title={t('last')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M5 5l9 7-9 7z" /></svg></button>
+			<input type="range" min="1" value="1" aria-label={t('steps')} />
+			<span class="programa-posicion"></span>
+			<button type="button" class="programa-cerrar" aria-label={t('close')} title={t('close')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+		</div>
+		<p class="programa-estado" aria-live="polite"></p>
+		<table>
+			<caption class="sr-only">{t('variables')}</caption>
+			<thead><tr><th scope="col">{t('variable')}</th><th scope="col">{t('type')}</th><th scope="col">{t('value')}</th></tr></thead>
+			<tbody></tbody>
+		</table>
+		<div class="programa-memoria memoria-marcha" tabindex="0" role="group" aria-label={t('memory')} hidden></div>
+		<p class="programa-ayuda programa-sin-variables">{t('novariables')}</p>
+		<p class="programa-ayuda programa-cortado"></p>
+	</div>
+
+	<div class="programa-resultado" hidden>
+		<p class="programa-titulo">{t('output')}</p>
+		<pre class="programa-salida" tabindex="0" role="group" aria-label={t('output')} aria-live="polite"></pre>
+	</div>
+	<ul class="programa-avisos" aria-live="polite"></ul>
+</csp-programa>
+
+<script>
+	import { ProgramEditor } from '../scripts/program-editor.js';
+
+	if (!customElements.get('csp-programa')) customElements.define('csp-programa', ProgramEditor);
+</script>

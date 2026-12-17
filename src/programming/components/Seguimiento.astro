@@ -1,0 +1,24 @@
+---
+// Tabla de seguimiento de un programa de `src/programs/`: cómo quedan las variables después de cada línea.
+//
+//   <Seguimiento nombre="tema-2/cambio" lenguaje="pseudocodigo" />
+//
+// Si el programa lee datos, se usa el primer caso de su archivo `.in` (o `entrada`).
+import { drawTrace } from '../figures/trace.js';
+import { programFile, programInput } from '../programs.js';
+import '../styles/codigo.css';
+import '../styles/figuras.css';
+
+interface Props {
+	nombre: string;
+	lenguaje?: 'pseudocodigo' | 'c';
+	entrada?: string;
+}
+
+const { nombre, lenguaje = 'pseudocodigo' } = Astro.props;
+const lang = Astro.currentLocale === 'en' ? 'en' : 'es';
+const source = programFile(nombre, lenguaje === 'c' ? 'c' : 'pseudo', lang);
+if (source === undefined) throw new Error(`<Seguimiento>: no hay ningún programa "${nombre}" en src/programs/.`);
+---
+
+<Fragment set:html={drawTrace(source, lenguaje, lang, Astro.props.entrada ?? programInput(nombre, lang))} />

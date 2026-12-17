@@ -1,0 +1,12 @@
+---
+// Diagrama de flujo: <Flujo pasos={[{ entrada: { es: '…', en: '…' } }, …]} />. Los pasos, explicados en
+// `figures/flow.js`, que también los dibuja en los ejercicios.
+import { drawFlow } from '../figures/flow.js';
+import '../styles/figuras.css';
+
+interface Props {
+	pasos: any[];
+}
+---
+
+<Fragment set:html={drawFlow(Astro.props.pasos, Astro.currentLocale === 'en' ? 'en' : 'es')} />

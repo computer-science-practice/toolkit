@@ -1,0 +1,331 @@
+/* Figuras de la asignatura: diagramas de flujo, código en paralelo y código suelto. */
+
+/* ── Diagrama de flujo ─────────────────────────────────────────────────────────────────────────── */
+
+.flujo {
+	--pregunta: #ffb86b;
+	--dato: #7cc7ff;
+	margin-block: 1.5rem;
+}
+
+[data-theme='light'] .flujo {
+	--pregunta: #9a4a00;
+	--dato: #0b5ea8;
+}
+
+.flujo svg {
+	display: block;
+	max-width: 100%;
+	height: auto;
+	margin-inline: auto;
+}
+
+.flujo text {
+	fill: var(--sl-color-white);
+	font-family: var(--sl-font-system);
+	font-size: 14px;
+}
+
+.flujo .flujo-respuesta {
+	fill: var(--sl-color-gray-2);
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.flujo :is(rect, g > path) {
+	fill: color-mix(in srgb, var(--forma) 10%, var(--sl-color-black));
+	stroke: var(--forma);
+	stroke-width: 1.5;
+	stroke-linejoin: round;
+}
+
+.flujo-extremo { --forma: var(--sl-color-text-accent); }
+.flujo-accion { --forma: var(--sl-color-gray-2); }
+.flujo-dato { --forma: var(--dato); }
+.flujo-pregunta { --forma: var(--pregunta); }
+
+.flujo-linea {
+	fill: none;
+	stroke: var(--sl-color-gray-3);
+	stroke-width: 1.5;
+	stroke-linejoin: round;
+}
+
+.flujo-punta {
+	fill: var(--sl-color-gray-3);
+}
+
+/* ── Código en paralelo ────────────────────────────────────────────────────────────────────────── */
+
+.paralelo {
+	container-type: inline-size;
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 0.75rem;
+	margin-block: 1.5rem;
+}
+
+.paralelo-lado {
+	min-width: 0;
+	overflow: clip;
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 0.5rem;
+	background: var(--fondo-codigo);
+}
+
+.paralelo-lado p {
+	margin: 0;
+	padding: 0.375rem 0.75rem;
+	border-bottom: 1px solid var(--sl-color-gray-5);
+	font-size: var(--sl-text-sm);
+	font-weight: 600;
+	color: var(--sl-color-white);
+}
+
+.paralelo-grupo {
+	display: flex;
+	gap: 0.625rem;
+	padding: 0.25rem 0.75rem 0.25rem 0.5rem;
+}
+
+.paralelo-grupo:nth-child(odd) {
+	background: color-mix(in srgb, var(--sl-color-text-accent) 8%, transparent);
+}
+
+.paralelo-grupo > span {
+	flex: none;
+	width: 1.375rem;
+	height: 1.375rem;
+	border-radius: 50%;
+	background: var(--sl-color-gray-5);
+	font-size: 0.75rem;
+	font-weight: 600;
+	line-height: 1.375rem;
+	text-align: center;
+	color: var(--sl-color-white);
+}
+
+.paralelo-vacio > span {
+	visibility: hidden;
+}
+
+.paralelo pre {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+}
+
+.paralelo pre {
+	min-width: 0;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.paralelo code span[style] {
+	display: block;
+	padding-inline-start: calc((var(--sangria) + 2) * 1ch);
+	text-indent: calc((var(--sangria) + 2) * -1ch);
+}
+
+.paralelo code,
+.codigo-suelto code {
+	padding: 0;
+	background: none;
+	font-family: var(--mono);
+	font-size: 0.8125rem;
+	line-height: 1.375rem;
+	tab-size: 4;
+	white-space: inherit;
+	color: var(--sl-color-white);
+}
+
+@media (min-width: 50rem) {
+	.paralelo {
+		grid-template: repeat(var(--filas), auto) / 1fr 1fr;
+		gap: 0;
+		column-gap: 0.75rem;
+	}
+
+	.paralelo-lado {
+		display: grid;
+		grid-row: 1 / -1;
+		grid-template-rows: subgrid;
+	}
+
+	.paralelo-lado:nth-child(2) {
+		grid-column: 2;
+	}
+}
+
+@media (max-width: 49.99rem) {
+	.paralelo-vacio {
+		display: none;
+	}
+}
+
+/* ── Código suelto, en los ejercicios ──────────────────────────────────────────────────────────── */
+
+.codigo-suelto {
+	margin: 0;
+	padding: 0.75rem 1rem;
+	overflow-x: auto;
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 0.5rem;
+	background: var(--fondo-codigo);
+}
+
+/* ── Tabla de seguimiento ──────────────────────────────────────────────────────────────────────── */
+
+.seguimiento {
+	margin-block: 1.5rem;
+	overflow-x: auto;
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 0.5rem;
+}
+
+.seguimiento:focus-visible {
+	outline: 2px solid var(--sl-color-text-accent);
+	outline-offset: 2px;
+}
+
+.seguimiento table {
+	display: table;
+	width: 100%;
+	margin: 0;
+	border-collapse: collapse;
+	font-size: var(--sl-text-sm);
+}
+
+.seguimiento :is(th, td) {
+	padding: 0.3rem 0.75rem;
+	border-bottom: 1px solid var(--sl-color-gray-5);
+	text-align: start;
+	white-space: nowrap;
+	color: var(--sl-color-white);
+}
+
+.seguimiento tbody tr:last-child > * {
+	border-bottom: 0;
+}
+
+.seguimiento thead th {
+	background: var(--fondo-codigo);
+	font-weight: 600;
+}
+
+.seguimiento tbody th {
+	font-weight: 400;
+	color: var(--sl-color-gray-2);
+}
+
+.seguimiento code {
+	padding: 0;
+	background: none;
+	font-family: var(--mono);
+	font-size: 0.8125rem;
+	white-space: pre;
+}
+
+.seguimiento-cambia {
+	background: color-mix(in srgb, var(--sl-color-text-accent) 14%, transparent);
+	font-weight: 600;
+}
+
+.seguimiento-vacio {
+	color: var(--sl-color-gray-2);
+}
+
+.seguimiento-resultado {
+	margin-inline-start: 0.5rem;
+	font-weight: 600;
+	color: var(--sl-color-text-accent);
+}
+
+/* ── Dibujo de la memoria ──────────────────────────────────────────────────────────────────────── */
+
+.memoria {
+	margin: 1.5rem 0;
+}
+
+.memoria-marcha {
+	overflow-x: auto;
+}
+
+.memoria-marcha:focus-visible {
+	outline: 2px solid var(--sl-color-text-accent);
+	outline-offset: 2px;
+}
+
+.memoria figcaption {
+	margin-top: 0.5rem;
+	font-size: var(--sl-text-sm);
+	text-align: center;
+	color: var(--sl-color-gray-2);
+}
+
+.memoria-dibujo {
+	display: block;
+	margin-inline: auto;
+}
+
+.memoria-dibujo text {
+	font-family: var(--mono);
+	font-size: 13px;
+	fill: var(--sl-color-white);
+}
+
+.memoria-dibujo .memoria-titulo {
+	font-weight: 600;
+}
+
+.memoria-dibujo .memoria-nombre,
+.memoria-dibujo .memoria-vacio {
+	fill: var(--sl-color-gray-2);
+}
+
+.memoria-dibujo .memoria-indice {
+	font-size: 10px;
+	fill: var(--sl-color-gray-2);
+}
+
+.memoria-casilla {
+	fill: var(--sl-color-black);
+	stroke: var(--sl-color-gray-3);
+}
+
+.memoria-cambia {
+	fill: color-mix(in srgb, var(--sl-color-text-accent) 22%, var(--sl-color-black));
+	stroke: var(--sl-color-text-accent);
+}
+
+.memoria-marco {
+	fill: var(--fondo-codigo);
+	stroke: var(--sl-color-gray-4);
+}
+
+.memoria-activo {
+	stroke: var(--sl-color-text-accent);
+	stroke-width: 1.5;
+}
+
+.memoria-estructura,
+.memoria-vector {
+	fill: color-mix(in srgb, var(--sl-color-text-accent) 7%, var(--sl-color-black));
+	stroke: var(--sl-color-gray-3);
+}
+
+.memoria-vector {
+	fill: none;
+	stroke: none;
+}
+
+.memoria-flecha {
+	fill: none;
+	stroke: var(--sl-color-text-accent);
+	stroke-width: 1.5;
+}
+
+.memoria-punta {
+	fill: var(--sl-color-text-accent);
+}

@@ -28,6 +28,7 @@
     "./figures": "./src/figures/index.js",
     "./math": "./src/math/index.js",
     "./math/*": "./src/math/*",
+    "./programming/*": "./src/programming/*",
     "./calculator": "./src/calculator/engine.js"
   },
   "files": [

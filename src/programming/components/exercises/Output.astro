@@ -1,0 +1,38 @@
+---
+// "¿Qué muestra?": un programa y un campo para escribir lo que aparece en la pantalla. La respuesta sale de
+// ejecutarlo con el intérprete (ver `programming/exercises/check.js`).
+import { drawCode } from '../../figures/index.js';
+import '../../styles/ejercicios.css';
+
+interface Props {
+	exercise: any;
+	lang: 'es' | 'en';
+	id: string;
+}
+
+const { exercise, lang, id } = Astro.props;
+const t = (key: string) => Astro.locals.t(`programacion.exercise.${key}` as any) as string;
+const source = exercise.programa[lang].trimEnd();
+---
+
+<csp-salida class="ejercicio-programa not-content" data-csp-answer data-source={source} data-language={exercise.lenguaje} data-input={exercise.entrada}>
+	<Fragment set:html={drawCode(source, exercise.lenguaje)} />
+	{
+		exercise.entrada && (
+			<>
+				<p>{t('input')}</p>
+				<pre class="codigo codigo-suelto"><code>{exercise.entrada.trimEnd()}</code></pre>
+			</>
+		)
+	}
+	<label for={`${id}-salida`}>{t('output')}</label>
+	<textarea id={`${id}-salida`} rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby={`${id}-ayuda`}></textarea>
+	<p class="ejercicio-ayuda" id={`${id}-ayuda`}>{t('output.hint')}</p>
+	<p class="ejercicio-mensaje" aria-live="polite"></p>
+</csp-salida>
+
+<script>
+	import { OutputAnswer } from '../../scripts/program-answers.js';
+
+	if (!customElements.get('csp-salida')) customElements.define('csp-salida', OutputAnswer);
+</script>
