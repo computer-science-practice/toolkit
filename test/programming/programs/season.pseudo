@@ -1,0 +1,38 @@
+type
+  tSeason = {WINTER, SPRING, SUMMER, AUTUMN}
+end type
+
+algorithm season
+  var
+    month: integer;
+    season: tSeason;
+    cold: boolean;
+  end var
+  month := readInteger();
+  if month < 1 or month > 12 then
+    writeString("Wrong month\n");
+  else
+    if month = 12 or month ≤ 2 then
+      season := WINTER;
+    else
+      if month ≤ 5 then
+        season := SPRING;
+      else
+        if month <= 8 then
+          season := SUMMER;
+        else
+          season := AUTUMN;
+        end if
+      end if
+    end if
+    cold := season = WINTER or not (season < AUTUMN);
+    if cold then
+      writeString("Cold\n");
+    else
+      writeString("Warm\n");
+    end if
+    if season > SPRING and season ≠ AUTUMN then
+      writeString("Summer\n");
+    end if
+  end if
+end algorithm

@@ -1,0 +1,19 @@
+const
+  TAX: real = 0.21;
+end const
+
+algorithm ticket
+  var
+    price, total: real;
+    units: integer;
+  end var
+  { Precio de una compra, con el impuesto }
+  price := readReal();
+  units := readInteger();
+  total := price * integerToReal(units) * (1.0 + TAX);
+  writeString("Units: ");
+  writeInteger(units);
+  writeString("\nTotal: ");
+  writeReal(total);
+  writeString("\n");
+end algorithm
