@@ -2,7 +2,7 @@
 // Partes de un programa para colorearlo: palabras del lenguaje, números, textos y comentarios. Vale
 // también con el programa a medio escribir, así que no usa las lecturas de verdad.
 
-/** @typedef {{ kind: 'plain' | 'keyword' | 'type' | 'number' | 'string' | 'comment' | 'directive'; text: string }} Piece */
+/** @typedef {{ kind: 'plain' | 'keyword' | 'type' | 'number' | 'string' | 'comment' | 'directive' | 'file'; text: string }} Piece */
 
 const TYPES = {
 	pseudocode: 'integer|real|char|boolean|string|record|vector|pointer',
@@ -17,8 +17,11 @@ const KEYWORDS = {
 function pattern(language) {
 	const comment = language === 'c' ? String.raw`\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)` : String.raw`(?<!=\s*)\{[^}]*(?:\}|$)`;
 	const directive = language === 'c' ? String.raw`(?<=^|\n)[ \t]*#[ \t]*\w+` : '(?!)';
+	// El nombre de uno de los archivos de un programa (`files.js`).
+	const file = language === 'c' ? String.raw`(?<=^|\n)\/\/\/\/ +[\w-]+\.[ch][ \t]*(?=\n|$)` : '(?!)';
 	return new RegExp(
 		[
+			`(?<file>${file})`,
 			`(?<comment>${comment})`,
 			String.raw`(?<string>"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)`,
 			`(?<directive>${directive})`,

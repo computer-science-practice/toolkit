@@ -14,6 +14,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { drawMemory } from './figures/memory.js';
 import { highlight, highlightLines } from './language/highlight.js';
+import { splitFiles } from './language/files.js';
 import { analyze, execute } from './language/index.js';
 
 /** @typedef {{ name: string; c: string | null; pseudocode: string | null; inputs: string[] }} Program */
@@ -46,11 +47,12 @@ export const versions = ({ c, pseudocode }) => [...(c === null ? [] : [/** @type
 /** El compilador de C del sistema, si hay. */
 export const compiler = ['cc', 'gcc', 'clang'].find((name) => spawnSync(name, ['--version']).status === 0);
 
-/** Compila un programa y devuelve cómo ejecutarlo con unos datos. @param {string} source @returns {(input: string) => string} */
+/** Compila un programa, en uno o en varios archivos, y devuelve cómo ejecutarlo con unos datos. @param {string} source @returns {(input: string) => string} */
 export function compile(source) {
 	const folder = mkdtempSync(join(tmpdir(), 'programa-'));
-	writeFileSync(join(folder, 'main.c'), source);
-	execFileSync(/** @type {string} */ (compiler), ['-std=c11', '-O0', '-ffp-contract=off', '-w', '-o', join(folder, 'main'), join(folder, 'main.c')]);
+	const files = (splitFiles(source) ?? [{ name: 'main.c', start: 0, end: source.length }]).map(({ name, start, end }) => ({ path: join(folder, name), text: source.slice(start, end) }));
+	for (const { path, text } of files) writeFileSync(path, text);
+	execFileSync(/** @type {string} */ (compiler), ['-std=c11', '-O0', '-ffp-contract=off', '-w', '-o', join(folder, 'main'), ...files.map(({ path }) => path).filter((path) => path.endsWith('.c'))]);
 	return (input) => spawnSync(join(folder, 'main'), { input, encoding: 'utf8', timeout: 10_000 }).stdout;
 }
 

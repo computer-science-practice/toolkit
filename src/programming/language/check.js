@@ -59,19 +59,22 @@ const C_LIBRARY = new Set([
 ]);
 
 /**
- * Comprueba el programa y lo completa.
- * @param {Program} program @returns {{ errors: ProgramError[]; warnings: ProgramError[] }}
+ * Comprueba el programa y lo completa. Si es solo uno de los archivos de un programa, `elsewhere` son las funciones
+ * de los demás y `globals`, cuántas constantes hay en los anteriores.
+ * @param {Program} program @param {{ elsewhere?: Map<string, Function>; globals?: number }} [options]
+ * @returns {{ errors: ProgramError[]; warnings: ProgramError[] }}
  */
-export function check(program) {
-	const checker = new Checker(program);
+export function check(program, options = {}) {
+	const checker = new Checker(program, options);
 	checker.run();
 	return { errors: checker.errors, warnings: checker.warnings.sort((a, b) => a.line - b.line || a.column - b.column) };
 }
 
 class Checker {
-	/** @param {Program} program */
-	constructor(program) {
+	/** @param {Program} program @param {{ elsewhere?: Map<string, Function>; globals?: number }} options */
+	constructor(program, { elsewhere = new Map(), globals = 0 }) {
 		this.program = program;
+		this.elsewhere = elsewhere;
 		this.isC = program.language === 'c';
 		/** @type {ProgramError[]} */
 		this.errors = [];
@@ -80,7 +83,7 @@ class Checker {
 		this.scopes = [new Map()];
 		/** Nombres que ya han dado el error de no estar declarados. @type {Set<string>} */
 		this.unknown = new Set();
-		this.slots = 0;
+		this.slots = globals;
 		/** Las funciones del programa, por su nombre. @type {Map<string, { first: Function; made: Function | null }>} */
 		this.functions = new Map();
 		/** La que se está comprobando; `null`, el programa principal. @type {Function | null} */
@@ -569,6 +572,10 @@ class Checker {
 			return { ...made, type: UNKNOWN };
 		}
 		const found = findField(record, name);
+		if (!found && record.fields?.length === 0) {
+			this.error('record-unknown', position, { name: record.name });
+			return { ...made, type: UNKNOWN };
+		}
 		if (!found) {
 			const fields = /** @type {NonNullable<Type['fields']>} */ (record.fields);
 			const guess = closest(name, fields.map((field) => field.name));
@@ -887,12 +894,17 @@ class Checker {
 	own(expression, { first, made }) {
 		const { name, position, args } = expression;
 		const { returns } = first;
+		// En un programa de varios archivos, puede estar en otro.
+		const outside = made ? undefined : this.elsewhere.get(name);
+		if (outside && (outside.returns.name !== returns.name || outside.params.map(({ type }) => type.name).join() !== first.params.map(({ type }) => type.name).join())) {
+			this.error('prototype-mismatch', first.position, { name, line: outside.position.line });
+		}
 		const called = made ?? first;
 		const type = this.isC || returns.kind !== 'void' ? returns : UNKNOWN;
 		// En C, una función se puede usar desde la línea en que se nombra por primera vez.
 		const { line, column } = first.position;
-		if (this.isC && (line > position.line || (line === position.line && column > position.column))) this.error('function-late', position, { name });
-		else if (!made) this.error('prototype-only', position, { name });
+		if (this.isC && (first.position.order !== undefined && position.order !== undefined ? first.position.order > position.order : line > position.line || (line === position.line && column > position.column))) this.error('function-late', position, { name });
+		else if (!made && !outside) this.error('prototype-only', position, { name });
 		if (args.length !== called.params.length) {
 			args.forEach((arg) => this.raw(arg));
 			this.error('argument-count', position, { name, expected: called.params.length, found: args.length });
@@ -908,7 +920,7 @@ class Checker {
 			else this.assignable(target, param.type, arg.position, name, 'argument');
 			return target;
 		});
-		return { ...expression, args: given, type, calls: called };
+		return { ...expression, args: given, type, calls: outside ?? called };
 	}
 
 	/** Una función de una biblioteca de C. @param {import('./ast.js').Call} expression @returns {Expression} */

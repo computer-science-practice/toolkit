@@ -19,6 +19,8 @@ export class Reader {
 	/** @param {string} source */
 	constructor(source) {
 		this.source = source.replace(/\r\n?/g, '\n');
+		/** El texto entero, aunque solo se lea una parte. */
+		this.whole = this.source;
 		this.index = 0;
 		this.line = 1;
 		this.lineStart = 0;

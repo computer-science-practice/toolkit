@@ -42,7 +42,7 @@
  * @typedef {Base & { kind: 'list'; items: Expression[] }} List `{ 1, 2 }`, al declarar un vector o una estructura.
  * @typedef {Literal | Name | Unary | Binary | Call | Cast | Assign | Step | Address | Deref | Index | Field | Sizeof | List} Expression
  *
- * @typedef {{ position: Position; kind: 'declare'; name: string; declared: Type; constant: boolean; value: Expression | null; variable?: Variable }} Declare
+ * @typedef {{ position: Position; kind: 'declare'; name: string; declared: Type; constant: boolean; value: Expression | null; variable?: Variable; hidden?: boolean }} Declare
  * @typedef {{ position: Position; kind: 'expression'; value: Expression }} ExpressionStatement
  * @typedef {{ position: Position; kind: 'block'; body: Statement[] }} Block
  * @typedef {{ position: Position; kind: 'empty' }} Empty
@@ -74,6 +74,7 @@
  * @property {Block | null} body Sin él, es un prototipo de C.
  * @property {Position} [end] Dónde acaba, si tiene bloque.
  * @property {number} slots Cuántas variables tiene (lo pone `check.js`).
+ * @property {boolean} [hidden] Con `static`: solo se ve desde su archivo.
  *
  * @typedef {'pseudocode' | 'c'} Language
  * @typedef {object} Program
@@ -81,6 +82,7 @@
  * @property {Declare[]} constants
  * @property {Type[]} enums
  * @property {string} name El del algoritmo, o `main`.
+ * @property {boolean} [main] Uno de los archivos de un programa de C puede no tener `main`.
  * @property {Function[]} functions En el orden en que están.
  * @property {Block} body
  * @property {Set<string>} includes Los `#include` de C.

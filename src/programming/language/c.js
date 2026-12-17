@@ -37,29 +37,54 @@ const BINARY = [
 	['||'], ['&&'], ['==', '!='], ['<', '<=', '>', '>='], ['+', '-'], ['*', '/', '%'],
 ];
 
-/** @param {string} source */
-function tokenize(source) {
+/**
+ * Uno de los archivos de un programa (`files.js`): cuál se lee, cuáles hay y cuántas veces se ha incluido cada uno.
+ * @typedef {{ file: import('./files.js').File; files: import('./files.js').File[]; included: Map<string, number> }} Unit
+ */
+/**
+ * Lo que se lleva leído. `open`: los archivos que se están leyendo, uno dentro de otro.
+ * @typedef {{ tokens: Token[]; macros: Map<string, Token[]>; includes: Set<string>; unit?: Unit; open: string[] }} Scan
+ */
+
+/** @param {string} source @param {Unit} [unit] */
+function tokenize(source, unit) {
+	/** @type {Scan} */
+	const scanned = { tokens: [], macros: new Map(), includes: new Set(), unit, open: [] };
+	const reader = unit ? readerOf(source, unit.file) : new Reader(source);
+	if (unit) scanned.open.push(unit.file.name);
+	scan(reader, scanned);
+	const { tokens, includes } = scanned;
+	tokens.push({ kind: 'end', text: '', position: reader.position, after: reader.position });
+	if (unit) tokens.forEach((token, order) => (token.position = { ...token.position, order }));
+	return { tokens: new Tokens(tokens, reader.source), includes };
+}
+
+/** Uno de los archivos del texto, con las líneas del texto entero. @param {string} source @param {import('./files.js').File} file */
+function readerOf(source, { start, end, line }) {
 	const reader = new Reader(source);
-	/** @type {Token[]} */
-	const tokens = [];
-	/** @type {Map<string, Token[]>} */
-	const macros = new Map();
-	/** @type {Set<string>} */
-	const includes = new Set();
+	reader.source = reader.source.slice(0, end);
+	[reader.index, reader.lineStart, reader.line] = [start, start, line + 1];
+	return reader;
+}
+
+/** @param {Reader} reader @param {Scan} scanned */
+function scan(reader, scanned) {
+	const { tokens, macros } = scanned;
+	/** Los `#ifndef` sin cerrar. @type {Position[]} */
+	const conditions = [];
 	for (;;) {
 		reader.match(/\s+/y);
 		if (reader.done) break;
 		const lineStart = /^\s*$/.test(reader.source.slice(reader.lineStart, reader.index));
 		if (reader.peek() === '#') {
 			if (!lineStart) throw new ProgramError('bad-character', reader.position, { text: '#' });
-			directive(reader, includes, macros);
+			directive(reader, scanned, conditions);
 			continue;
 		}
 		const found = readToken(reader);
 		if (found) tokens.push(...expand(found, macros));
 	}
-	tokens.push({ kind: 'end', text: '', position: reader.position, after: reader.position });
-	return { tokens: new Tokens(tokens, reader.source), includes };
+	if (conditions.length > 0) throw new ProgramError('if-unclosed', /** @type {Position} */ (conditions.at(-1)));
 }
 
 /** Un token, o nada si es un comentario. @param {Reader} reader @returns {Token | null} */
@@ -93,14 +118,20 @@ function readToken(reader) {
 	return { kind: 'sign', text: sign, position, after: reader.position };
 }
 
-/** `#include` o `#define`. @param {Reader} reader @param {Set<string>} includes @param {Map<string, Token[]>} macros */
-function directive(reader, includes, macros) {
+/** `#include`, `#define` o la protección de un `.h`. @param {Reader} reader @param {Scan} scanned @param {Position[]} conditions */
+function directive(reader, scanned, conditions) {
+	const { includes, macros, unit } = scanned;
 	const { position, line } = reader;
 	const name = /** @type {string} */ (reader.match(/#[ \t]*\w*/y)).replace(/[ \t]/g, '');
 	reader.match(/[ \t]+/y);
 	if (name === '#include') {
-		const header = reader.match(/<[^>\n]*>|"[^"\n]*"/y)?.slice(1, -1);
-		if (!header) throw new ProgramError('include-form', position);
+		const written = reader.match(/<[^>\n]*>|"[^"\n]*"/y);
+		const header = written?.slice(1, -1);
+		if (!written || !header) throw new ProgramError('include-form', position);
+		if (unit && (unit.files.some(({ name }) => name === header) || (written[0] === '"' && !HEADERS.includes(header)))) {
+			tail(reader);
+			return own(reader, scanned, header, written, position);
+		}
 		if (!HEADERS.includes(header)) {
 			if (OTHER_HEADERS.includes(header)) throw new ProgramError('outside-header', position, { header });
 			const guess = closest(header, HEADERS);
@@ -126,15 +157,55 @@ function directive(reader, includes, macros) {
 		}
 		if (value[0]?.text === '=') throw new ProgramError('define-equals', value[0].position, { name: macro });
 		if (value.at(-1)?.text === ';') throw new ProgramError('define-semicolon', /** @type {Token} */ (value.at(-1)).position, { name: macro });
-		if (value.length === 0) throw new ProgramError('define-form', position);
+		if (value.length === 0 && !unit) throw new ProgramError('define-form', position);
+		const before = unit && macros.get(macro);
+		// En C se puede repetir si es igual: pasa al incluir dos veces un archivo.
+		if (before && before.map(({ text }) => text).join(' ') === value.map(({ text }) => text).join(' ')) return;
 		if (macros.has(macro)) throw new ProgramError('duplicate', position, { name: macro });
 		macros.set(macro, value);
 		return;
+	} else if (unit && (name === '#ifndef' || name === '#ifdef')) {
+		const macro = reader.match(/[A-Za-z_]\w*/y);
+		if (macro === null) throw new ProgramError('ifndef-form', position);
+		if (macros.has(macro) === (name === '#ifdef')) conditions.push(position);
+		else skipCondition(reader, position);
+	} else if (unit && name === '#endif') {
+		if (!conditions.pop()) throw new ProgramError('endif-alone', position);
 	} else {
 		throw new ProgramError('outside', position, { feature: 'preprocessor' });
 	}
+	tail(reader);
+}
+
+/** Detrás de una orden con `#` no va nada más, salvo un comentario. @param {Reader} reader */
+function tail(reader) {
 	reader.match(/[ \t]*(\/\/[^\n]*|\/\*[^\n]*?\*\/[ \t]*)?/y);
 	if (!reader.done && reader.peek() !== '\n') throw new ProgramError('include-tail', reader.position, { text: reader.peek() });
+}
+
+/** Incluye un archivo del programa: es como si su texto estuviera aquí. @param {Reader} reader @param {Scan} scanned @param {string} header @param {string} written @param {Position} position */
+function own(reader, scanned, header, written, position) {
+	const { files, included } = /** @type {Unit} */ (scanned.unit);
+	const file = files.find(({ name }) => name === header);
+	if (!file) throw new ProgramError('file-missing', position, { header });
+	if (written[0] === '<') throw new ProgramError('include-own', position, { header });
+	if (header.endsWith('.c')) throw new ProgramError('include-source', position, { file: header });
+	if (scanned.open.filter((name) => name === header).length > 1) throw new ProgramError('include-loop', position, { header });
+	included.set(header, (included.get(header) ?? 0) + 1);
+	scanned.open.push(header);
+	scan(readerOf(reader.whole, file), scanned);
+	scanned.open.pop();
+}
+
+/** Salta hasta el `#endif` que cierra una condición que no se cumple. @param {Reader} reader @param {Position} position */
+function skipCondition(reader, position) {
+	for (let depth = 1; ; ) {
+		reader.match(/[^\n]*\n?/y);
+		if (reader.done) throw new ProgramError('if-unclosed', position);
+		const name = reader.match(/[ \t]*#[ \t]*\w+/y)?.replace(/\s/g, '');
+		if (name === '#ifndef' || name === '#ifdef') depth++;
+		if (name === '#endif' && --depth === 0) return;
+	}
 }
 
 /** Cambia una constante de `#define` por lo que vale, en el sitio donde se usa. @param {Token} token @param {Map<string, Token[]>} macros */
@@ -143,15 +214,16 @@ function expand(token, macros) {
 	return value ? value.map((part) => ({ ...part, position: token.position, after: token.after, macro: token.text })) : [token];
 }
 
-/** @param {string} source @returns {import('./ast.js').Program} */
-export function parseC(source) {
-	const { tokens, includes } = tokenize(source);
-	return new Parser(tokens, includes).program();
+/** Un programa, o uno de sus archivos. @param {string} source @param {Unit} [unit] @returns {import('./ast.js').Program} */
+export function parseC(source, unit) {
+	const { tokens, includes } = tokenize(source, unit);
+	return new Parser(tokens, includes, unit !== undefined).program();
 }
 
 class Parser {
-	/** @param {Tokens} tokens @param {Set<string>} includes */
-	constructor(tokens, includes) {
+	/** @param {Tokens} tokens @param {Set<string>} includes @param {boolean} part Es uno de los archivos de un programa. */
+	constructor(tokens, includes, part) {
+		this.part = part;
 		this.tokens = tokens;
 		this.includes = includes;
 		/** @type {Map<string, Type>} */
@@ -185,14 +257,23 @@ class Parser {
 			} else if (tokens.is('int') && tokens.ahead().text === 'main') {
 				if (body) throw new ProgramError('duplicate', tokens.ahead().position, { name: 'main' });
 				body = this.main();
+			} else if (this.part && tokens.is('static')) {
+				// Solo se ve desde su archivo.
+				tokens.next();
+				if (!this.startsType()) throw new ProgramError('expected-type', tokens.missing(''), { found: tokens.current.text });
+				const [functions, constants] = [this.functions.length, this.constants.length];
+				this.outer();
+				for (const made of [...this.functions.slice(functions), ...this.constants.slice(constants)]) made.hidden = true;
 			} else if (this.startsType()) {
 				this.outer();
 			} else {
 				throw new ProgramError(body ? 'after-main' : 'outside-main', current.position, { found: current.text });
 			}
 		}
-		if (!body) throw new ProgramError('no-main', { line: 1, column: 1 });
-		return { language: 'c', name: 'main', constants: this.constants, enums: this.enums, functions: this.functions, body, includes: this.includes, warnings: this.warnings, slots: 0, compound: false };
+		if (!body && !this.part) throw new ProgramError('no-main', { line: 1, column: 1 });
+		const main = body !== null;
+		body ??= { kind: 'block', position: tokens.current.position, body: [] };
+		return { language: 'c', name: 'main', main, constants: this.constants, enums: this.enums, functions: this.functions, body, includes: this.includes, warnings: this.warnings, slots: 0, compound: false };
 	}
 
 	/** Algo fuera de las funciones: un tipo, una constante o una función. */
@@ -273,9 +354,9 @@ class Parser {
 	/**
 	 * Un nombre con lo que lo rodea: `x`, `*p`, `v[5]`, `m[3][4]`.
 	 * @typedef {{ name: string; type: Type; constant: boolean; position: Position }} Declarator
-	 * @param {Type} base @param {boolean} constant @param {boolean} [optional] Puede no llevar nombre. @returns {Declarator}
+	 * @param {Type} base @param {boolean} constant @param {boolean} [optional] Puede no llevar nombre. @param {boolean} [naming] Es el nombre de un tipo. @returns {Declarator}
 	 */
-	declarator(base, constant, optional = false) {
+	declarator(base, constant, optional = false, naming = false) {
 		const { tokens } = this;
 		let type = base;
 		while (tokens.accept('*')) {
@@ -305,7 +386,8 @@ class Parser {
 		for (const size of sizes.reverse()) type = arrayC(type, size);
 		// Solo se puede apuntar a algo sin tipo, o a una estructura que aún no se ha definido.
 		if (type.kind === 'void' && !tokens.is('(')) throw new ProgramError('void-variable', position, { name });
-		this.complete(type, position);
+		// `typedef struct pila tPila;`: los campos pueden estar más abajo, o en otro archivo.
+		if (!naming || type.kind !== 'record') this.complete(type, position);
 		return { name, type, constant, position };
 	}
 
@@ -409,7 +491,7 @@ class Parser {
 		tokens.next();
 		const defines = tokens.is('enum') || tokens.is('struct');
 		const base = this.type();
-		const { name, type, position } = this.declarator(base, false);
+		const { name, type, position } = this.declarator(base, false, false, true);
 		if (this.types.has(name)) throw new ProgramError('duplicate', position, { name });
 		// `typedef struct { … } tPoint;`: el tipo pasa a llamarse `tPoint`.
 		if (defines && type === base) type.name = name;

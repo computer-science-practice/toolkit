@@ -2,7 +2,10 @@
 // Errores y avisos de un programa. Llevan un código y los datos del caso, no el texto: el texto está en
 // programming/i18n/, en los dos idiomas, y lo monta `describe`.
 
-/** @typedef {{ line: number; column: number }} Position Dónde está algo en el programa, desde 1. */
+/**
+ * @typedef {{ line: number; column: number; order?: number }} Position Dónde está algo en el programa, desde 1.
+ *   `order`: en un programa de varios archivos, qué lugar ocupa al leer uno con los `.h` que incluye.
+ */
 
 export class ProgramError extends Error {
 	/**
