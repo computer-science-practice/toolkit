@@ -255,6 +255,23 @@ import { fixExercise, gapsExercise, outputExercise, writeExercise } from '@compu
 // … schema: exerciseSchema([outputExercise, gapsExercise, fixExercise, writeExercise])
 ```
 
+Un programa de C puede tener varios archivos. Van en el mismo `nombre.c`, cada uno detrás de una línea con su
+nombre:
+
+```c
+//// pila.h
+#ifndef PILA_H
+…
+//// pila.c
+#include "pila.h"
+…
+//// main.c
+…
+```
+
+Cada `.c` se comprueba por su cuenta, con los `.h` que incluye, y después se unen (`language/files.js`); las
+pruebas hacen lo mismo con el compilador.
+
 El intérprete solo admite lo que se explica en las asignaturas y es más estricto que un compilador: los
 errores salen en los dos idiomas (`i18n/`), con su línea. `assert(condición)`, en los dos lenguajes (en C, con
 `<assert.h>`), para el programa si la condición no se cumple y dice cuál es y lo que valen sus variables.
