@@ -248,8 +248,10 @@ import { fixExercise, gapsExercise, outputExercise, writeExercise } from '@compu
 ```
 
 El intérprete solo admite lo que se explica en las asignaturas y es más estricto que un compilador: los
-errores salen en los dos idiomas (`i18n/`), con su línea. Para probar los programas de la asignatura,
-`test/programs.test.js`:
+errores salen en los dos idiomas (`i18n/`), con su línea. `assert(condición)`, en los dos lenguajes (en C, con
+`<assert.h>`), para el programa si la condición no se cumple y dice cuál es y lo que valen sus variables.
+
+Para probar los programas de la asignatura, `test/programs.test.js`:
 
 ```js
 import { testPrograms } from '@computer-science-practice/toolkit/programming/testing.js';
