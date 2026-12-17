@@ -134,7 +134,8 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 					const docs = resolve(projectRoot(astro.root), 'src/content/docs');
 					if (PAGE_SECTIONS.includes(section)) return pageItem(section, names, docs);
 					// Plegados: al entrar solo se abre el grupo de la página actual.
-					return [{ ...names, items: sectionItems(section, parts, docs), collapsed: true }];
+					const items = sectionItems(section, parts, docs);
+					return items.length > 0 ? [{ ...names, items, collapsed: true }] : [];
 				}),
 				pagefind: false,
 				credits: false,

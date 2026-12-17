@@ -12,12 +12,13 @@ import { resolve } from 'node:path';
 /**
  * Entradas del menú de una sección. Sin bloques, o si la sección no tiene páginas de tema, se
  * generan solas desde su carpeta; con bloques, la portada de la sección va primero y después un
- * grupo por bloque con los temas que existen.
+ * grupo por bloque con los temas que existen. Nada, si la sección aún no tiene ninguna página.
  * @param {string} section
  * @param {SubjectPart[]} parts
  * @param {string} docs Carpeta del contenido en español.
  */
 export function sectionItems(section, parts, docs) {
+	if (!existsSync(resolve(docs, section))) return [];
 	const exists = (/** @type {number} */ n) =>
 		['.md', '.mdx'].some((ext) => existsSync(resolve(docs, section, `tema-${n}${ext}`)));
 	const groups = parts

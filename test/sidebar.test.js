@@ -32,6 +32,11 @@ test('una sección sin temas no cambia', () => {
 	assert.deepEqual(sectionItems('recursos', parts, docs), [{ autogenerate: { directory: 'recursos' } }]);
 });
 
+test('una sección sin páginas no sale', () => {
+	assert.deepEqual(sectionItems('ejercicios', parts, docs), []);
+	assert.deepEqual(sectionItems('ejercicios', [], docs), []);
+});
+
 test('una sección de una sola página es un enlace, y no sale si no existe', () => {
 	const names = { label: 'Examen final', translations: { en: 'Final exam' } };
 	assert.deepEqual(pageItem('examen-final', names, docs), []);
