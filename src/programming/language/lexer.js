@@ -113,9 +113,10 @@ export function readNumber(reader, isC) {
 
 /** Recorrido de los tokens, con lo que necesitan las dos lecturas. */
 export class Tokens {
-	/** @param {Token[]} tokens El último es de tipo `end`. */
-	constructor(tokens) {
+	/** @param {Token[]} tokens El último es de tipo `end`. @param {string} source */
+	constructor(tokens, source) {
 		this.tokens = tokens;
+		this.lines = source.split('\n');
 		this.index = 0;
 	}
 
@@ -156,6 +157,14 @@ export class Tokens {
 		const comma = this.decimalComma();
 		if (comma) throw comma;
 		throw this.missing(text);
+	}
+
+	/** El programa tal como está escrito entre dos sitios, en una línea. @param {Position} from @param {Position} to */
+	between(from, to) {
+		const lines = this.lines.slice(from.line - 1, to.line);
+		lines[lines.length - 1] = lines[lines.length - 1].slice(0, to.column - 1);
+		lines[0] = lines[0].slice(from.column - 1);
+		return lines.join(' ').trim().replace(/\s+/g, ' ');
 	}
 
 	/** `3,5` en vez de `3.5`, si es eso lo que hay aquí. */

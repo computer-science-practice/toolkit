@@ -27,8 +27,8 @@
  * @typedef {Base & { kind: 'name'; name: string; variable?: Variable }} Name
  * @typedef {Base & { kind: 'unary'; op: '-' | '+' | '!'; text: string; value: Expression }} Unary
  * @typedef {Base & { kind: 'binary'; op: string; text: string; left: Expression; right: Expression }} Binary
- * @typedef {Base & { kind: 'call'; name: string; args: Expression[]; format?: import('./format.js').FormatPart[]; calls?: Function }} Call
- *   `calls`: la función del programa a la que llama.
+ * @typedef {Base & { kind: 'call'; name: string; args: Expression[]; format?: import('./format.js').FormatPart[]; calls?: Function; written?: string }} Call
+ *   `calls`: la función del programa a la que llama. `written`: la condición de `assert`, como está en el programa.
  * @typedef {Base & { kind: 'cast'; to: Type; value: Expression; written: boolean }} Cast
  *   `written`: está en el programa, `(int) x`; si no, es una conversión que C hace sola.
  * @typedef {Base & { kind: 'assign'; op: string | null; text: string; target: Expression; value: Expression }} Assign

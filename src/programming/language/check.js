@@ -40,6 +40,7 @@ const BUILTIN = {
 	length: { takes: [PSEUDO.string], gives: PSEUDO.integer },
 	concat: { takes: [PSEUDO.string, PSEUDO.string], gives: PSEUDO.string },
 	charToString: { takes: [PSEUDO.char], gives: PSEUDO.string },
+	assert: { takes: [PSEUDO.boolean], gives: null },
 	free: { takes: [{ kind: 'pointer', name: 'pointer', to: VOID }], gives: null },
 };
 
@@ -402,7 +403,11 @@ class Checker {
 
 	/** @param {Expression} expression */
 	condition(expression) {
-		const value = this.whole(expression);
+		return this.truth(this.whole(expression));
+	}
+
+	/** @param {Expression} value Ya comprobado. */
+	truth(value) {
 		const { type = UNKNOWN } = value;
 		if (type === UNKNOWN) return value;
 		if (this.isC) {
@@ -864,6 +869,7 @@ class Checker {
 			} else this.error('argument-count', position, { name, expected: known.takes.length, found: args.length });
 			return { ...expression, type };
 		}
+		if (name === 'assert') return { ...expression, args: [this.condition(args[0])], type };
 		const checked = args.map((arg, index) => {
 			const value = this.value(arg);
 			const { type: found = UNKNOWN } = value;
@@ -917,6 +923,7 @@ class Checker {
 			this.error('argument-count', position, { name, expected: takes.length, found: args.length });
 			return { ...expression, type: gives };
 		}
+		if (name === 'assert') return { ...expression, args: [this.truth(this.value(args[0]))], type: gives };
 		const given = args.map((arg, index) => {
 			if (name !== 'fgets' || index !== 2) return this.assignable(this.value(arg), takes[index], arg.position, name, 'argument');
 			if (arg.kind !== 'name' || arg.name !== 'stdin') this.error('fgets-stdin', arg.position);

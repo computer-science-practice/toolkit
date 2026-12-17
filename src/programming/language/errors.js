@@ -40,11 +40,11 @@ export function describe(error, t) {
 
 /**
  * La palabra más parecida a otra, para "¿querías decir…?": igual salvo mayúsculas o a un cambio de letra
- * (dos si es larga). @param {string} word @param {Iterable<string>} candidates
+ * (dos si tiene más de seis). @param {string} word @param {Iterable<string>} candidates
  */
 export function closest(word, candidates) {
 	let best = null;
-	let distance = word.length > 5 ? 3 : word.length > 2 ? 2 : 1;
+	let distance = word.length > 6 ? 3 : word.length > 2 ? 2 : 1;
 	for (const candidate of candidates) {
 		if (candidate.toLowerCase() === word.toLowerCase()) return candidate;
 		const d = editDistance(word, candidate);

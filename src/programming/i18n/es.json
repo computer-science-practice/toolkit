@@ -10,6 +10,8 @@
   "programacion.error.argument-type": "\"{name}\" necesita un valor de tipo {expected} y este es de tipo {found}.",
   "programacion.error.arithmetic-types": "\"{op}\" es para números y aquí hay valores de tipo {left}.",
   "programacion.error.arrow-instead": "\"{name}\" es un puntero: para llegar al campo se escribe {use}.",
+  "programacion.error.assert": "No se cumple la condición de este assert: {condition}.",
+  "programacion.error.assert-values": "No se cumple la condición de este assert: {condition}. En este momento, {values}.",
   "programacion.error.assign-constant": "\"{name}\" es una constante: su valor no se puede cambiar.",
   "programacion.error.assign-double": "Para dar un valor a una variable se usa un solo \"=\". Con \"==\" se comparan dos valores.",
   "programacion.error.assign-in-condition": "Aquí \"=\" guarda un valor, no compara. Para comparar se usa \"==\".",

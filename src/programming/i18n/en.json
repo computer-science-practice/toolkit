@@ -10,6 +10,8 @@
   "programacion.error.argument-type": "\"{name}\" needs a value of type {expected} and this one is of type {found}.",
   "programacion.error.arithmetic-types": "\"{op}\" is for numbers and here there are values of type {left}.",
   "programacion.error.arrow-instead": "\"{name}\" is a pointer: to reach the field, write {use}.",
+  "programacion.error.assert": "The condition of this assert is not true: {condition}.",
+  "programacion.error.assert-values": "The condition of this assert is not true: {condition}. At this point, {values}.",
   "programacion.error.assign-constant": "\"{name}\" is a constant: its value cannot be changed.",
   "programacion.error.assign-double": "To give a variable a value, use a single \"=\". \"==\" compares two values.",
   "programacion.error.assign-in-condition": "Here \"=\" stores a value, it does not compare. To compare, use \"==\".",

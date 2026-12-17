@@ -13,8 +13,8 @@ import { arrayC, C, nullType, pointerC, VOID } from './types.js';
 /** @typedef {import('./types.js').Type} Type */
 /** @typedef {import('./errors.js').Position} Position */
 
-const HEADERS = ['stdio.h', 'stdbool.h', 'stdlib.h', 'string.h', 'ctype.h'];
-const OTHER_HEADERS = ['math.h', 'limits.h', 'float.h', 'time.h', 'assert.h', 'stdint.h', 'stddef.h', 'errno.h', 'locale.h'];
+const HEADERS = ['stdio.h', 'stdbool.h', 'stdlib.h', 'string.h', 'ctype.h', 'assert.h'];
+const OTHER_HEADERS = ['math.h', 'limits.h', 'float.h', 'time.h', 'stdint.h', 'stddef.h', 'errno.h', 'locale.h'];
 
 /** Palabras de C que no entran, con el nombre de qué es. @type {Record<string, string>} */
 const OUTSIDE = {
@@ -59,7 +59,7 @@ function tokenize(source) {
 		if (found) tokens.push(...expand(found, macros));
 	}
 	tokens.push({ kind: 'end', text: '', position: reader.position, after: reader.position });
-	return { tokens: new Tokens(tokens), includes };
+	return { tokens: new Tokens(tokens, reader.source), includes };
 }
 
 /** Un token, o nada si es un comentario. @param {Reader} reader @returns {Token | null} */
@@ -781,7 +781,11 @@ class Parser {
 				}
 				if (RESERVED.has(current.text) || this.types.has(current.text)) break;
 				tokens.next();
-				if (tokens.accept('(')) return { kind: 'call', name: current.text, position, args: this.args() };
+				if (tokens.accept('(')) {
+					const { after } = tokens.previous;
+					const args = this.args();
+					return { kind: 'call', name: current.text, position, args, ...(current.text === 'assert' ? { written: tokens.between(after, tokens.previous.position) } : {}) };
+				}
 				if ((current.text === 'true' || current.text === 'false') && this.includes.has('stdbool.h')) {
 					return { kind: 'literal', position, type: C.bool, value: current.text === 'true' ? 1 : 0 };
 				}

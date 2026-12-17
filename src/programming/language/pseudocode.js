@@ -94,7 +94,7 @@ function tokenize(source) {
 		tokens.push({ kind: 'sign', text: sign, position, after: reader.position });
 	}
 	tokens.push({ kind: 'end', text: '', position: reader.position, after: reader.position });
-	return new Tokens(tokens);
+	return new Tokens(tokens, reader.source);
 }
 
 /** ¿La llave que viene abre un enumerado? Solo detrás de `nombre =` y dentro de `type`. @param {Token[]} tokens */
@@ -555,7 +555,11 @@ class Parser {
 				if (tokens.accept('null')) return { kind: 'literal', position, type: nullType('null'), value: 0 };
 				if (RESERVED.has(current.text)) break;
 				tokens.next();
-				if (tokens.accept('(')) return { kind: 'call', name: current.text, position, args: this.args() };
+				if (tokens.accept('(')) {
+					const { after } = tokens.previous;
+					const args = this.args();
+					return { kind: 'call', name: current.text, position, args, ...(current.text === 'assert' ? { written: tokens.between(after, tokens.previous.position) } : {}) };
+				}
 				return { kind: 'name', name: current.text, position };
 			case 'sign':
 				if (tokens.accept('(')) {

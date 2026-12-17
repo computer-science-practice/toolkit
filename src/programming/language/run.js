@@ -667,6 +667,7 @@ class Machine {
 		if (name === 'scanf') return this.scan(node);
 		if (name.startsWith('read')) return this.read(name, position);
 		if (name === 'alloc') return this.alloc(node);
+		if (name === 'assert') return this.assert(node);
 		if (this.isC) return this.library(node);
 		const value = this.value(args[0]);
 		switch (name) {
@@ -702,6 +703,48 @@ class Machine {
 				return value;
 		}
 		throw new Error(`Falta ejecutar "${name}".`);
+	}
+
+	/** `assert`: si la condición no se cumple, el programa se para ahí. @param {import('./ast.js').Call} node */
+	assert({ args: [condition], position, written: text = '' }) {
+		if (this.value(condition) !== 0) return 0;
+		const values = this.involved(condition).join(', ');
+		throw new ProgramError(values ? 'assert-values' : 'assert', position, values ? { condition: text, values } : { condition: text });
+	}
+
+	/** Lo que valen las variables de una condición: `n = -2`. Nada, si la condición cambia alguna. @param {Expression} condition */
+	involved(condition) {
+		/** @type {Map<string, string>} */
+		const values = new Map();
+		let changes = false;
+		/** @param {Expression} node */
+		const visit = (node) => {
+			if (node.kind === 'assign' || node.kind === 'step') changes = true;
+			if (node.kind === 'unary' || node.kind === 'cast') visit(node.value);
+			if (node.kind === 'binary') [node.left, node.right].forEach(visit);
+			if (node.kind === 'call') node.args.forEach(visit);
+			if (node.kind === 'index') visit(node.index);
+			if (['name', 'index', 'field', 'deref'].includes(node.kind) && !calls(node)) {
+				const text = this.known(node);
+				if (text !== null) values.set(written(node, this.isC), text);
+			}
+		};
+		visit(condition);
+		return changes ? [] : [...values].map(([name, value]) => `${name} = ${value}`);
+	}
+
+	/** Un valor suelto, como se ve en la tabla; `null`, si no lo hay o no dice nada (a dónde apunta un puntero). @param {Expression} node */
+	known(node) {
+		try {
+			const { type, block, offset } = this.place(node);
+			const value = block.cells[offset];
+			if (type.kind === 'array' || type.kind === 'record' || value === undefined || value instanceof Pointer) return null;
+			return show(type, block.cells, offset, this.isC);
+		} catch (error) {
+			// La parte de la condición que no se ha mirado: `p->x` en `p != NULL && p->x > 0`.
+			if (error instanceof ProgramError) return null;
+			throw error;
+		}
 	}
 
 	/** `alloc(p)` y `alloc(p, n)`. @param {import('./ast.js').Call} node */
@@ -913,6 +956,15 @@ class Machine {
 
 const INT = /** @type {Type} */ ({ kind: 'int', name: 'int' });
 const INT_LIKE = new Set(['int', 'char', 'bool', 'enum']);
+
+/** ¿Hay que llamar a una función, o cambiar algo, para saber dónde está? @param {Expression} node @returns {boolean} */
+function calls(node) {
+	if (node.kind === 'name' || node.kind === 'literal') return false;
+	if (node.kind === 'index') return calls(node.object) || calls(node.index);
+	if (node.kind === 'field') return calls(node.object);
+	if (node.kind === 'binary') return calls(node.left) || calls(node.right);
+	return node.kind === 'deref' || node.kind === 'unary' || node.kind === 'cast' ? calls(node.value) : true;
+}
 
 /** Un entero, si cabe. @param {number} value @param {Position} position */
 function integer(value, position) {

@@ -1,0 +1,24 @@
+{ Pre: n > 0 }
+{ Post: cuántas cifras tiene n }
+function digits(n: integer): integer
+  var
+    total, rest: integer;
+  end var
+  assert(n > 0);
+  total := 0;
+  rest := n;
+  while rest > 0 do
+    rest := rest div 10;
+    total := total + 1;
+  end while
+  assert(total > 0 and rest = 0);
+  return total;
+end function
+
+algorithm main
+  var
+    n: integer;
+  end var
+  n := readInteger();
+  writeInteger(digits(n));
+end algorithm

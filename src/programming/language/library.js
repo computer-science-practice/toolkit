@@ -27,6 +27,7 @@ export const LIBRARY = {
 	free: { header: 'stdlib.h', takes: [ANY], gives: VOID },
 	abs: { header: 'stdlib.h', takes: [C.int], gives: C.int },
 	getchar: { header: 'stdio.h', takes: [], gives: C.int },
+	assert: { header: 'assert.h', takes: [C.int], gives: VOID },
 	fgets: { header: 'stdio.h', takes: [TEXT, C.int, ANY], gives: TEXT },
 };
 
