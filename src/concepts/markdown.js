@@ -17,6 +17,7 @@ import { parse } from 'yaml';
 import { conceptHref, parseReference } from './links.js';
 import { CONCEPTS_DIR } from './schema.js';
 import { renderMathText } from '../math/index.js';
+import { renderCardText } from './card-text.js';
 
 const LINK = /\[\[([^[\]|]+?)(?:\|([^[\]]+?))?\]\]/g;
 // Un enlace cuyo texto lleva código o una fórmula, `[[puntero|El tipo `int *`]]`, llega partido en varios
@@ -139,7 +140,7 @@ function conceptLink(reference, label, { lang, subject, concepts, path }) {
 			hProperties: {
 				class: 'csp-concept',
 				'data-concept-name': concept.nombre[lang],
-				'data-concept-definition': renderMathText(concept.definicion[lang], { where }),
+				'data-concept-definition': renderCardText(concept.definicion[lang], { where }),
 				...(concept.formula ? { 'data-concept-formula': renderMathText(concept.formula, { where }) } : {}),
 			},
 		},

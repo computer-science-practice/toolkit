@@ -32,9 +32,17 @@ export const conceptSchema = z
 		ejemplo: text.optional(),
 		/** Otros nombres, para el buscador. */
 		alias: z.object({ es: z.array(z.string()), en: z.array(z.string()) }).strict().optional(),
-		/** Identificadores de otros conceptos; de otra asignatura, `asignatura/id`. */
+		/**
+		 * Identificadores de otros conceptos. De otra asignatura, `asignatura/id` con el nombre que se enseña, porque
+		 * sus fichas no están aquí: `{ id: grafos/algoritmo, nombre: { es: …, en: … } }`.
+		 */
 		relacionados: z
-			.array(z.string().regex(/^(?:[a-z0-9-]+\/)?[a-z0-9]+(?:-[a-z0-9]+)*$/))
+			.array(
+				z.union([
+					z.string().regex(/^(?:[a-z0-9-]+\/)?[a-z0-9]+(?:-[a-z0-9]+)*$/),
+					z.object({ id: z.string().regex(/^[a-z0-9-]+\/[a-z0-9]+(?:-[a-z0-9]+)*$/), nombre: text }).strict(),
+				]),
+			)
 			.default([]),
 		/** Errores típicos al usar el concepto. */
 		errores: z.array(text).optional(),

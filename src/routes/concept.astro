@@ -7,7 +7,7 @@ import { getCollection, type CollectionEntry } from 'astro:content';
 import subject from 'virtual:csp/subject';
 import { conceptHref, parseReference } from '../concepts/links.js';
 import { explanationAnchor, findExplanations } from '../concepts/explained.js';
-import { plainMathText, renderMathText } from '../math/index.js';
+import { plainCardText, renderCardText } from '../concepts/card-text.js';
 
 export async function getStaticPaths() {
 	const concepts = await getCollection('conceptos');
@@ -36,15 +36,16 @@ interface Props {
 const { concept, lang, explanation } = Astro.props;
 const { data } = concept;
 const t = Astro.locals.t;
-// Los textos de la ficha admiten fórmulas ($…$).
+// Los textos de la ficha admiten fórmulas ($…$) y código entre comillas invertidas.
 const where = `src/content/conceptos/${concept.id}.yaml`;
-const html = (text: string) => renderMathText(text, { where });
+const html = (text: string) => renderCardText(text, { where });
 
 const all = new Map((await getCollection('conceptos')).map((entry) => [entry.id, entry.data]));
-const related = data.relacionados.map((reference: string) => {
+const related = data.relacionados.map((item: string | { id: string; nombre: { es: string; en: string } }) => {
+	const reference = typeof item === 'string' ? item : item.id;
 	const { subject: other, id } = parseReference(reference);
 	const local = other === null || other === subject.slug ? all.get(id) : undefined;
-	return { href: conceptHref(reference, lang, subject.slug), label: local ? local.nombre[lang] : reference };
+	return { href: conceptHref(reference, lang, subject.slug), label: local ? local.nombre[lang] : typeof item === 'string' ? item : item.nombre[lang] };
 });
 
 // Secciones de la ficha, para "En esta página".
@@ -57,7 +58,7 @@ const sections = [
 	.map((section) => ({ depth: 2, ...(section as { slug: string; text: string }) }));
 ---
 
-<StarlightPage frontmatter={{ title: data.nombre[lang], description: plainMathText(data.definicion[lang]) }} headings={sections}>
+<StarlightPage frontmatter={{ title: data.nombre[lang], description: plainCardText(data.definicion[lang]) }} headings={sections}>
 	<div class="csp-concept-page">
 		<p class="csp-concept-type">{t(`csp.concept.type.${data.tipo}` as any)}</p>
 
@@ -174,5 +175,9 @@ const sections = [
 		gap: 0.5rem 1rem;
 		padding: 0;
 		list-style: none;
+	}
+
+	.csp-concept-related li {
+		margin: 0;
 	}
 </style>
