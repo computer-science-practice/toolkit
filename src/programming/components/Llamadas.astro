@@ -1,0 +1,36 @@
+---
+// Árbol de llamadas de una función recursiva de un programa de `src/programs/`. Las opciones, explicadas en
+// `figures/calls.js`, que también lo dibuja en los ejercicios.
+//
+//   <Llamadas nombre="tema-4/fibonacci" lenguaje="c" />
+//   <Llamadas nombre="tema-7/fibonacci" lenguaje="c" funcion="fib" resalta="fib(2)" pie="Lo mismo, dos veces" />
+import { LANGUAGES } from '../exercises/check.js';
+import { drawCalls } from '../figures/calls.js';
+import * as interpreter from '../language/index.js';
+import { programFile, programInput } from '../programs.js';
+import '../styles/codigo.css';
+import '../styles/figuras.css';
+
+interface Props {
+	nombre: string;
+	lenguaje?: 'pseudocodigo' | 'c';
+	funcion?: string;
+	entrada?: string;
+	vez?: number;
+	resalta?: string;
+	resultados?: boolean;
+	cuenta?: boolean;
+	pie?: string;
+}
+
+const { nombre, lenguaje = 'pseudocodigo', pie, ...options } = Astro.props;
+const lang = Astro.currentLocale === 'en' ? 'en' : 'es';
+const source = programFile(nombre, lenguaje === 'c' ? 'c' : 'pseudo', lang);
+if (source === undefined) throw new Error(`<Llamadas>: no hay ningún programa "${nombre}" en src/programs/.`);
+const entrada = options.entrada ?? programInput(nombre, lang);
+---
+
+<figure class="llamadas-figura codigo">
+	<Fragment set:html={drawCalls(source, LANGUAGES[lenguaje], lang, { ...options, entrada }, interpreter)} />
+	{pie && <figcaption>{pie}</figcaption>}
+</figure>

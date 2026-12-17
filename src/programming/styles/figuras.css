@@ -329,3 +329,80 @@
 .memoria-punta {
 	fill: var(--sl-color-text-accent);
 }
+
+/* ── Árbol de llamadas ─────────────────────────────────────────────────────────────────────────── */
+
+.llamadas-figura {
+	margin: 1.5rem 0;
+}
+
+.llamadas-marcha {
+	position: relative;
+	overflow-x: auto;
+}
+
+.llamadas-marcha:focus-visible {
+	outline: 2px solid var(--sl-color-text-accent);
+	outline-offset: 2px;
+}
+
+.llamadas-dibujo {
+	position: relative;
+	margin-inline: auto;
+}
+
+/* Si no cabe, se empieza viendo la primera llamada, en el centro. Donde no se pueda, por la izquierda. */
+.llamadas-inicio {
+	position: absolute;
+	top: 0;
+	width: 1px;
+	height: 1px;
+	scroll-initial-target: nearest;
+	scroll-snap-align: none center;
+}
+
+.llamadas svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.llamadas text {
+	font-family: var(--mono, var(--sl-font-system-mono));
+	font-size: 13px;
+	fill: var(--sl-color-white);
+}
+
+.llamadas-lineas {
+	fill: none;
+	stroke: var(--sl-color-gray-3);
+	stroke-width: 1.5;
+}
+
+.llamadas-caja rect {
+	fill: var(--sl-color-black);
+	stroke: var(--sl-color-gray-2);
+	stroke-width: 1.5;
+}
+
+.llamadas-base rect {
+	stroke-dasharray: 5 3;
+}
+
+.llamadas-resaltada rect {
+	fill: color-mix(in srgb, var(--sl-color-text-accent) 22%, var(--sl-color-black));
+	stroke: var(--sl-color-text-accent);
+	stroke-width: 2.5;
+}
+
+.llamadas-resaltada text {
+	font-weight: 700;
+}
+
+.llamadas p,
+.llamadas-figura figcaption {
+	margin: 0.5rem 0 0;
+	font-size: var(--sl-text-sm);
+	text-align: center;
+	color: var(--sl-color-gray-2);
+}
