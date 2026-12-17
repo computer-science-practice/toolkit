@@ -238,6 +238,9 @@ Los programas van en `src/programs/` de la asignatura: `nombre.pseudo`, `nombre.
 - `Seguimiento.astro`: tabla con el valor de cada variable después de cada paso.
 - `Memoria.astro`: dibujo de la memoria, con valores y flechas.
 - `Flujo.astro`: diagrama de flujo.
+- `Llamadas.astro`: árbol de llamadas de una función recursiva, con lo que recibe y lo que devuelve cada
+  una. Como mucho, 31 llamadas. En los ejercicios, `figura: { llamadas: … }` (las opciones, en
+  `figures/calls.js`).
 
 Los tipos de ejercicio son `salida` (¿qué muestra?), `completar`, `corregir` y `escribir`, que no sale en los
 exámenes. Sus esquemas se añaden en `src/content.config.ts`:
