@@ -1,0 +1,27 @@
+---
+// Tabla de pasos: las veces que se ejecuta cada línea de una función con varios tamaños de los datos. El programa
+// está en `src/programs/` y lee el tamaño. Las opciones, explicadas en `figures/steps.js`.
+//
+//   <Pasos nombre="tema-6/suma" lenguaje="c" funcion="suma" tamanos={[4, 8, 16]} formula="3n + 4" />
+import { LANGUAGES } from '../exercises/check.js';
+import { drawSteps, type TableOptions } from '../figures/steps.js';
+import { programFile } from '../programs.js';
+import '../styles/codigo.css';
+import '../styles/figuras.css';
+
+interface Props extends TableOptions {
+	nombre: string;
+	lenguaje?: 'pseudocodigo' | 'c';
+	pie?: string;
+}
+
+const { nombre, lenguaje = 'pseudocodigo', pie, ...options } = Astro.props;
+const lang = Astro.currentLocale === 'en' ? 'en' : 'es';
+const source = programFile(nombre, lenguaje === 'c' ? 'c' : 'pseudo', lang);
+if (source === undefined) throw new Error(`<Pasos>: no hay ningún programa "${nombre}" en src/programs/.`);
+---
+
+<figure class="pasos-figura">
+	<Fragment set:html={drawSteps(source, LANGUAGES[lenguaje], lang, options)} />
+	{pie && <figcaption>{pie}</figcaption>}
+</figure>

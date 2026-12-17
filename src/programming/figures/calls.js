@@ -57,8 +57,8 @@ function inside(called) {
 	return found;
 }
 
-/** Una función y todas a las que se llega desde ella; sin ella, si no es recursiva. @param {Function} called */
-function reach(called) {
+/** Todas las funciones a las que se llega desde una; ella también, si es recursiva. @param {Function} called */
+export function reach(called) {
 	const found = inside(called);
 	for (const each of found) inside(each).forEach((next) => found.add(next));
 	return found;

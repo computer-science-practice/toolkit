@@ -1,0 +1,33 @@
+---
+// Gráfica de crecimiento: los pasos de una o varias funciones según el tamaño de los datos. Los programas están en
+// `src/programs/` y leen el tamaño; el mismo puede salir dos veces con otra `entrada` (mejor y peor caso). Las
+// opciones, explicadas en `figures/steps.js`.
+//
+//   <Crecimiento hasta={32} programas={[
+//     { nombre: 'tema-6/lineal', lenguaje: 'c', funcion: 'buscar', etiqueta: 'Búsqueda lineal' },
+//     { nombre: 'tema-6/binaria', lenguaje: 'c', funcion: 'buscar', etiqueta: 'Búsqueda binaria' },
+//   ]} />
+import { LANGUAGES } from '../exercises/check.js';
+import { drawGrowth, type GrowthOptions, type Series } from '../figures/steps.js';
+import { programFile } from '../programs.js';
+import '../styles/codigo.css';
+import '../styles/figuras.css';
+
+interface Props extends GrowthOptions {
+	programas: (Omit<Series, 'source' | 'language'> & { nombre: string; lenguaje?: 'pseudocodigo' | 'c' })[];
+	pie?: string;
+}
+
+const { programas, pie, ...options } = Astro.props;
+const lang = Astro.currentLocale === 'en' ? 'en' : 'es';
+const series = programas.map(({ nombre, lenguaje = 'pseudocodigo', ...rest }) => {
+	const source = programFile(nombre, lenguaje === 'c' ? 'c' : 'pseudo', lang);
+	if (source === undefined) throw new Error(`<Crecimiento>: no hay ningún programa "${nombre}" en src/programs/.`);
+	return { source, language: LANGUAGES[lenguaje], ...rest };
+});
+---
+
+<figure class="pasos-figura">
+	<Fragment set:html={drawGrowth(series, lang, options)} />
+	{pie && <figcaption>{pie}</figcaption>}
+</figure>
