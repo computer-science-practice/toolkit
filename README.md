@@ -13,6 +13,8 @@ que instala este paquete y lo usa para:
 - las fórmulas matemáticas con [KaTeX](https://katex.org) (`$…$`), convertidas en HTML al compilar;
 - una calculadora científica en los ejercicios y exámenes, para las asignaturas que la activan
   (`calculator`);
+- los programas en pseudocódigo y en C, que se ejecutan en el navegador con un intérprete propio, para
+  las asignaturas de programación (`programming`);
 - las transiciones comunes (`styles/motion.css`), que respetan "reducir movimiento";
 - abrir y cerrar ventanas emergentes con transición (`scripts/dialog.js`): CSS moderno y, en
   navegadores antiguos, [Motion](https://motion.dev) cargado solo cuando hace falta;
@@ -52,6 +54,8 @@ export default defineSubject({
   headerControls: './src/components/HeaderControls.astro',
   // Opcional: calculadora científica en los ejercicios y exámenes.
   calculator: true,
+  // Opcional: programas en pseudocódigo y en C, con sus figuras y sus tipos de ejercicio.
+  programming: true,
 });
 ```
 
@@ -217,6 +221,44 @@ starlight: { customCss: ['@computer-science-practice/toolkit/styles/figures.css'
 
 Todas llevan `descripcion`, para quien no las ve. Las opciones están al principio de
 `src/figures/graph.js` y de `src/figures/scene.js`.
+
+## Programas
+
+Para las asignaturas de programación, con `programming: true` en `defineSubject`: un intérprete propio de
+pseudocódigo y de C que se ejecuta en el navegador, los componentes que lo usan y los tipos de ejercicio con
+programas. Todo está en `src/programming/`.
+
+Los programas van en `src/programs/` de la asignatura: `nombre.pseudo`, `nombre.c` o los dos y, en
+`nombre.in`, los datos de cada caso separados por `---`. Si cambian con el idioma, `nombre.es.c` y
+`nombre.en.c`. Las páginas los muestran con los componentes de
+`@computer-science-practice/toolkit/programming/components/`; sus opciones están al principio de cada archivo:
+
+- `Programa.astro`: el programa, que se puede cambiar, ejecutar y seguir paso a paso.
+- `Paralelo.astro`: pseudocódigo y C, con las líneas que se corresponden.
+- `Seguimiento.astro`: tabla con el valor de cada variable después de cada paso.
+- `Memoria.astro`: dibujo de la memoria, con valores y flechas.
+- `Flujo.astro`: diagrama de flujo.
+
+Los tipos de ejercicio son `salida` (¿qué muestra?), `completar`, `corregir` y `escribir`, que no sale en los
+exámenes. Sus esquemas se añaden en `src/content.config.ts`:
+
+```ts
+import { fixExercise, gapsExercise, outputExercise, writeExercise } from '@computer-science-practice/toolkit/programming/exercises/schema.js';
+// … schema: exerciseSchema([outputExercise, gapsExercise, fixExercise, writeExercise])
+```
+
+El intérprete solo admite lo que se explica en las asignaturas y es más estricto que un compilador: los
+errores salen en los dos idiomas (`i18n/`), con su línea. Para probar los programas de la asignatura,
+`test/programs.test.js`:
+
+```js
+import { testPrograms } from '@computer-science-practice/toolkit/programming/testing.js';
+
+testPrograms(new URL('../src/programs', import.meta.url));
+```
+
+Cada programa en C tiene que dar lo mismo que con un compilador real (hace falta `cc`), y cada uno en
+pseudocódigo, lo mismo que su versión en C. Las pruebas del propio intérprete están en `test/programming/`.
 
 ## Referencias
 
