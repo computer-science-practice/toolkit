@@ -219,6 +219,7 @@ class Parser {
 		const unnamed = params.find((param) => param.name === '');
 		if (unnamed) throw new ProgramError('expected-name', unnamed.position);
 		made.body = this.block();
+		made.end = tokens.previous.position;
 	}
 
 	/** @returns {import('./ast.js').Parameter[]} */

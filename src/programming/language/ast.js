@@ -72,6 +72,7 @@
  * @property {Parameter[]} params
  * @property {Type} returns `void` en las acciones.
  * @property {Block | null} body Sin él, es un prototipo de C.
+ * @property {Position} [end] Dónde acaba, si tiene bloque.
  * @property {number} slots Cuántas variables tiene (lo pone `check.js`).
  *
  * @typedef {'pseudocode' | 'c'} Language

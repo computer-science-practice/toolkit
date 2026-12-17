@@ -189,7 +189,7 @@ class Parser {
 		const body = [];
 		while (tokens.is('var')) body.push(...this.section());
 		body.push(...this.statements(what, opened));
-		this.functions.push({ name, position, params, returns, body: { kind: 'block', position: opened, body }, slots: 0 });
+		this.functions.push({ name, position, params, returns, body: { kind: 'block', position: opened, body }, end: tokens.previous.position, slots: 0 });
 	}
 
 	/** Un nombre nuevo: de una variable, de un tipo… */

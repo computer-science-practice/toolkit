@@ -44,6 +44,8 @@ import { written } from './written.js';
  * @property {Step[]} steps Vacío si no se han pedido.
  * @property {boolean} cut Había más pasos de los que se guardan.
  * @property {ProgramError[]} warnings Memoria que se ha quedado sin liberar.
+ * @property {Map<number, number>} counts Cuántos pasos se han dado en cada línea mientras la función pedida estaba en marcha.
+ *   Un paso es una instrucción que se ejecuta o una condición que se comprueba.
  * @property {Made[]} calls Las llamadas a funciones del programa desde el principal, con las que hace cada una. Vacío si no se han pedido.
  */
 /**
@@ -63,12 +65,13 @@ const MAX_CELLS = 1_000_000;
 
 /**
  * @param {import('./ast.js').Program} program Comprobado y sin errores.
- * @param {{ input?: string; maxSteps?: number; record?: number; calls?: boolean }} [options] `record`: cuántos pasos se
- *   guardan como mucho; 0, ninguno. `calls`: guardar las llamadas.
+ * @param {{ input?: string; maxSteps?: number; record?: number; calls?: boolean; count?: string }} [options] `record`: cuántos pasos se
+ *   guardan como mucho; 0, ninguno. `calls`: guardar las llamadas. `count`: la
+ *   función de la que se cuentan los pasos, con los de las funciones a las que llama.
  * @returns {Result}
  */
-export function execute(program, { input = '', maxSteps = MAX_STEPS, record = 0, calls = false } = {}) {
-	const machine = new Machine(program, input, maxSteps, record, calls);
+export function execute(program, { input = '', maxSteps = MAX_STEPS, record = 0, calls = false, count } = {}) {
+	const machine = new Machine(program, input, maxSteps, record, calls, count);
 	/** @type {ProgramError | null} */
 	let error = null;
 	try {
@@ -79,12 +82,12 @@ export function execute(program, { input = '', maxSteps = MAX_STEPS, record = 0,
 		else if (thrown instanceof ProgramError) error = thrown;
 		else throw thrown;
 	}
-	return { output: machine.output, error, steps: machine.steps, cut: machine.cut, warnings: error ? [] : machine.leaks(), calls: machine.calls ?? [] };
+	return { output: machine.output, error, steps: machine.steps, cut: machine.cut, warnings: error ? [] : machine.leaks(), counts: machine.counts, calls: machine.calls ?? [] };
 }
 
 class Machine {
-	/** @param {import('./ast.js').Program} program @param {string} input @param {number} maxSteps @param {number} record @param {boolean} calls */
-	constructor(program, input, maxSteps, record, calls) {
+	/** @param {import('./ast.js').Program} program @param {string} input @param {number} maxSteps @param {number} record @param {boolean} calls @param {string} [counted] */
+	constructor(program, input, maxSteps, record, calls, counted) {
 		this.program = program;
 		this.input = input.replace(/\r\n?/g, '\n');
 		this.at = 0;
@@ -93,6 +96,11 @@ class Machine {
 		this.record = record;
 		/** Las llamadas de la función en marcha, si se guardan. @type {Made[] | null} */
 		this.calls = calls ? [] : null;
+		this.counted = counted;
+		/** Cuántas llamadas hay en marcha a la función de la que se cuentan los pasos. */
+		this.within = 0;
+		/** @type {Map<number, number>} */
+		this.counts = new Map();
 		this.count = 0;
 		/** @type {Step[]} */
 		this.steps = [];
@@ -298,12 +306,13 @@ class Machine {
 		return value;
 	}
 
-	/** Cuenta un paso. @param {Position} position */
-	tick(position) {
+	/** Cuenta un paso. @param {Position} position @param {boolean} [counted] `false`: solo para no dar vueltas sin fin. */
+	tick(position, counted = true) {
 		if (++this.count > this.maxSteps) {
 			const loop = this.loops.at(-1) ?? position;
 			throw new ProgramError('endless', loop, { steps: this.maxSteps });
 		}
+		if (this.within > 0 && counted) this.counts.set(position.line, (this.counts.get(position.line) ?? 0) + 1);
 	}
 
 	/** Antes de una instrucción. @param {Position} position */
@@ -417,7 +426,7 @@ class Machine {
 		start.forEach((inner) => this.statement(inner));
 		const exit = this.loop(position, () => {
 			for (;;) {
-				if (condition ? !this.test(condition, position) : this.tick(position)) break;
+				if (condition ? !this.test(condition, position) : this.tick(position, false)) break;
 				const inner = this.block(body.body);
 				if (inner === 'return') return inner;
 				if (inner === 'break') break;
@@ -611,11 +620,13 @@ class Machine {
 			this.calls = made.calls;
 		}
 		this.result = undefined;
+		if (called.name === this.counted) this.within++;
 		const exit = this.block(/** @type {import('./ast.js').Block} */ (called.body).body);
 		this.loops.push(...loops);
 		this.forget(live, 0);
 		this.frames.pop();
 		this.calls = before;
+		if (called.name === this.counted) this.within--;
 		const { result } = this;
 		if (called.returns.kind === 'void') return 0;
 		if (exit !== 'return' || result === undefined) throw new ProgramError('no-return', called.position, { name: called.name });
