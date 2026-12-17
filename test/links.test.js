@@ -45,3 +45,8 @@ test('las anclas y rutas con tildes se comparan sin codificar', () => {
 	});
 	assert.deepEqual(brokenLinks(dir, '/'), []);
 });
+
+test('enlaces a conceptos sin convertir: solo los que se ven, no los del código', () => {
+	const dir = site({ 'index.html': '<p>[[puntero|El tipo <code>int *</code>]]</p><pre>[[puntero|x]]</pre><p>m[[1, 2]]</p>' });
+	assert.deepEqual(brokenLinks(dir, '/logica/'), [{ page: 'index.html', href: '[[puntero|', problem: 'raw' }]);
+});

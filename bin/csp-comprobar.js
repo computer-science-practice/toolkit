@@ -40,7 +40,9 @@ const report = (/** @type {string} */ title, /** @type {string[]} */ lines) => {
 report(
 	'Enlaces internos',
 	brokenLinks(dist, base).map(({ page, href, problem }) =>
-		problem === 'page' ? `${page}: "${href}" lleva a una página que no existe` : `${page}: "${href}" lleva a un ancla que no existe`,
+		problem === 'raw'
+			? `${page}: "${href}…" se ha quedado sin convertir en enlace`
+			: `${page}: "${href}" lleva a ${problem === 'page' ? 'una página' : 'un ancla'} que no existe`,
 	),
 );
 

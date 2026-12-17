@@ -19,6 +19,10 @@ import { CONCEPTS_DIR } from './schema.js';
 import { renderMathText } from '../math/index.js';
 
 const LINK = /\[\[([^[\]|]+?)(?:\|([^[\]]+?))?\]\]/g;
+// Un enlace cuyo texto lleva código o una fórmula, `[[puntero|El tipo `int *`]]`, llega partido en varios
+// nodos: uno que termina con el principio del enlace, los de dentro y uno que empieza con el final.
+const OPENING = /\[\[([^[\]|]+?)\|([^[\]]*)$/;
+const CLOSING = /^([^[\]]*)\]\]/;
 
 /**
  * Fichas de la asignatura, leídas del disco (los plugins no tienen acceso a las colecciones).
@@ -71,19 +75,52 @@ export function splitConceptLinks(value, context) {
 }
 
 /**
+ * Lo mismo con los hijos de un nodo, si algún enlace ocupa varios. Devuelve `null` si no hay ninguno así.
+ * @param {readonly any[]} children
+ * @param {{ lang: 'es' | 'en'; subject: string; concepts: Map<string, any>; path?: string }} context
+ * @returns {any[] | null}
+ */
+export function joinConceptLinks(children, context) {
+	/** @type {any[]} */
+	const result = [];
+	const queue = [...children];
+	let found = false;
+	const text = (/** @type {string} */ value) => (value === '' ? [] : [{ type: 'text', value }]);
+	while (queue.length > 0) {
+		const node = queue.shift();
+		const opening = node.type === 'text' ? node.value.match(OPENING) : null;
+		const end = opening ? queue.findIndex((next) => next.type === 'text' && /[[\]]/.test(next.value)) : -1;
+		const closing = end >= 0 ? queue[end].value.match(CLOSING) : null;
+		if (!opening || !closing) {
+			result.push(...((node.type === 'text' && splitConceptLinks(node.value, context)) || [node]));
+			continue;
+		}
+		found = true;
+		const before = node.value.slice(0, opening.index);
+		result.push(...(splitConceptLinks(before, context) ?? text(before)));
+		const inside = queue.splice(0, end + 1).slice(0, -1);
+		result.push(conceptLink(opening[1].trim(), [...text(opening[2].trimStart()), ...inside, ...text(closing[1].trimEnd())], context));
+		// Lo que va detrás puede abrir otro enlace.
+		queue.unshift(...text(closing.input.slice(closing[0].length)));
+	}
+	return found ? result : null;
+}
+
+/**
  * @param {string} reference
- * @param {string | undefined} label
+ * @param {string | any[] | undefined} label Texto del enlace, o sus nodos.
  * @param {{ lang: 'es' | 'en'; subject: string; concepts: Map<string, any>; path?: string }} context
  */
 function conceptLink(reference, label, { lang, subject, concepts, path }) {
 	const { subject: other, id } = parseReference(reference);
 	const url = conceptHref(reference, lang, subject);
+	const children = (/** @type {string} */ name) => (Array.isArray(label) ? label : [{ type: 'text', value: label ?? name }]);
 
 	if (other && other !== subject) {
 		return {
 			type: 'link',
 			url,
-			children: [{ type: 'text', value: label ?? id }],
+			children: children(id),
 			data: { hProperties: { class: 'csp-concept' } },
 		};
 	}
@@ -97,7 +134,7 @@ function conceptLink(reference, label, { lang, subject, concepts, path }) {
 	return {
 		type: 'link',
 		url,
-		children: [{ type: 'text', value: label ?? concept.nombre[lang] }],
+		children: children(concept.nombre[lang]),
 		data: {
 			hProperties: {
 				class: 'csp-concept',
@@ -118,6 +155,8 @@ export function satteriConceptLinks({ subject, root }) {
 	return ({ fileURL }) => {
 		const path = fileURL ? relative(root, fileURLToPath(fileURL)) : undefined;
 		const context = { lang: langOf(path), subject, concepts: loadConcepts(root), path };
+		// Nodos ya resueltos enteros, porque tenían un enlace repartido entre varios hijos.
+		const done = new WeakSet();
 		return {
 			name: 'csp-concept-links',
 			/**
@@ -125,7 +164,14 @@ export function satteriConceptLinks({ subject, root }) {
 			 * @param {any} ctx
 			 */
 			text(node, ctx) {
-				if (ctx.parent(node)?.type === 'link') return;
+				const parent = ctx.parent(node);
+				if (parent?.type === 'link' || done.has(parent)) return;
+				const children = parent.children.length > 1 ? joinConceptLinks(parent.children, context) : null;
+				if (children) {
+					done.add(parent);
+					ctx.setProperty(parent, 'children', children);
+					return;
+				}
 				const pieces = splitConceptLinks(node.value, context);
 				if (pieces) ctx.replaceNode(node, pieces);
 			},
