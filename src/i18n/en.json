@@ -96,7 +96,7 @@
   "csp.calculator.noFraction": "Not a simple fraction.",
   "csp.calculator.syntax": "Incomplete or badly written expression.",
   "csp.calculator.parenthesis": "There is an extra closing parenthesis.",
-  "csp.calculator.unknown": "“{detail}” is not recognised.",
+  "csp.calculator.unknown": "\"{detail}\" is not recognised.",
   "csp.calculator.arguments": "Wrong number of values in {detail}. Separate them with a semicolon (;).",
   "csp.calculator.math": "Math error: the operation is not defined.",
   "csp.calculator.overflow": "The result is too large.",
@@ -215,5 +215,6 @@
   "csp.mathAnswer.form.polar": "The value is correct, but it must be given in polar form, with the modulus and the argument.",
   "csp.mathAnswer.error.equation": "\"{detail}\" is missing the equals sign.",
   "csp.mathAnswer.error.linear": "\"{detail}\" is not a linear equation.",
-  "csp.mathAnswer.error.parameter": "Parameters can only be multiplied by numbers and added."
+  "csp.mathAnswer.error.parameter": "Parameters can only be multiplied by numbers and added.",
+  "heading.anchorLabel": "Section titled \"{{title}}\""
 }

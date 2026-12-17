@@ -215,5 +215,6 @@
   "csp.mathAnswer.form.polar": "El valor es correcto, pero hay que darlo en forma polar, con el módulo y el argumento.",
   "csp.mathAnswer.error.equation": "A \"{detail}\" le falta el signo igual.",
   "csp.mathAnswer.error.linear": "\"{detail}\" no es una ecuación lineal.",
-  "csp.mathAnswer.error.parameter": "Los parámetros solo pueden ir multiplicados por números y sumados."
+  "csp.mathAnswer.error.parameter": "Los parámetros solo pueden ir multiplicados por números y sumados.",
+  "heading.anchorLabel": "Sección titulada \"{{title}}\""
 }

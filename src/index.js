@@ -152,6 +152,7 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 			exerciseFragments(),
 			conceptLinksIntegration(slug),
 			mathIntegration(),
+			straightQuotes(),
 			...(astro.integrations ?? []),
 		],
 	});
@@ -173,6 +174,21 @@ function projectRoot(root) {
  */
 function modulePath(root, path) {
 	return path.startsWith('.') || path.startsWith('/') ? resolve(root, path) : path;
+}
+
+/** Las comillas salen rectas, como se escriben: el procesador de Markdown (Sätteri) las cambiaría por curvas. */
+function straightQuotes() {
+	return {
+		name: 'csp-straight-quotes',
+		hooks: {
+			/** @param {any} options */
+			async 'astro:config:setup'({ config }) {
+				const { isSatteriProcessor } = await import('@astrojs/markdown-satteri');
+				const processor = config.markdown?.processor;
+				if (processor && isSatteriProcessor(processor)) processor.options.features = { ...processor.options.features, smartPunctuation: false };
+			},
+		},
+	};
 }
 
 /** Textos de la interfaz del toolkit, disponibles en los componentes con `Astro.locals.t`. @param {boolean} programming */
