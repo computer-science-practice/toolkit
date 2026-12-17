@@ -1,6 +1,7 @@
 // @ts-check
 // Lo que hace `Programa.astro` en la página: escribir, ejecutar y el paso a paso.
 import { drawMemory } from '../figures/memory.js';
+import { splitFiles } from '../language/files.js';
 import { highlightLines } from '../language/highlight.js';
 import { analyze, describe, execute } from '../language/index.js';
 import { loadTexts } from './texts.js';
@@ -53,6 +54,13 @@ export class ProgramEditor extends HTMLElement {
 				const last = (this.trace?.steps.length ?? 1) - 1;
 				const go = /** @type {HTMLElement} */ (button).dataset.go;
 				this.show(go === 'first' ? 0 : go === 'last' ? last : this.step + (go === 'next' ? 1 : -1));
+			}),
+		);
+		this.querySelectorAll('[data-file]').forEach((button) =>
+			button.addEventListener('click', () => {
+				const file = splitFiles(this.editor.value)?.find(({ name }) => name === /** @type {HTMLElement} */ (button).dataset.file);
+				if (!file) return;
+				this.find('.programa-codigo').scrollTop = this.find('.programa-numeros').children[file.line - 1].offsetTop;
 			}),
 		);
 		// El navegador puede haber guardado lo escrito al recargar la página.

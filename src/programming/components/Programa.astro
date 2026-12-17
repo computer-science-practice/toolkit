@@ -11,6 +11,7 @@
 // Con los dos, se elige cuál se ve. El paso a paso ejecuta el programa entero y guarda cada estado, así que
 // también va hacia atrás. Todo pasa en el navegador, con el intérprete de `language/`. Sin
 // JavaScript se ve el programa coloreado.
+import { splitFiles } from '../language/files.js';
 import { highlightLines } from '../language/highlight.js';
 import { programFile, programInput } from '../programs.js';
 import '../styles/codigo.css';
@@ -45,6 +46,8 @@ if (languages.length === 0) throw new Error(nombre ? `No hay ningún programa "$
 const [first] = languages;
 const id = `programa-${Math.random().toString(36).slice(2, 9)}`;
 const lines = highlightLines(sources[first], first);
+// Un programa de C en varios archivos (`language/files.js`): se ven seguidos, y con estos botones se va a cada uno.
+const files = sources.c === undefined ? [] : (splitFiles(sources.c) ?? []);
 ---
 
 <csp-programa class="programa codigo not-content" data-sources={JSON.stringify(sources)} data-language={first}>
@@ -66,6 +69,14 @@ const lines = highlightLines(sources[first], first);
 		}
 		<button type="button" class="programa-original" hidden>{t('reset')}</button>
 	</div>
+
+	{
+		files.length > 0 && (
+			<div class="programa-archivos" role="group" aria-label={t('files')}>
+				{files.map(({ name }) => <button type="button" data-file={name}>{name}</button>)}
+			</div>
+		)
+	}
 
 	<div class="programa-codigo">
 		<div class="programa-numeros" aria-hidden="true">{lines.map((_, index) => <span>{index + 1}</span>)}</div>
