@@ -246,13 +246,15 @@ Todas llevan `descripcion`, para quien no las ve. Las opciones están al princip
 ### Diagramas UML
 
 Diagramas de UML, también dibujados al compilar, desde un YAML con los textos en los dos idiomas
-(`"español|inglés"`). Cada tipo de diagrama va en su archivo de `src/figures/uml/`; de momento, los
-de clases y de objetos (`classes.js`). Se importan de `@computer-science-practice/toolkit/figures/uml`
-(en un script del navegador, del archivo suelto, p. ej. `figures/uml/classes.js`, para no cargar el
-esquema):
+(`"español|inglés"`). Cada tipo de diagrama va en su archivo de `src/figures/uml/`: los de clases y
+de objetos (`classes.js`), los de casos de uso (`usecases.js`) y los de actividades y de estados
+(`activities.js`), con lo común en `canvas.js`. Se importan de
+`@computer-science-practice/toolkit/figures/uml` (en un script del navegador, del archivo suelto,
+p. ej. `figures/uml/classes.js`, para no cargar el esquema):
 
 - `diagramSchema`: cómo se escribe un diagrama (para la colección de contenido).
-- `drawDiagram(diagrama, lang)`: el SVG y su descripción en texto, para quien no lo ve.
+- `drawDiagram(diagrama, lang)`: el SVG y su descripción en texto, para quien no lo ve. Elige el dibujo
+  por el `tipo` del diagrama; sin `tipo`, es de clases.
 - `colocar(ids, lineas)`: reparte las cajas por la cuadrícula cuando no llevan sitio.
 
 Los colores, en `@computer-science-practice/toolkit/styles/uml.css` (en `customCss`).
@@ -275,6 +277,19 @@ datos), dibuja lo de la orientación a objetos:
 - En las relaciones, `flecha` (navegabilidad hacia `a`, `de` o `ambas`), `tipo: dependencia` y
   multiplicidades opcionales; en las jerarquías, `realizacion: true` (una interfaz y quien la
   implementa).
+
+Con `tipo`, otros diagramas:
+
+- `tipo: casos-de-uso`: el `sistema` (un rectángulo con su nombre), los `actores` (monigotes, a la
+  izquierda o, con `lado: derecha`, a la derecha, a la altura de sus casos) y los `casos` (elipses en la
+  cuadrícula, o uno debajo de otro). Las `relaciones` unen un actor con un caso, o dos casos con
+  `include` o `extend` (con su `condicion`), escritos `<<include>>`; las `jerarquias`, actores o casos.
+- `tipo: actividades`: `nodos` en la cuadrícula, cada uno en su sitio: acciones y, con `tipo`, `inicio`,
+  `fin`, `fin-flujo`, `decision` (también para unir caminos) y `paralelo` (la barra, tan ancha como lo
+  que une). Los `carriles` ocupan una columna cada uno, o las que digan. Los `flujos` llevan su
+  `guarda` y buscan el camino solos; los que vuelven arriba (los bucles) van por un lado, la derecha
+  o, con `por: izquierda`, la izquierda.
+- `tipo: estados`: el mismo dibujo con estados, y los flujos con su `evento`.
 
 Todo está explicado en `src/figures/uml/schema.js`.
 

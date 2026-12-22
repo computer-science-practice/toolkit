@@ -98,3 +98,100 @@ test('la caja asociativa dice qué guarda, sin nombrar entidad ni clase', () => 
 	};
 	assert.match(drawDiagram(nary, 'es').text, /D: guarda los datos de la relación entre A, B y C\.$/);
 });
+
+// Diagramas de casos de uso.
+const library = {
+	tipo: 'casos-de-uso',
+	sistema: 'Biblioteca|Library',
+	actores: { socio: { nombre: 'Socio|Member' }, usuario: { nombre: 'Usuario|User', lado: 'derecha' }, banco: { nombre: 'Banco|Bank', lado: 'derecha' } },
+	casos: { pedir: { nombre: 'Pedir un libro|Borrow a book' }, entrar: { nombre: 'Identificarse|Log in', en: [1, 0] }, multa: { nombre: 'Pagar una multa|Pay a fine' } },
+	relaciones: [{ actor: 'socio', caso: 'pedir' }, { actor: 'banco', caso: 'multa' }, { de: 'pedir', a: 'entrar', tipo: 'include' }, { de: 'multa', a: 'pedir', tipo: 'extend', condicion: 'hay retraso|it is late' }],
+	jerarquias: [{ general: 'usuario', especificas: ['socio'] }],
+};
+
+test('un diagrama de casos de uso cuenta el sistema, los actores, los casos y sus relaciones', () => {
+	assert.equal(drawDiagram(library, 'es').text, 'Sistema Biblioteca. Actores: Socio, Usuario y Banco. Casos de uso: Pedir un libro, Identificarse y Pagar una multa. Socio participa en Pedir un libro. Banco participa en Pagar una multa. Pedir un libro incluye Identificarse. Pagar una multa extiende Pedir un libro, si hay retraso. Socio es un tipo de Usuario.');
+	assert.match(drawDiagram(library, 'en').text, /Pay a fine extends Borrow a book, if it is late\. Member is a kind of User\.$/);
+});
+
+test('el dibujo de casos de uso lleva elipses, monigotes, include y extend sin comillas angulares', () => {
+	const { svg } = drawDiagram(library, 'es');
+	assert.equal(svg.match(/<ellipse/g)?.length, 3);
+	assert.equal(svg.match(/<circle/g)?.length, 3);
+	assert.match(svg, /&lt;&lt;include&gt;&gt;/);
+	assert.match(svg, /\[hay retraso\]/);
+	assert.ok(!/[«»]/.test(svg));
+	assert.equal(svg.match(/stroke-dasharray="6 5"/g)?.length, 2);
+	assert.equal(svg.match(/<polygon class="uml-agregacion"/g)?.length, 1);
+});
+
+test('los actores van a su lado del sistema', () => {
+	const { svg } = drawDiagram(library, 'es');
+	const box = Number(svg.match(/<rect class="uml-box" x="([\d.]+)"/)?.[1]);
+	const heads = [...svg.matchAll(/<circle class="uml-box" cx="([\d.]+)"/g)].map((m) => Number(m[1]));
+	assert.ok(heads[0] < box && heads[1] > box && heads[2] > box);
+});
+
+test('un caso de uso que no existe, o dos en el mismo sitio, es un error', () => {
+	assert.throws(() => drawDiagram({ ...library, relaciones: [{ actor: 'socio', caso: 'devolver' }] }, 'es'), /devolver/);
+	assert.throws(() => drawDiagram({ ...library, casos: { a: { nombre: 'A', en: [0, 0] }, b: { nombre: 'B', en: [0, 0] } }, relaciones: [] }, 'es'), /mismo sitio/);
+});
+
+// Diagramas de actividades y de estados.
+const booking = {
+	tipo: 'actividades',
+	carriles: ['Huésped|Guest', 'Sistema|System'],
+	nodos: {
+		inicio: { tipo: 'inicio', en: [0, 0] },
+		fechas: { texto: 'Elegir fechas|Choose dates', en: [0, 1] },
+		hay: { tipo: 'decision', en: [1, 2] },
+		partir: { tipo: 'paralelo', en: [1, 3] },
+		bloquear: { texto: 'Bloquear habitación|Block room', en: [1, 4] },
+		pagar: { texto: 'Pagar|Pay', en: [0, 4] },
+		fin: { tipo: 'fin', en: [1, 5] },
+	},
+	flujos: [['inicio', 'fechas'], ['fechas', 'hay'], { de: 'hay', a: 'fechas', guarda: 'no hay sitio|not available' }, { de: 'hay', a: 'partir', guarda: 'hay sitio|available' }, ['partir', 'bloquear'], ['partir', 'pagar'], ['bloquear', 'fin']],
+};
+
+test('un diagrama de actividades cuenta los carriles y adónde lleva cada nodo', () => {
+	assert.equal(
+		drawDiagram(booking, 'es').text,
+		'Carriles: Huésped y Sistema. Inicio (Huésped): pasa a Elegir fechas. Elegir fechas (Huésped): pasa a decisión. Decisión (Sistema): si [no hay sitio], pasa a Elegir fechas; si [hay sitio], pasa a bifurcación en paralelo. Bifurcación en paralelo (Sistema): pasa a Bloquear habitación; pasa a Pagar. Bloquear habitación (Sistema): pasa a final.',
+	);
+	assert.match(drawDiagram(booking, 'en').text, /^Swimlanes: Guest and System\. Start \(Guest\): goes to Choose dates\./);
+});
+
+test('el dibujo de actividades lleva las guardas, la barra y el bucle por un lado', () => {
+	const { svg } = drawDiagram(booking, 'es');
+	assert.match(svg, /\[no hay sitio\]/);
+	assert.match(svg, /<rect class="uml-composicion"/);
+	assert.match(svg, /<polygon class="uml-box"/);
+	assert.equal(svg.match(/<text class="uml-name"/g)?.length, 2);
+	// El bucle sube por un lado: cuatro puntos, del rombo a la acción.
+	assert.ok([...svg.matchAll(/<polyline class="uml-line" points="([^"]+)"\/>/g)].some((m) => m[1].split(' ').length === 4));
+});
+
+test('un diagrama de estados nombra los eventos y separa la ida y la vuelta', () => {
+	const screens = {
+		tipo: 'estados',
+		nodos: { inicio: { tipo: 'inicio', en: [0, 0] }, portada: { texto: 'Portada|Home', en: [0, 1] }, lista: { texto: 'Resultados|Results', en: [1, 1] } },
+		flujos: [['inicio', 'portada'], { de: 'portada', a: 'lista', evento: 'Buscar|Search' }, { de: 'lista', a: 'portada', evento: 'Volver|Back' }],
+	};
+	assert.equal(drawDiagram(screens, 'es').text, 'Inicio: pasa a Portada. Portada: con Buscar, pasa a Resultados. Resultados: con Volver, pasa a Portada.');
+	const ys = [...drawDiagram(screens, 'es').svg.matchAll(/<text class="uml-label" x="[\d.]+" y="([\d.]+)"/g)].map((m) => Number(m[1]));
+	assert.ok(Math.abs(ys[0] - ys[1]) > 20);
+});
+
+test('un nodo fuera de los carriles o sin texto es un error', () => {
+	assert.throws(() => drawDiagram({ ...booking, nodos: { ...booking.nodos, fuera: { texto: 'X', en: [2, 0] } } }, 'es'), /fuera de la cuadrícula/);
+	assert.throws(() => drawDiagram({ tipo: 'actividades', nodos: { a: { en: [0, 0] } }, flujos: [] }, 'es'), /no tiene texto/);
+	assert.throws(() => drawDiagram({ ...booking, flujos: [['inicio', 'nada']] }, 'es'), /nada/);
+});
+
+test('el esquema acepta los tres tipos nuevos y rechaza lo que no existe', () => {
+	assert.ok(diagramSchema.safeParse(library).success);
+	assert.ok(diagramSchema.safeParse(booking).success);
+	assert.ok(!diagramSchema.safeParse({ ...library, relaciones: [{ de: 'pedir', a: 'entrar', tipo: 'usa' }] }).success);
+	assert.ok(!diagramSchema.safeParse({ ...booking, nodos: { a: { tipo: 'nota', en: [0, 0] } } }).success);
+	assert.ok(!diagramSchema.safeParse({ ...booking, tipo: 'secuencia' }).success);
+});

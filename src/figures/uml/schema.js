@@ -1,6 +1,6 @@
 // @ts-check
-// Cómo se escribe un diagrama de clases de UML (un YAML por diagrama). Los textos van en los dos
-// idiomas, "español|inglés"; sin barra, valen para los dos.
+// Cómo se escribe un diagrama de UML (un YAML por diagrama). Los textos van en los dos idiomas,
+// "español|inglés"; sin barra, valen para los dos. Sin `tipo`, es un diagrama de clases:
 //
 //   entidades:
 //     cliente: { nombre: Cliente|Customer, en: [0, 0], atributos: [id {id}, nombre|name] }
@@ -13,7 +13,7 @@ const place = z.tuple([z.number(), z.number()]);
 // Un atributo o una operación: el texto tal cual se ve, o con marcas.
 const member = z.union([z.string(), z.strictObject({ texto: z.string(), estatico: z.boolean().optional(), abstracto: z.boolean().optional() })]);
 
-export const diagramSchema = z.strictObject({
+const classSchema = z.strictObject({
 	// Cada entidad (o clase, u objeto), con su sitio en la cuadrícula: [columna, fila].
 	entidades: z.record(
 		z.string(),
@@ -49,3 +49,54 @@ export const diagramSchema = z.strictObject({
 	vinculos: z.array(z.strictObject({ entre: z.tuple([z.number(), z.number()]), texto: z.string(), flecha: z.boolean().optional() })).optional(),
 	notas: z.array(z.strictObject({ texto: z.string(), en: place, a: z.string().optional() })).optional(),
 });
+
+// `tipo: casos-de-uso`: el sistema (un rectángulo con su nombre), los actores, a un lado, y los casos
+// dentro, en la cuadrícula (`en`) o, sin ella, uno debajo de otro.
+//
+//   tipo: casos-de-uso
+//   sistema: Biblioteca|Library
+//   actores:
+//     socio: { nombre: Socio|Member }                  ← `lado: derecha` para ponerlo a la derecha
+//   casos:
+//     pedir: { nombre: Pedir un libro|Borrow a book }
+//     entrar: { nombre: Identificarse|Log in }
+//   relaciones:
+//     - { actor: socio, caso: pedir }
+//     - { de: pedir, a: entrar, tipo: include }        ← `extend`, con `condicion` opcional
+const useCaseSchema = z.strictObject({
+	tipo: z.literal('casos-de-uso'),
+	sistema: z.string().optional(),
+	actores: z.record(z.string(), z.strictObject({ nombre: z.string(), lado: z.enum(['izquierda', 'derecha']).optional(), fila: z.number().optional() })).optional(),
+	casos: z.record(z.string(), z.strictObject({ nombre: z.string(), en: place.optional() })),
+	relaciones: z.array(z.union([z.strictObject({ actor: z.string(), caso: z.string() }), z.strictObject({ de: z.string(), a: z.string(), tipo: z.enum(['include', 'extend']), condicion: z.string().optional() })])).optional(),
+	// Generalización entre actores (o entre casos).
+	jerarquias: z.array(z.strictObject({ general: z.string(), especificas: z.array(z.string()) })).optional(),
+});
+
+// `tipo: actividades` o `tipo: estados`: nodos en la cuadrícula y flujos entre ellos. Los carriles
+// ocupan una columna cada uno, o las que digan `columnas`. Los nodos son, sin `tipo`, acciones (en uno
+// de estados, estados); si no, `inicio`, `fin`, `fin-flujo`, `decision` (también para unir caminos) o
+// `paralelo` (la barra que bifurca o une).
+//
+//   tipo: actividades
+//   carriles: [Huésped|Guest, Sistema|System]
+//   nodos:
+//     inicio: { tipo: inicio, en: [0, 0] }
+//     fechas: { texto: Elegir fechas|Choose dates, en: [0, 1] }
+//     hay: { tipo: decision, en: [1, 2] }
+//   flujos:
+//     - [inicio, fechas]
+//     - { de: hay, a: fechas, guarda: no hay sitio|not available }   ← `evento` en uno de estados;
+//                                                                     `por: izquierda`, el bucle por ese lado
+const flowSchema = z.union([
+	z.tuple([z.string(), z.string()]),
+	z.strictObject({ de: z.string(), a: z.string(), guarda: z.string().optional(), evento: z.string().optional(), por: z.enum(['izquierda', 'derecha']).optional() }),
+]);
+const activitySchema = z.strictObject({
+	tipo: z.enum(['actividades', 'estados']),
+	carriles: z.array(z.union([z.string(), z.strictObject({ nombre: z.string(), columnas: z.number().int().min(1).optional() })])).optional(),
+	nodos: z.record(z.string(), z.strictObject({ tipo: z.enum(['accion', 'estado', 'inicio', 'fin', 'fin-flujo', 'decision', 'paralelo']).optional(), texto: z.string().optional(), en: place })),
+	flujos: z.array(flowSchema),
+});
+
+export const diagramSchema = z.union([classSchema, useCaseSchema, activitySchema]);
