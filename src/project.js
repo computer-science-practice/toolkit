@@ -33,9 +33,10 @@ export const SECTIONS = /** @type {const} */ ([
 	'ejercicios',
 	'practica-rapida',
 	'examen-final',
+	'proyectos',
 	'recursos',
 	'referencias',
 ]);
 
 /** Secciones de una sola página: en el menú son un enlace, no un grupo. */
-export const PAGE_SECTIONS = /** @type {readonly string[]} */ (['conceptos', 'practica-rapida', 'examen-final', 'recursos', 'referencias']);
+export const PAGE_SECTIONS = /** @type {readonly string[]} */ (['conceptos', 'practica-rapida', 'examen-final', 'proyectos', 'recursos', 'referencias']);
