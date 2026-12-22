@@ -1,11 +1,13 @@
 ---
-// Encabezado común de todas las asignaturas: botón del menú, nombres y selectores. Antes de
-// los selectores comunes van los controles propios de la asignatura, si tiene.
+// Encabezado común de todas las asignaturas: botón del menú, nombres, buscador de conceptos y
+// selectores. Antes de los selectores comunes van los controles propios de la asignatura, si tiene.
 import LanguageSelect from 'virtual:starlight/components/LanguageSelect';
 import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
 import subject from 'virtual:csp/subject';
 import HeaderControls from 'virtual:csp/header-controls';
+import ConceptSearch from './ConceptSearch.astro';
 import SidebarToggle from './SidebarToggle.astro';
+import { CONCEPT_INDEX } from '../project.js';
 
 const { locale, siteTitle, hasSidebar } = Astro.locals.starlightRoute;
 const t = Astro.locals.t;
@@ -14,6 +16,8 @@ const localePrefix = locale ? `/${locale}` : '';
 const subjectBase = `${import.meta.env.BASE_URL.replace(/\/$/, '')}${localePrefix}`;
 const portalHref = new URL(`${localePrefix}/`, Astro.site).href;
 const subjectName = subject.name[locale ?? 'es'];
+// El buscador de una asignatura solo busca en sus conceptos.
+const conceptIndex = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${CONCEPT_INDEX}`;
 ---
 
 <div class="csp-header">
@@ -26,6 +30,10 @@ const subjectName = subject.name[locale ?? 'es'];
 		<a class="csp-subject" href={`${subjectBase}/`}>{subjectName}</a>
 	</div>
 
+	<div class="csp-search-slot">
+		<ConceptSearch lang={locale === 'en' ? 'en' : 'es'} source={conceptIndex} />
+	</div>
+
 	<div class="csp-controls sl-hidden md:sl-flex print:hidden">
 		<HeaderControls />
 		<ThemeSelect />
@@ -36,6 +44,8 @@ const subjectName = subject.name[locale ?? 'es'];
 <style>
 	@layer starlight.core {
 		.csp-header {
+			/* La caja del buscador, abierta en el móvil, lo ocupa entero. */
+			position: relative;
 			display: flex;
 			align-items: center;
 			gap: var(--sl-nav-gap);
@@ -79,10 +89,14 @@ const subjectName = subject.name[locale ?? 'es'];
 			text-decoration: underline;
 		}
 
+		.csp-search-slot {
+			display: flex;
+			margin-inline-start: auto;
+		}
+
 		.csp-controls {
 			gap: 1rem;
 			align-items: center;
-			margin-inline-start: auto;
 		}
 
 		/* En pantallas estrechas, el nombre de la asignatura va debajo del nombre del proyecto: así cabe
