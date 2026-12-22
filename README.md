@@ -10,6 +10,8 @@ que instala este paquete y lo usa para:
   ordenador, un botón del encabezado oculta o muestra el menú entero (la preferencia se recuerda);
 - el encabezado y el pie comunes; el encabezado deja un hueco para los controles propios de
   cada asignatura (`headerControls`);
+- el buscador de conceptos del encabezado (`ConceptSearch.astro`), que en cada asignatura busca solo
+  en sus fichas;
 - las fórmulas matemáticas con [KaTeX](https://katex.org) (`$…$`), convertidas en HTML al compilar;
 - una calculadora científica en los ejercicios y exámenes, para las asignaturas que la activan
   (`calculator`);
@@ -28,8 +30,8 @@ se saca entonces a un paquete compartido.
 Cada asignatura tiene libertad de estilo (colores, estilos y distribución), pero estas partes
 son fijas.
 
-La portada usa los datos del proyecto (`@computer-science-practice/toolkit/project`), las
-transiciones comunes y el mismo flujo de despliegue.
+La portada usa los datos del proyecto (`@computer-science-practice/toolkit/project`), el buscador
+de conceptos, las transiciones comunes y el mismo flujo de despliegue.
 
 ## Uso en una asignatura
 
@@ -123,6 +125,20 @@ La explicación completa de cada concepto va en el temario, dentro de `Explica.a
 (`<Explica concepto="id"> … </Explica>`, en MDX); la ficha enlaza allí con "Ver en el temario".
 Cada concepto se explica en un solo sitio por idioma, y explicar uno sin ficha detiene la
 compilación.
+
+### Buscador de conceptos
+
+Cada asignatura publica `/<asignatura>/conceptos.json` con el nombre y los alias de sus fichas, en
+los dos idiomas, y la caja del encabezado busca en él: solo los conceptos de esa asignatura. La
+portada junta los de todas en su propio `conceptos.json` y usa la misma caja, con la asignatura en
+cada resultado (`showSubject`).
+
+Busca en el nombre y los alias, en el idioma de la página, sin tildes ni mayúsculas y por trozos de
+palabra ("multip" encuentra "Multiplicación de matrices"). Primero salen las fichas que contienen
+lo escrito tal cual y después las que solo coinciden por la raíz de las palabras ("multiplicar"
+encuentra "Multiplicación"; "matrices", "Matriz"). Por eso conviene poner en `alias` los otros
+nombres con que se busca un concepto. La comparación está en `concepts/search.js`; la lista se
+descarga la primera vez que se usa la caja.
 
 ## Ejercicios
 
