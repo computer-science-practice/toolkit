@@ -84,3 +84,17 @@ test('el esquema acepta lo nuevo y rechaza lo que no existe', () => {
 	assert.ok(!diagramSchema.safeParse({ ...shapes, relaciones: [{ de: 'pintor', a: 'circulo', flecha: 'arriba' }] }).success);
 	assert.ok(!diagramSchema.safeParse({ entidades: { a: { nombre: 'A', en: [0, 0], atributos: [{ texto: 'x', final: true }] } } }).success);
 });
+
+test('la caja asociativa dice qué guarda, sin nombrar entidad ni clase', () => {
+	const cast = {
+		entidades: { actor: { nombre: 'Actor', en: [0, 0] }, peli: { nombre: 'Película|Film', en: [2, 0] }, reparto: { nombre: 'Reparto|Casting', en: [1, 1], atributos: ['personaje|character'] } },
+		relaciones: [{ de: 'actor', a: 'peli', m: ['*', '*'], asociativa: 'reparto' }],
+	};
+	assert.match(drawDiagram(cast, 'es').text, /Reparto: guarda los datos de la relación entre Actor y Película\.$/);
+	assert.match(drawDiagram(cast, 'en').text, /Casting: holds the data of the relationship between Actor and Film\.$/);
+	const nary = {
+		entidades: { a: { nombre: 'A', en: [0, 0] }, b: { nombre: 'B', en: [2, 0] }, c: { nombre: 'C', en: [1, 2] }, d: { nombre: 'D', en: [2, 2] } },
+		relaciones: [{ entre: [{ entidad: 'a', m: '*' }, { entidad: 'b', m: '*' }, { entidad: 'c', m: '*' }], en: [1, 1], asociativa: 'd' }],
+	};
+	assert.match(drawDiagram(nary, 'es').text, /D: guarda los datos de la relación entre A, B y C\.$/);
+});

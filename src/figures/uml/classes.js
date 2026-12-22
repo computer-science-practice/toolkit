@@ -14,8 +14,8 @@ const MARGIN = 10;
 const STEREOTYPE = 16;
 
 const WORDS = {
-	es: { attributes: 'atributos', noAttributes: 'sin atributos', operations: 'operaciones', noOperations: 'sin operaciones', parameters: 'con parámetro', member: { static: 'de clase', abstract: 'abstracta' }, depends: 'depende de', realized: 'la implementan', towards: 'navegable hacia', abstract: 'abstracta', relates: 'se relaciona con', whole: 'es el todo (composición) de', aggregate: 'agrupa (agregación) a', self: 'se relaciona consigo misma', nary: 'Relación entre', children: 'se divide en', linked: 'Entidad asociativa de', constraint: 'Restricción', between: 'entre', note: 'Nota', and: 'y' },
-	en: { attributes: 'attributes', noAttributes: 'no attributes', operations: 'operations', noOperations: 'no operations', parameters: 'with parameter', member: { static: 'static', abstract: 'abstract' }, depends: 'depends on', realized: 'is implemented by', towards: 'navigable towards', abstract: 'abstract', relates: 'is related to', whole: 'is the whole (composition) of', aggregate: 'groups (aggregation)', self: 'is related to itself', nary: 'Relationship between', children: 'is divided into', linked: 'Association class of', constraint: 'Constraint', between: 'between', note: 'Note', and: 'and' },
+	es: { attributes: 'atributos', noAttributes: 'sin atributos', operations: 'operaciones', noOperations: 'sin operaciones', parameters: 'con parámetro', member: { static: 'de clase', abstract: 'abstracta' }, depends: 'depende de', realized: 'la implementan', towards: 'navegable hacia', abstract: 'abstracta', relates: 'se relaciona con', whole: 'es el todo (composición) de', aggregate: 'agrupa (agregación) a', self: 'se relaciona consigo misma', nary: 'Relación entre', children: 'se divide en', linked: 'guarda los datos de la relación entre', constraint: 'Restricción', between: 'entre', note: 'Nota', and: 'y' },
+	en: { attributes: 'attributes', noAttributes: 'no attributes', operations: 'operations', noOperations: 'no operations', parameters: 'with parameter', member: { static: 'static', abstract: 'abstract' }, depends: 'depends on', realized: 'is implemented by', towards: 'navigable towards', abstract: 'abstract', relates: 'is related to', whole: 'is the whole (composition) of', aggregate: 'groups (aggregation)', self: 'is related to itself', nary: 'Relationship between', children: 'is divided into', linked: 'holds the data of the relationship between', constraint: 'Constraint', between: 'between', note: 'Note', and: 'and' },
 };
 
 /**
@@ -244,7 +244,7 @@ export function drawDiagram(diagram, lang) {
 		}
 	}
 
-	// Entidad asociativa: línea discontinua hasta su relación.
+	// Entidad asociativa o clase asociativa: línea discontinua hasta su relación.
 	for (const r of relations) {
 		if (!r.asociativa) continue;
 		const box = node(r.asociativa);
@@ -374,7 +374,7 @@ function describe(diagram, lang, nodes, relations) {
 			const towards = r.flecha ? `, ${t.towards} ${(r.flecha === 'ambas' ? [r.de, r.a] : [r[r.flecha]]).map(name).join(` ${t.and} `)}` : '';
 			parts.push(`${name(r.de)}${m(r.m?.[0])}${role(0)} ${verb} ${name(r.a)}${m(r.m?.[1])}${role(1)}${label}${towards}`);
 		}
-		if (r.asociativa) parts.push(`${name(r.asociativa)}: ${t.linked} ${r.entre ? r.entre.map((/** @type {any} */ e) => name(e.entidad)).join(', ') : `${name(r.de)} ${t.and} ${name(r.a)}`}`);
+		if (r.asociativa) parts.push(`${name(r.asociativa)}: ${t.linked} ${(r.entre ? r.entre.map((/** @type {any} */ e) => name(e.entidad)) : [name(r.de), name(r.a)]).join(', ').replace(/, ([^,]*)$/, ` ${t.and} $1`)}`);
 	}
 	for (const h of diagram.jerarquias ?? []) parts.push(`${name(h.general)} ${h.realizacion ? t.realized : t.children} ${h.especificas.map(name).join(', ')} ${say(h.restriccion)}`.trim());
 	for (const v of diagram.vinculos ?? []) {
