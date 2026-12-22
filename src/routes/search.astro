@@ -1,0 +1,26 @@
+---
+// Página de resultados del buscador de conceptos de la asignatura: /buscar/?q=… y /en/buscar/?q=….
+// Lo buscado se lee en el navegador; la página no se indexa ni sale en el mapa del sitio.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import ConceptResults from '../components/ConceptResults.astro';
+import { CONCEPT_INDEX } from '../project.js';
+
+export function getStaticPaths() {
+	return (['es', 'en'] as const).map((lang) => ({ params: { lang: lang === 'es' ? undefined : lang }, props: { lang } }));
+}
+
+const { lang } = Astro.props as { lang: 'es' | 'en' };
+const t = Astro.locals.t;
+const source = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${CONCEPT_INDEX}`;
+---
+
+<StarlightPage
+	frontmatter={{
+		title: t('csp.search.title' as any),
+		description: t('csp.search.description' as any),
+		tableOfContents: false,
+		head: [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex' } }],
+	}}
+>
+	<ConceptResults lang={lang} source={source} />
+</StarlightPage>

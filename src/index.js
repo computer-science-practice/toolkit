@@ -8,6 +8,7 @@ import en from './i18n/en.json' with { type: 'json' };
 import es from './i18n/es.json' with { type: 'json' };
 import { conceptLinksIntegration } from './concepts/markdown.js';
 import { EXERCISE_FRAGMENTS } from './exercises/schema.js';
+import { SEARCH_PAGE } from './concepts/search.js';
 import programmingEn from './programming/i18n/en.json' with { type: 'json' };
 import programmingEs from './programming/i18n/es.json' with { type: 'json' };
 import { mathIntegration } from './math/index.js';
@@ -149,6 +150,7 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 			}),
 			subjectManifest(),
 			conceptPages(),
+			searchPage(),
 			exerciseFragments(),
 			conceptLinksIntegration(slug),
 			mathIntegration(),
@@ -241,9 +243,25 @@ function conceptPages() {
 	};
 }
 
+/** Página de resultados del buscador de conceptos, en los dos idiomas: /buscar/ y /en/buscar/. */
+function searchPage() {
+	return {
+		name: 'csp-search-page',
+		hooks: {
+			'astro:config:setup'(/** @type {any} */ { injectRoute }) {
+				injectRoute({
+					pattern: `/[...lang]/${SEARCH_PAGE}`,
+					entrypoint: '@computer-science-practice/toolkit/routes/search.astro',
+				});
+			},
+		},
+	};
+}
+
 /**
  * Cada ejercicio suelto (/_ejercicios/<tema>/<nombre>/), para que el examen traiga solo las
- * preguntas que salen. No son páginas para leer: se quitan del mapa del sitio. El mapa lo hace una
+ * preguntas que salen. No son páginas para leer: se quitan del mapa del sitio, igual que la página
+ * de resultados del buscador, que sin búsqueda está vacía. El mapa lo hace una
  * integración que Starlight añade al final; la que lo limpia se añade aquí, detrás de ella.
  */
 function exerciseFragments() {
@@ -262,7 +280,7 @@ function exerciseFragments() {
 							hooks: {
 								'astro:build:done'(/** @type {{ dir: URL }} */ { dir }) {
 									const folder = fileURLToPath(dir);
-									const fragment = new RegExp(`<url><loc>[^<]*/${EXERCISE_FRAGMENTS}/.*?</url>`, 'g');
+									const fragment = new RegExp(`<url><loc>[^<]*/(?:${EXERCISE_FRAGMENTS}/[^<]*|${SEARCH_PAGE}/)</loc>.*?</url>`, 'g');
 									for (const name of readdirSync(folder)) {
 										if (!/^sitemap-\d+\.xml$/.test(name)) continue;
 										const path = resolve(folder, name);

@@ -1,0 +1,101 @@
+---
+// Página de resultados del buscador de conceptos (/buscar/?q=…): lo buscado y todos los conceptos
+// que coinciden, en el mismo orden que la lista de debajo de la caja. Como la caja, no depende de
+// Starlight: lo usan las asignaturas y la portada.
+import en from '../i18n/en.json' with { type: 'json' };
+import es from '../i18n/es.json' with { type: 'json' };
+
+interface Props {
+	lang: 'es' | 'en';
+	/** Dirección del índice de conceptos (`conceptos.json`). */
+	source: string;
+	/** Si cada resultado dice de qué asignatura es. */
+	showSubject?: boolean;
+}
+
+const { lang, source, showSubject = false } = Astro.props;
+const all = lang === 'en' ? en : es;
+const t = (key: string) => all[`csp.search.${key}` as keyof typeof all];
+const texts = Object.fromEntries(['heading', 'noneFor', 'empty', 'one', 'many', 'loading', 'error'].map((key) => [key, t(key)]));
+---
+
+<csp-concept-results
+	class="csp-results"
+	data-source={source}
+	data-lang={lang}
+	data-show-subject={showSubject ? '' : undefined}
+	data-texts={JSON.stringify(texts)}
+>
+	<div aria-live="polite">
+		<h2 class="csp-results-heading" hidden></h2>
+		<p class="csp-results-summary">{t('empty')}</p>
+	</div>
+	<ul class="csp-results-list"></ul>
+</csp-concept-results>
+
+<script>
+	import '../scripts/concept-results.js';
+</script>
+
+<style>
+	.csp-results {
+		/* Colores de Starlight en las asignaturas; los de la portada, si no. */
+		--csp-results-text: var(--sl-color-white, var(--text));
+		--csp-results-muted: var(--sl-color-gray-3, var(--muted));
+		--csp-results-border: var(--sl-color-gray-5, var(--border));
+		--csp-results-accent: var(--sl-color-text-accent, var(--accent));
+		display: block;
+	}
+
+	.csp-results-heading {
+		margin: 0;
+		font-size: 1.25rem;
+	}
+
+	.csp-results-summary {
+		margin: 0.25rem 0 0;
+		color: var(--csp-results-muted);
+	}
+
+	.csp-results-list {
+		display: grid;
+		gap: 0.5rem;
+		margin: 1.5rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.csp-results-list:empty {
+		display: none;
+	}
+
+	/* Los resultados se pintan desde el script: sus estilos no pueden ser de este componente. */
+	.csp-results-list :global(li) {
+		margin: 0;
+	}
+
+	.csp-results-list :global(a) {
+		display: flex;
+		flex-direction: column;
+		padding: 0.75rem 1rem;
+		color: var(--csp-results-text);
+		text-decoration: none;
+		border: 1px solid var(--csp-results-border);
+		border-radius: 0.5rem;
+	}
+
+	.csp-results-list :global(a:hover),
+	.csp-results-list :global(a:focus-visible) {
+		border-color: var(--csp-results-accent);
+	}
+
+	.csp-results-list :global(.csp-search-name) {
+		font-weight: 600;
+		color: var(--csp-results-accent);
+	}
+
+	.csp-results-list :global(.csp-search-detail) {
+		font-size: 0.875rem;
+		color: var(--csp-results-muted);
+	}
+</style>
