@@ -140,6 +140,11 @@ encuentra "Multiplicación"; "matrices", "Matriz"). Por eso conviene poner en `a
 nombres con que se busca un concepto. La comparación está en `concepts/search.js`; la lista se
 descarga la primera vez que se usa la caja.
 
+Al escribir, debajo de la caja salen los primeros resultados y un enlace a todos. Intro abre el
+resultado elegido con las flechas o, si no se ha elegido ninguno, la página de resultados
+(`/buscar/?q=…` y `/en/buscar/?q=…`, con `ConceptResults.astro`), que no se indexa ni sale en el mapa
+del sitio. Al volver a una página con "Atrás", la caja está vacía y la lista, cerrada.
+
 ## Ejercicios
 
 Cada ejercicio es un archivo `src/content/ejercicios/<tema>/<id>.yaml` de la asignatura, con
