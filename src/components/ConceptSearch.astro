@@ -3,6 +3,7 @@
 // de la página; la lista se descarga la primera vez que se usa la caja (`source`).
 // - En una asignatura, su `conceptos.json`: solo sus conceptos.
 // - En la portada, el que junta los de todas: cada resultado dice de qué asignatura es (`showSubject`).
+// Enter, sin haber elegido un resultado con las flechas, lleva a la página de resultados (`page`).
 // En pantallas estrechas es una lupa que abre la caja encima del encabezado: el contenedor del
 // encabezado tiene que tener `position: relative`.
 // No depende de Starlight: lo usan las asignaturas y la portada, cada una con sus colores.
@@ -13,11 +14,13 @@ interface Props {
 	lang: 'es' | 'en';
 	/** Dirección del índice de conceptos (`conceptos.json`). */
 	source: string;
+	/** Dirección de la página de resultados, en el idioma de la página (`searchPagePath`). */
+	page: string;
 	/** Si cada resultado dice de qué asignatura es. */
 	showSubject?: boolean;
 }
 
-const { lang, source, showSubject = false } = Astro.props;
+const { lang, source, page, showSubject = false } = Astro.props;
 const all = lang === 'en' ? en : es;
 const t = (key: string) => all[`csp.search.${key}` as keyof typeof all];
 const texts = Object.fromEntries(['none', 'one', 'many', 'loading', 'error'].map((key) => [key, t(key)]));
@@ -26,6 +29,7 @@ const texts = Object.fromEntries(['none', 'one', 'many', 'loading', 'error'].map
 <csp-concept-search
 	class="csp-search print:hidden"
 	data-source={source}
+	data-page={page}
 	data-lang={lang}
 	data-show-subject={showSubject ? '' : undefined}
 	data-texts={JSON.stringify(texts)}
@@ -58,6 +62,7 @@ const texts = Object.fromEntries(['none', 'one', 'many', 'loading', 'error'].map
 		<div class="csp-search-popup" hidden>
 			<ul class="csp-search-results" id="csp-search-results" role="listbox" aria-label={t('results')}></ul>
 			<p class="csp-search-message"></p>
+			<a class="csp-search-all" href={page} hidden>{t('all')}</a>
 		</div>
 		<p class="csp-search-sr" role="status" aria-live="polite"></p>
 	</div>
@@ -205,6 +210,23 @@ const texts = Object.fromEntries(['none', 'one', 'many', 'loading', 'error'].map
 	}
 
 	.csp-search-message:empty {
+		display: none;
+	}
+
+	/* Siempre a la vista, abajo, aunque la lista sea larga. */
+	.csp-search-all {
+		position: sticky;
+		bottom: -0.375rem;
+		display: block;
+		margin: 0.25rem -0.375rem -0.375rem;
+		background: var(--csp-search-popup);
+		padding: 0.625rem 1rem;
+		font-size: 0.875rem;
+		color: var(--csp-search-accent);
+		border-top: 1px solid var(--csp-search-border);
+	}
+
+	.csp-search-all[hidden] {
 		display: none;
 	}
 

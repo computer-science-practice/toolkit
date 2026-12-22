@@ -1,25 +1,26 @@
 // @ts-check
 // Buscador de conceptos del encabezado (ConceptSearch.astro).
 // - La lista de conceptos se descarga la primera vez que se usa la caja.
-// - Al escribir, se abre debajo la lista de los que coinciden.
-// - Teclado: flechas para moverse, Enter para abrir la ficha y Escape para cerrar.
+// - Al escribir, se abre debajo la lista de los que coinciden, con un enlace a todos los resultados.
+// - Teclado: flechas para elegir uno; Enter abre el elegido o, si no se ha elegido ninguno, la
+//   página de resultados; Escape cierra.
 // - En pantallas estrechas, la lupa abre la caja encima del encabezado.
-import { conceptPath, prepare, search } from '../concepts/search.js';
+// - Al volver a una página con "Atrás", la caja está vacía y la lista, cerrada.
+import { search } from '../concepts/search.js';
+import { loadIndex, resultLink } from './concept-index.js';
 
 class ConceptSearch extends HTMLElement {
-	/** @type {ReturnType<typeof prepare> | null} */
-	prepared = null;
-	/** @type {Promise<void> | null} */
-	loading = null;
+	/** @type {import('./concept-index.js').LoadedIndex | null} */
+	index = null;
 	failed = false;
-	/** @type {Map<string, string>} */
-	subjectNames = new Map();
 	/** @type {import('../concepts/search.js').SearchResult[]} */
 	results = [];
 	active = -1;
 
 	connectedCallback() {
 		this.lang = /** @type {'es' | 'en'} */ (this.dataset.lang === 'en' ? 'en' : 'es');
+		this.source = this.dataset.source ?? '';
+		this.page = this.dataset.page ?? '';
 		this.showSubject = this.dataset.showSubject !== undefined;
 		/** @type {Record<string, string>} */
 		this.texts = JSON.parse(this.dataset.texts ?? '{}');
@@ -27,6 +28,7 @@ class ConceptSearch extends HTMLElement {
 		this.list = /** @type {HTMLUListElement} */ (this.querySelector('[role="listbox"]'));
 		this.popup = /** @type {HTMLElement} */ (this.querySelector('.csp-search-popup'));
 		this.message = /** @type {HTMLElement} */ (this.querySelector('.csp-search-message'));
+		this.all = /** @type {HTMLAnchorElement} */ (this.querySelector('.csp-search-all'));
 		this.status = /** @type {HTMLElement} */ (this.querySelector('[role="status"]'));
 		this.openButton = /** @type {HTMLButtonElement} */ (this.querySelector('.csp-search-open'));
 		const closeButton = /** @type {HTMLButtonElement} */ (this.querySelector('.csp-search-close'));
@@ -39,7 +41,8 @@ class ConceptSearch extends HTMLElement {
 		this.input.addEventListener('keydown', (event) => this.onKey(event));
 		this.querySelector('form')?.addEventListener('submit', (event) => {
 			event.preventDefault();
-			this.go(this.active >= 0 ? this.active : 0);
+			if (this.active >= 0) this.go(this.active);
+			else if (this.input.value.trim()) location.href = this.pageFor(this.input.value.trim());
 		});
 		this.list.addEventListener('mousedown', (event) => event.preventDefault());
 		this.openButton.addEventListener('click', () => this.openPanel());
@@ -50,45 +53,52 @@ class ConceptSearch extends HTMLElement {
 		this.addEventListener('focusout', (event) => {
 			if (!this.contains(/** @type {Node | null} */ (event.relatedTarget))) this.closeList();
 		});
+		// Al volver con "Atrás", el navegador puede devolver la página tal como estaba, con la lista
+		// abierta: se vacía la caja y se cierra la lista.
+		addEventListener('pageshow', (event) => {
+			if (!event.persisted) return;
+			this.input.value = '';
+			this.closeList();
+			this.removeAttribute('data-open');
+			this.openButton.setAttribute('aria-expanded', 'false');
+		});
+	}
+
+	/** @param {string} query */
+	pageFor(query) {
+		return `${this.page}?q=${encodeURIComponent(query)}`;
 	}
 
 	/** Descarga la lista de conceptos una vez. */
 	load() {
-		this.loading ??= fetch(this.dataset.source ?? '')
-			.then((response) => {
-				if (!response.ok) throw new Error(`${response.status}`);
-				return response.json();
-			})
-			.then((data) => {
-				/** @type {import('../concepts/search.js').ConceptIndex[]} */
-				const indexes = Array.isArray(data) ? data : [data];
-				this.subjectNames = new Map(indexes.map(({ slug, name }) => [slug, name[this.lang]]));
-				this.prepared = prepare(indexes, this.lang);
+		loadIndex(this.source, this.lang)
+			.then((index) => {
+				this.index = index;
+				this.failed = false;
 			})
 			.catch(() => {
 				this.failed = true;
-				// Otro intento la próxima vez que se use la caja.
-				this.loading = null;
 			})
 			.finally(() => {
-				if (this.input.value.trim()) this.update();
+				if (this.input.value.trim() && document.activeElement === this.input) this.update();
 			});
-		return this.loading;
 	}
 
 	/** Busca lo escrito y pinta la lista. */
 	update() {
-		const query = this.input.value;
-		if (!query.trim()) return this.closeList();
-		if (!this.prepared) {
-			if (this.failed && !this.loading) {
+		const query = this.input.value.trim();
+		if (!query) return this.closeList();
+		if (!this.index) {
+			if (this.failed) {
 				this.failed = false;
 				this.load();
+				this.show([], this.texts.error);
+			} else {
+				this.show([], this.texts.loading);
 			}
-			this.show([], this.failed ? this.texts.error : this.texts.loading);
 			return;
 		}
-		const results = search(this.prepared, query, this.lang);
+		const results = search(this.index.prepared, query, this.lang);
 		const count = results.length === 1 ? this.texts.one : this.texts.many.replace('{count}', String(results.length));
 		this.show(results, results.length === 0 ? this.texts.none : '', results.length === 0 ? this.texts.none : count);
 	}
@@ -107,25 +117,16 @@ class ConceptSearch extends HTMLElement {
 				option.id = `csp-search-option-${i}`;
 				option.setAttribute('role', 'option');
 				option.setAttribute('aria-selected', 'false');
-				const link = document.createElement('a');
-				link.href = conceptPath(result.subject, result.id, this.lang);
+				const subject = this.showSubject ? this.index?.subjectNames.get(result.subject) : undefined;
+				const link = resultLink(result, this.lang, subject);
 				link.tabIndex = -1;
-				const name = document.createElement('span');
-				name.className = 'csp-search-name';
-				name.textContent = result.name;
-				link.append(name);
-				const details = [result.alias, this.showSubject ? this.subjectNames.get(result.subject) : undefined].filter(Boolean);
-				if (details.length > 0) {
-					const detail = document.createElement('span');
-					detail.className = 'csp-search-detail';
-					detail.textContent = details.join(' · ');
-					link.append(detail);
-				}
 				option.append(link);
 				return option;
 			}),
 		);
 		this.message.textContent = message;
+		this.all.hidden = results.length === 0;
+		this.all.href = this.pageFor(this.input.value.trim());
 		this.status.textContent = announcement;
 		this.popup.hidden = false;
 		this.input.setAttribute('aria-expanded', String(results.length > 0));

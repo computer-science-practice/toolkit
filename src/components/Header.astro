@@ -8,16 +8,19 @@ import HeaderControls from 'virtual:csp/header-controls';
 import ConceptSearch from './ConceptSearch.astro';
 import SidebarToggle from './SidebarToggle.astro';
 import { CONCEPT_INDEX } from '../project.js';
+import { searchPagePath } from '../concepts/search.js';
 
 const { locale, siteTitle, hasSidebar } = Astro.locals.starlightRoute;
 const t = Astro.locals.t;
 
 const localePrefix = locale ? `/${locale}` : '';
-const subjectBase = `${import.meta.env.BASE_URL.replace(/\/$/, '')}${localePrefix}`;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const subjectBase = `${base}${localePrefix}`;
 const portalHref = new URL(`${localePrefix}/`, Astro.site).href;
 const subjectName = subject.name[locale ?? 'es'];
+const lang = locale === 'en' ? 'en' : 'es';
 // El buscador de una asignatura solo busca en sus conceptos.
-const conceptIndex = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${CONCEPT_INDEX}`;
+const conceptIndex = `${base}/${CONCEPT_INDEX}`;
 ---
 
 <div class="csp-header">
@@ -31,7 +34,7 @@ const conceptIndex = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${CONCEPT_I
 	</div>
 
 	<div class="csp-search-slot">
-		<ConceptSearch lang={locale === 'en' ? 'en' : 'es'} source={conceptIndex} />
+		<ConceptSearch lang={lang} source={conceptIndex} page={searchPagePath(base, lang)} />
 	</div>
 
 	<div class="csp-controls sl-hidden md:sl-flex print:hidden">
