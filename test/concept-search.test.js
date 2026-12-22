@@ -39,13 +39,29 @@ test('la raíz junta las formas de una palabra', () => {
 	assert.equal(stem('multiplica', 'es'), stem('multiplicacion', 'es'));
 	assert.equal(stem('matrices', 'es'), stem('matriz', 'es'));
 	assert.equal(stem('funciones', 'es'), stem('funcion', 'es'));
-	assert.equal(stem('multiplication', 'en'), 'multiplic');
+	assert.equal(stem('escalares', 'es'), stem('escalar', 'es'));
+	assert.equal(stem('vertices', 'es'), stem('vertice', 'es'));
+	assert.equal(stem('multiplicaciones', 'es'), stem('multiplicar', 'es'));
+	assert.equal(stem('recursiva', 'es'), stem('recursivo', 'es'));
+	assert.notEqual(stem('recursivo', 'es'), stem('recursos', 'es'));
+	assert.notEqual(stem('multiply', 'en'), stem('multiple', 'en'));
+	assert.equal(stem('sorting', 'en'), stem('sorted', 'en'));
+	assert.equal(stem('merging', 'en'), stem('merge', 'en'));
+	assert.equal(stem('multiplication', 'en'), stem('multiply', 'en'));
+	assert.equal(stem('multiplying', 'en'), stem('multiply', 'en'));
 });
 
 test('primero lo que coincide tal cual y después lo que coincide por la raíz', () => {
 	assert.deepEqual(names('multiplicar'), ['Multiplicar fracciones', 'Multiplicación de matrices']);
 	assert.deepEqual(names('multiplicación'), ['Multiplicación de matrices', 'Multiplicar fracciones']);
 	assert.deepEqual(names('matrices'), ['Multiplicación de matrices', 'Matriz']);
+});
+
+test('la raíz tiene que ser la misma, no solo empezar igual', () => {
+	const indexes = [{ slug: 'algebra', name: algebra.name, concepts: [ficha('multiplicidad', 'Multiplicidad', 'Multiplicity'), ficha('producto', 'Producto', 'Product', { es: ['multiplicación'], en: ['multiplication'] })] }];
+	assert.deepEqual(find('multiplicar', 'es', indexes).map(({ name }) => name), ['Producto']);
+	assert.deepEqual(find('multiply', 'en', indexes).map(({ name }) => name), ['Product']);
+	assert.deepEqual(find('multipli', 'es', indexes).map(({ name }) => name), ['Multiplicidad', 'Producto']);
 });
 
 test('al principio antes que en medio, y el nombre antes que un alias', () => {
@@ -61,6 +77,7 @@ test('por un alias, dice cuál', () => {
 
 test('varias palabras: todas tienen que coincidir, sin contar las vacías', () => {
 	assert.deepEqual(names('matrices multiplicar'), ['Multiplicación de matrices']);
+	assert.deepEqual(names('matrices multip'), ['Multiplicación de matrices']);
 	assert.deepEqual(names('producto de escalares'), ['Producto escalar']);
 	assert.deepEqual(names('producto matriz'), []);
 });

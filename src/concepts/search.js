@@ -49,19 +49,23 @@ export function normalize(text) {
 		.trim();
 }
 
-/** Terminaciones que se quitan para llegar a la raíz, de la más larga a la más corta. */
+/**
+ * Terminaciones que se quitan para llegar a la raíz, de la más larga a la más corta. En español, el
+ * plural se quita antes, aparte.
+ */
 const SUFFIXES = {
 	es: [
-		'aciones', 'iciones', 'amientos', 'imientos', 'ciones', 'adoras', 'adores', 'idades', 'amiento', 'imiento',
-		'acion', 'icion', 'mente', 'adora', 'ables', 'ibles', 'ancia', 'encia', 'iendo', 'cion', 'ador', 'able',
-		'ible', 'idad', 'ando', 'ados', 'adas', 'idos', 'idas', 'ivos', 'ivas', 'ado', 'ada', 'ido', 'ida', 'ivo',
-		'iva', 'ar', 'er', 'ir', 'es', 'os', 'as', 'a', 'e', 'o', 's',
+		'amiento', 'imiento', 'acion', 'icion', 'mente', 'adora', 'iendo', 'cion', 'ador', 'able', 'ible', 'ando',
+		'ado', 'ada', 'ido', 'ida', 'ar', 'er', 'ir', 'a', 'e', 'o',
 	],
 	en: [
-		'ations', 'ation', 'ings', 'ions', 'ness', 'ment', 'ing', 'ion', 'ers', 'ies', 'ied', 'ly', 'ed', 'er',
-		'es', 'y', 'e', 's',
+		'ications', 'ication', 'ations', 'ation', 'ating', 'ings', 'ions', 'ness', 'ment', 'ying', 'ates', 'ated',
+		'ing', 'ion', 'ers', 'ies', 'ied', 'ate', 'ed', 'er', 'es', 'e', 's',
 	],
 };
+
+/** En inglés, terminaciones que dejan una "y": "multiplication" y "multiplying" quedan en "multiply". */
+const TO_Y = new Set(['ications', 'ication', 'ying', 'ies', 'ied']);
 
 /** Palabras vacías: no cuentan al comparar por la raíz. */
 const STOP_WORDS = {
@@ -74,39 +78,48 @@ const MIN_STEM = 3;
 
 /**
  * Raíz de una palabra ya normalizada: le quita la terminación más larga que deje al menos tres
- * letras. En español, "-ces" vuelve a "-z" ("matrices", "matriz").
+ * letras.
+ * - En español, primero el plural ("-es" o "-s"), y una "z" final pasa a "c" ("matrices" y "matriz"
+ *   quedan en "matric").
+ * - En inglés, algunas dejan una "y" ("multiplying" y "multiplication" quedan en "multiply").
  * @param {string} word
  * @param {'es' | 'en'} lang
  */
 export function stem(word, lang) {
-	if (lang === 'es' && word.endsWith('ces') && word.length - 3 >= MIN_STEM) word = `${word.slice(0, -3)}z`;
-	for (const suffix of SUFFIXES[lang]) {
-		if (word.endsWith(suffix) && word.length - suffix.length >= MIN_STEM) return word.slice(0, -suffix.length);
+	const cut = (/** @type {string} */ ending) => word.endsWith(ending) && word.length - ending.length >= MIN_STEM;
+	if (lang === 'es') {
+		const plural = ['es', 's'].find(cut);
+		if (plural) word = word.slice(0, -plural.length);
 	}
+	const suffix = SUFFIXES[lang].find(cut);
+	if (suffix) word = word.slice(0, -suffix.length) + (lang === 'en' && TO_Y.has(suffix) ? 'y' : '');
+	if (lang === 'es') word = word.replace(/z$/, 'c');
 	return word;
 }
 
 /**
- * Raíces de las palabras de un texto ya normalizado, sin las palabras vacías (salvo que solo haya
- * de esas).
+ * Las palabras de un texto ya normalizado, con su raíz, sin las palabras vacías (salvo que solo
+ * haya de esas).
  * @param {string} text
  * @param {'es' | 'en'} lang
  */
-function stems(text, lang) {
-	const words = text.split(' ').filter(Boolean);
-	const full = words.filter((word) => !STOP_WORDS[lang].has(word));
-	return (full.length > 0 ? full : words).map((word) => stem(word, lang));
+function words(text, lang) {
+	const all = text.split(' ').filter(Boolean);
+	const full = all.filter((word) => !STOP_WORDS[lang].has(word));
+	return (full.length > 0 ? full : all).map((word) => ({ word, stem: stem(word, lang) }));
 }
 
 /**
- * Si una raíz de lo escrito encaja con una de la ficha: la de lo escrito empieza la de la ficha
- * (se está escribiendo), o al revés si la de la ficha tiene al menos cuatro letras ("multiply"
- * encuentra "multiplicación" aunque su raíz sea más corta).
- * @param {string} query
- * @param {string} word
+ * Si todas las palabras de lo escrito están en el texto: con la misma raíz o, la última (que
+ * puede estar a medio escribir), al principio de una de sus palabras. La raíz tiene que ser la
+ * misma, no solo empezar igual: "multiplicar" no encuentra "multiplicidad".
+ * @param {{ word: string; stem: string }[]} query
+ * @param {{ word: string; stem: string }[]} text
  */
-function stemMatches(query, word) {
-	return word.startsWith(query) || (word.length >= 4 && query.startsWith(word));
+function sameRoots(query, text) {
+	return query.every(
+		(wanted, i) => text.some(({ word, stem }) => stem === wanted.stem || (i === query.length - 1 && word.startsWith(wanted.word))),
+	);
 }
 
 /**
@@ -133,7 +146,7 @@ export function prepare(indexes, lang) {
 		concepts.map(({ id, nombre, alias }) => {
 			const texts = [nombre[lang], ...(alias?.[lang] ?? [])].map((original) => {
 				const normalized = normalize(original);
-				return { original, normalized, stems: stems(normalized, lang) };
+				return { original, normalized, words: words(normalized, lang) };
 			});
 			return { subject: slug, id, name: nombre[lang], texts };
 		}),
@@ -152,7 +165,7 @@ export function prepare(indexes, lang) {
 export function search(prepared, query, lang) {
 	const wanted = normalize(query);
 	if (wanted === '') return [];
-	const wantedStems = stems(wanted, lang);
+	const wantedWords = words(wanted, lang);
 
 	/** @type {{ result: SearchResult; rank: number }[]} */
 	const found = [];
@@ -165,7 +178,7 @@ export function search(prepared, query, lang) {
 			const rank =
 				literal !== null
 					? literal + (i === 0 ? 0 : 3)
-					: wantedStems.every((query) => text.stems.some((word) => stemMatches(query, word)))
+					: sameRoots(wantedWords, text.words)
 						? i === 0
 							? 6
 							: 7
