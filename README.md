@@ -245,8 +245,11 @@ Todas llevan `descripcion`, para quien no las ve. Las opciones están al princip
 
 ### Diagramas UML
 
-Diagramas de clases de UML, también dibujados al compilar, desde un YAML con los textos en los dos
-idiomas (`"español|inglés"`). Se importan de `@computer-science-practice/toolkit/figures/uml`:
+Diagramas de UML, también dibujados al compilar, desde un YAML con los textos en los dos idiomas
+(`"español|inglés"`). Cada tipo de diagrama va en su archivo de `src/figures/uml/`; de momento, los
+de clases y de objetos (`classes.js`). Se importan de `@computer-science-practice/toolkit/figures/uml`
+(en un script del navegador, del archivo suelto, p. ej. `figures/uml/classes.js`, para no cargar el
+esquema):
 
 - `diagramSchema`: cómo se escribe un diagrama (para la colección de contenido).
 - `drawDiagram(diagrama, lang)`: el SVG y su descripción en texto, para quien no lo ve.
