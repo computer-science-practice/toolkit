@@ -12,7 +12,7 @@ import programmingEn from './programming/i18n/en.json' with { type: 'json' };
 import programmingEs from './programming/i18n/es.json' with { type: 'json' };
 import { mathIntegration } from './math/index.js';
 import { pageItem, sectionItems } from './sidebar.js';
-import { GITHUB_ORG, PAGE_SECTIONS, PROJECT_NAME, SECTIONS, SITE, SUBJECT_MANIFEST, TEAM_ANCHOR } from './project.js';
+import { CONCEPT_INDEX, GITHUB_ORG, PAGE_SECTIONS, PROJECT_NAME, SECTIONS, SITE, SUBJECT_MANIFEST, TEAM_ANCHOR } from './project.js';
 
 export * from './project.js';
 
@@ -204,7 +204,10 @@ function translations(programming) {
 	};
 }
 
-/** Publica la ficha de la asignatura (`subject.json`) para la portada. */
+/**
+ * Publica la ficha de la asignatura (`subject.json`) para la portada, y la lista de sus conceptos
+ * (`conceptos.json`) para el buscador.
+ */
 function subjectManifest() {
 	return {
 		name: 'csp-subject-manifest',
@@ -213,6 +216,10 @@ function subjectManifest() {
 				injectRoute({
 					pattern: `/${SUBJECT_MANIFEST}`,
 					entrypoint: '@computer-science-practice/toolkit/routes/subject.json.js',
+				});
+				injectRoute({
+					pattern: `/${CONCEPT_INDEX}`,
+					entrypoint: '@computer-science-practice/toolkit/routes/concepts.json.js',
 				});
 			},
 		},

@@ -16,6 +16,9 @@ export const SUBJECT_TOPIC = 'asignatura';
 /** Archivo público con los datos de cada asignatura, que la portada lee al compilar. */
 export const SUBJECT_MANIFEST = 'subject.json';
 
+/** Archivo público con los conceptos de cada asignatura, para el buscador. La portada los junta. */
+export const CONCEPT_INDEX = 'conceptos.json';
+
 /** Correo de contacto del proyecto. Es el único sitio donde aparece. */
 export const CONTACT_EMAIL = 'computersciencepractice.team@gmail.com';
 
