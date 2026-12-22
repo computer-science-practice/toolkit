@@ -257,6 +257,13 @@ esquema):
 
 Los colores, en `@computer-science-practice/toolkit/styles/uml.css` (en `customCss`).
 
+En el temario, con `components/Diagrama.astro` y una colección `diagramas` (con `diagramSchema`), un YAML
+por diagrama en `src/content/diagramas/<tema>/<nombre>.yaml`:
+
+```mdx
+<Diagrama nombre="tema-6/cliente-pedido" />
+```
+
 Además de entidades con atributos, relaciones, jerarquías, restricciones y notas (lo de bases de
 datos), dibuja lo de la orientación a objetos:
 

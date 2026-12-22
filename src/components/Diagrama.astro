@@ -1,0 +1,24 @@
+---
+// Un diagrama UML de clases o de objetos, de src/content/diagramas/<tema>/<nombre>.yaml (cómo se
+// escriben: figures/uml/schema.js). Si es más ancho que la página, se desplaza de lado.
+//
+//   <Diagrama nombre="tema-6/cliente-pedido" />
+//
+// La asignatura declara la colección en content.config.ts con `diagramSchema`.
+import { getEntry } from 'astro:content';
+import { drawDiagram } from '../figures/uml/index.js';
+import '../styles/uml.css';
+
+interface Props {
+	nombre: string;
+}
+
+const { nombre } = Astro.props;
+const lang = Astro.currentLocale === 'en' ? 'en' : 'es';
+// @ts-ignore: la colección la declara la asignatura.
+const entry = await getEntry('diagramas', nombre);
+if (!entry) throw new Error(`<Diagrama>: no existe "${nombre}" en src/content/diagramas/.`);
+const { svg } = drawDiagram(entry.data, lang);
+---
+
+<figure class="figura not-content" tabindex="0" role="group" aria-label={lang === 'en' ? 'Diagram' : 'Diagrama'} set:html={svg} />
