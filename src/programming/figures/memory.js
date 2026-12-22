@@ -47,7 +47,9 @@ function values(picture) {
 /**
  * @param {Picture} picture @param {'es' | 'en'} lang
  * @param {Picture | null} [before] El paso anterior: lo que ha cambiado desde entonces se resalta.
- * @param {{ reserved?: string }} [labels] Otro nombre para la memoria reservada (en Java, los objetos).
+ * @param {{ reserved?: string, fit?: boolean }} [labels] Otro nombre para la memoria reservada (en Java, los
+ * objetos) y, con `fit`, que el dibujo entero, variables incluidas, no pase de MAX_WIDTH: los bloques que no
+ * caben bajan a otra línea.
  */
 export function drawMemory(picture, lang, before = null, labels = {}) {
 	const words = WORDS[lang];
@@ -159,7 +161,7 @@ export function drawMemory(picture, lang, before = null, labels = {}) {
 		const lines = [[]];
 		let x = start;
 		for (const { block, part: drawn } of row) {
-			if (x > start && x + drawn.width > start + MAX_WIDTH) {
+			if (x > start && x + drawn.width > (labels.fit ? MAX_WIDTH : start + MAX_WIDTH)) {
 				x = start;
 				lines.push([]);
 			}

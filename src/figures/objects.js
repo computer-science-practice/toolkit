@@ -74,7 +74,7 @@ export function objectsPicture(data, lang) {
 
 /** El SVG de los objetos en memoria. @param {z.infer<typeof objectsSchema>} data @param {'es' | 'en'} lang */
 export function drawObjects(data, lang) {
-	return drawMemory(/** @type {any} */ (objectsPicture(data, lang)), lang, null, { reserved: WORDS[lang].objects });
+	return drawMemory(/** @type {any} */ (objectsPicture(data, lang)), lang, null, { reserved: WORDS[lang].objects, fit: true });
 }
 
 /** Lo mismo, con palabras. @param {z.infer<typeof objectsSchema>} data @param {'es' | 'en'} lang */

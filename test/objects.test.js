@@ -40,3 +40,17 @@ test('el esquema acepta los tres tipos de objeto y rechaza lo que no existe', ()
 	assert.ok(!objectsSchema.safeParse({ pila: [{ metodo: 'main', variables: { a: { apunta: 'c1' } } }] }).success);
 	assert.ok(!objectsSchema.safeParse({ pila: [], objetos: { 'c:1': { clase: 'A', valor: '1' } } }).success);
 });
+
+test('el dibujo entero, variables incluidas, no pasa del ancho máximo: los objetos bajan de línea', () => {
+	const texto = '"xxxxxxxxxx"';
+	const data = {
+		pila: [{ metodo: 'main', variables: { primera: { ref: 'a' } } }],
+		objetos: {
+			a: { clase: 'Alfa', campos: { texto, otro: { ref: 'b' } } },
+			b: { clase: 'Beta', campos: { texto, otro: { ref: 'c' } } },
+			c: { clase: 'Gamma', campos: { texto, otro: null } },
+		},
+	};
+	const width = Number(/viewBox="0 0 ([\d.]+)/.exec(drawObjects(data, 'es'))?.[1]);
+	assert.ok(width <= 640, String(width));
+});
