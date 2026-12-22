@@ -26,6 +26,8 @@
     "./concepts": "./src/concepts/index.js",
     "./exercises": "./src/exercises/index.js",
     "./figures": "./src/figures/index.js",
+    "./figures/uml": "./src/figures/uml/index.js",
+    "./figures/uml/*": "./src/figures/uml/*",
     "./math": "./src/math/index.js",
     "./math/*": "./src/math/*",
     "./programming/*": "./src/programming/*",

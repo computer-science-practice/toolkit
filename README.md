@@ -243,6 +243,17 @@ starlight: { customCss: ['@computer-science-practice/toolkit/styles/figures.css'
 Todas llevan `descripcion`, para quien no las ve. Las opciones están al principio de
 `src/figures/graph.js` y de `src/figures/scene.js`.
 
+### Diagramas UML
+
+Diagramas de clases de UML, también dibujados al compilar, desde un YAML con los textos en los dos
+idiomas (`"español|inglés"`). Se importan de `@computer-science-practice/toolkit/figures/uml`:
+
+- `diagramSchema`: cómo se escribe un diagrama (para la colección de contenido).
+- `drawDiagram(diagrama, lang)`: el SVG y su descripción en texto, para quien no lo ve.
+- `colocar(ids, lineas)`: reparte las cajas por la cuadrícula cuando no llevan sitio.
+
+Los colores, en `@computer-science-practice/toolkit/styles/uml.css` (en `customCss`).
+
 ## Programas
 
 Para las asignaturas de programación, con `programming: true` en `defineSubject`: un intérprete propio de

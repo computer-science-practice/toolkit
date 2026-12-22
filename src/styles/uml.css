@@ -1,0 +1,59 @@
+/* Diagramas de clases de UML (figures/uml). Los colores salen de la paleta, así que valen para el
+   modo claro y el oscuro. */
+.figura {
+	margin: 1.5rem 0;
+	overflow-x: auto;
+}
+
+.figura svg {
+	display: block;
+	max-width: none;
+	margin-inline: auto;
+	font-family: var(--__sl-font, system-ui, sans-serif);
+}
+
+.uml-box,
+.uml-agregacion,
+.uml-note {
+	fill: var(--sl-color-bg);
+	stroke: var(--sl-color-gray-3);
+	stroke-width: 1.5;
+}
+
+.uml-head {
+	fill: var(--sl-color-accent-low);
+	stroke: var(--sl-color-gray-3);
+	stroke-width: 1.5;
+}
+
+.uml-line {
+	fill: none;
+	stroke: var(--sl-color-gray-3);
+	stroke-width: 1.5;
+}
+
+.uml-composicion {
+	fill: var(--sl-color-gray-3);
+	stroke: var(--sl-color-gray-3);
+	stroke-width: 1.5;
+}
+
+.uml-name {
+	fill: var(--sl-color-white);
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.uml-abstract {
+	font-style: italic;
+}
+
+.uml-attribute {
+	fill: var(--sl-color-white);
+	font-size: 14px;
+}
+
+.uml-label {
+	fill: var(--sl-color-gray-2);
+	font-size: 13px;
+}
