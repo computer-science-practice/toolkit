@@ -31,8 +31,11 @@
  * @property {string} [alias]
  */
 
-/** Cuántos resultados se enseñan como mucho. */
+/** Cuántos resultados se enseñan como mucho en la lista de debajo de la caja. */
 export const MAX_RESULTS = 30;
+
+/** Página de resultados, dentro de cada asignatura y en la portada: /buscar/?q=… y /en/buscar/?q=… */
+export const SEARCH_PAGE = 'buscar';
 
 /**
  * Minúsculas, sin tildes ni diéresis (la ñ se queda) y sin signos: solo letras, números y espacios.
@@ -160,9 +163,10 @@ export function prepare(indexes, lang) {
  * @param {ReturnType<typeof prepare>} prepared
  * @param {string} query
  * @param {'es' | 'en'} lang
+ * @param {number} [limit] Cuántos como mucho; en la página de resultados, todos.
  * @returns {SearchResult[]}
  */
-export function search(prepared, query, lang) {
+export function search(prepared, query, lang, limit = MAX_RESULTS) {
 	const wanted = normalize(query);
 	if (wanted === '') return [];
 	const wantedWords = words(wanted, lang);
@@ -197,7 +201,7 @@ export function search(prepared, query, lang) {
 
 	return found
 		.sort((a, b) => a.rank - b.rank || a.result.name.localeCompare(b.result.name, lang))
-		.slice(0, MAX_RESULTS)
+		.slice(0, limit)
 		.map(({ result }) => result);
 }
 
@@ -209,4 +213,15 @@ export function search(prepared, query, lang) {
  */
 export function conceptPath(subject, id, lang) {
 	return `/${subject}${lang === 'en' ? '/en' : ''}/conceptos/${id}/`;
+}
+
+/**
+ * Dirección de la página de resultados.
+ * @param {string} base Dirección de la asignatura sin la barra final (`/algebra`), o vacía en la portada.
+ * @param {'es' | 'en'} lang
+ * @param {string} [query]
+ */
+export function searchPagePath(base, lang, query) {
+	const path = `${base}${lang === 'en' ? '/en' : ''}/${SEARCH_PAGE}/`;
+	return query ? `${path}?q=${encodeURIComponent(query)}` : path;
 }

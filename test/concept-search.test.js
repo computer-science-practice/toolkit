@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { conceptPath, normalize, prepare, search, stem } from '../src/concepts/search.js';
+import { MAX_RESULTS, conceptPath, normalize, prepare, search, searchPagePath, stem } from '../src/concepts/search.js';
 
 const ficha = (id, es, en = es, alias) => ({ id, nombre: { es, en }, ...(alias && { alias }) });
 const algebra = {
@@ -101,4 +101,16 @@ test('solo en las asignaturas del índice', () => {
 test('dirección de la ficha en cada idioma', () => {
 	assert.equal(conceptPath('algebra', 'matriz', 'es'), '/algebra/conceptos/matriz/');
 	assert.equal(conceptPath('algebra', 'matriz', 'en'), '/algebra/en/conceptos/matriz/');
+});
+
+test('la lista de debajo de la caja tiene un máximo; la página de resultados, no', () => {
+	const many = { slug: 'algebra', name: algebra.name, concepts: Array.from({ length: MAX_RESULTS + 5 }, (_, i) => ficha(`m-${i}`, `Matriz ${i}`)) };
+	assert.equal(find('matriz', 'es', [many]).length, MAX_RESULTS);
+	assert.equal(search(prepare([many], 'es'), 'matriz', 'es', Infinity).length, MAX_RESULTS + 5);
+});
+
+test('dirección de la página de resultados', () => {
+	assert.equal(searchPagePath('/algebra', 'es'), '/algebra/buscar/');
+	assert.equal(searchPagePath('/algebra', 'en', 'matriz inversa'), '/algebra/en/buscar/?q=matriz%20inversa');
+	assert.equal(searchPagePath('', 'es', 'grafo'), '/buscar/?q=grafo');
 });
