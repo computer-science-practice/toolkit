@@ -254,6 +254,20 @@ idiomas (`"español|inglés"`). Se importan de `@computer-science-practice/toolk
 
 Los colores, en `@computer-science-practice/toolkit/styles/uml.css` (en `customCss`).
 
+Además de entidades con atributos, relaciones, jerarquías, restricciones y notas (lo de bases de
+datos), dibuja lo de la orientación a objetos:
+
+- `operaciones` (la caja pasa a tener tres partes) y miembros `{ texto, estatico, abstracto }`: los de
+  clase, subrayados; los abstractos, en cursiva.
+- `estereotipo` (`interface`, `enumeration`…), escrito `<<interface>>` para no usar comillas
+  angulares, y `parametros` de una clase parametrizada.
+- `objeto: true`: un objeto, con el nombre subrayado (`ana: Persona`) y los atributos con su valor.
+- En las relaciones, `flecha` (navegabilidad hacia `a`, `de` o `ambas`), `tipo: dependencia` y
+  multiplicidades opcionales; en las jerarquías, `realizacion: true` (una interfaz y quien la
+  implementa).
+
+Todo está explicado en `src/figures/uml/schema.js`.
+
 ## Programas
 
 Para las asignaturas de programación, con `programming: true` en `defineSubject`: un intérprete propio de

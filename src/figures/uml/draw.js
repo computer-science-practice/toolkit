@@ -1,5 +1,7 @@
 // Dibuja un diagrama de clases de UML a partir de su descripción (ver `schema.js`) y
 // cuenta con palabras lo mismo que enseña. Las cajas van en una cuadrícula: `en: [columna, fila]`.
+// Sirve para los diagramas de bases de datos (entidades con atributos) y para los de clases y de
+// objetos de la orientación a objetos (operaciones, estereotipos, miembros de clase, navegabilidad…).
 import { escape, pick, textWidth } from './text.js';
 
 const PAD = 12;
@@ -9,10 +11,11 @@ const GAP_X = 64;
 const GAP_Y = 76;
 const DIAMOND = 20;
 const MARGIN = 10;
+const STEREOTYPE = 16;
 
 const WORDS = {
-	es: { attributes: 'atributos', noAttributes: 'sin atributos', abstract: 'abstracta', relates: 'se relaciona con', whole: 'es el todo (composición) de', aggregate: 'agrupa (agregación) a', self: 'se relaciona consigo misma', nary: 'Relación entre', children: 'se divide en', linked: 'Entidad asociativa de', constraint: 'Restricción', between: 'entre', note: 'Nota', and: 'y' },
-	en: { attributes: 'attributes', noAttributes: 'no attributes', abstract: 'abstract', relates: 'is related to', whole: 'is the whole (composition) of', aggregate: 'groups (aggregation)', self: 'is related to itself', nary: 'Relationship between', children: 'is divided into', linked: 'Association class of', constraint: 'Constraint', between: 'between', note: 'Note', and: 'and' },
+	es: { attributes: 'atributos', noAttributes: 'sin atributos', operations: 'operaciones', noOperations: 'sin operaciones', parameters: 'con parámetro', member: { static: 'de clase', abstract: 'abstracta' }, depends: 'depende de', realized: 'la implementan', towards: 'navegable hacia', abstract: 'abstracta', relates: 'se relaciona con', whole: 'es el todo (composición) de', aggregate: 'agrupa (agregación) a', self: 'se relaciona consigo misma', nary: 'Relación entre', children: 'se divide en', linked: 'Entidad asociativa de', constraint: 'Restricción', between: 'entre', note: 'Nota', and: 'y' },
+	en: { attributes: 'attributes', noAttributes: 'no attributes', operations: 'operations', noOperations: 'no operations', parameters: 'with parameter', member: { static: 'static', abstract: 'abstract' }, depends: 'depends on', realized: 'is implemented by', towards: 'navigable towards', abstract: 'abstract', relates: 'is related to', whole: 'is the whole (composition) of', aggregate: 'groups (aggregation)', self: 'is related to itself', nary: 'Relationship between', children: 'is divided into', linked: 'Association class of', constraint: 'Constraint', between: 'between', note: 'Note', and: 'and' },
 };
 
 /**
@@ -25,11 +28,19 @@ export function drawDiagram(diagram, lang) {
 	/** @type {Map<string, any>} */
 	const nodes = new Map();
 
+	// Un atributo o una operación: un texto, o `{ texto, estatico, abstracto }`.
+	const member = (/** @type {any} */ m) => (typeof m === 'string' ? { text: say(m) } : { text: say(m.texto), static: m.estatico, abstract: m.abstracto });
+	const block = (/** @type {any[]} */ list) => (list.length ? list.length * LINE + 10 : 14);
 	for (const [id, entity] of Object.entries(diagram.entidades)) {
 		const name = say(entity.nombre);
-		const attributes = (entity.atributos ?? []).map(say);
-		const w = Math.max(80, textWidth(name, { bold: true }) + 2 * PAD, ...attributes.map((/** @type {string} */ a) => textWidth(a) + 2 * PAD));
-		nodes.set(id, { id, kind: 'entity', name, attributes, abstract: entity.abstracta, at: entity.en, w, h: HEADER + (attributes.length ? attributes.length * LINE + 10 : 14) });
+		const attributes = (entity.atributos ?? []).map(member);
+		const operations = entity.operaciones?.map(member);
+		const stereotype = entity.estereotipo ? `<<${say(entity.estereotipo)}>>` : '';
+		const head = HEADER + (stereotype ? STEREOTYPE : 0);
+		const texts = [...attributes, ...(operations ?? [])].map((m) => textWidth(m.text) + 2 * PAD);
+		const w = Math.max(80, textWidth(name, { bold: true }) + 2 * PAD, textWidth(stereotype, { size: 13 }) + 2 * PAD, ...texts);
+		const h = head + block(attributes) + (operations ? block(operations) : 0);
+		nodes.set(id, { id, kind: 'entity', name, stereotype, head, attributes, operations, abstract: entity.abstracta, object: entity.objeto, parameters: entity.parametros ? say(entity.parametros) : '', at: entity.en, w, h });
 	}
 	const relations = (diagram.relaciones ?? []).map((/** @type {any} */ r, /** @type {number} */ i) => ({ ...r, i, name: say(r.nombre) }));
 	for (const r of relations) {
@@ -52,7 +63,11 @@ export function drawDiagram(diagram, lang) {
 		if (r.entre) {
 			r.entre.forEach((/** @type {any} */ end) => edges.push({ r, a: node(`#${r.i}`), b: node(end.entidad), mb: end.m, rb: say(end.rol), name: '', elbow: end.codo }));
 		} else {
-			edges.push({ r, a: node(r.de), b: node(r.a), ma: r.m?.[0], mb: r.m?.[1], ra: say(r.roles?.[0]), rb: say(r.roles?.[1]), name: r.name, type: r.tipo, elbow: r.codo });
+			const diamond = r.tipo === 'composicion' || r.tipo === 'agregacion' ? r.tipo : undefined;
+			const dependency = r.tipo === 'dependencia';
+			// Puntas de flecha: la navegabilidad (`flecha`) y, en una dependencia, la de `a`.
+			const arrows = { a: dependency || r.flecha === 'a' || r.flecha === 'ambas', de: r.flecha === 'de' || r.flecha === 'ambas' };
+			edges.push({ r, a: node(r.de), b: node(r.a), ma: r.m?.[0], mb: r.m?.[1], ra: say(r.roles?.[0]), rb: say(r.roles?.[1]), name: r.name, type: diamond, dashed: dependency, arrows, elbow: r.codo });
 		}
 	}
 	// Una restricción entre dos relaciones paralelas necesita sitio entre ellas.
@@ -99,13 +114,14 @@ export function drawDiagram(diagram, lang) {
 		const i = columns.indexOf(left.at[0]);
 		const j = columns.indexOf(right.at[0]);
 		const ends = Math.max(textWidth(e.ma ?? '', { size: 13 }) + textWidth(e.mb ?? '', { size: 13 }) + textWidth(e.name, { size: 13 }), textWidth(e.ra ?? '', { size: 13 }) + textWidth(e.rb ?? '', { size: 13 }));
-		const need = ends + 44 + (e.type ? 20 : 0) + (e.spread === 72 ? linkText(e) * 2 : 0);
+		const need = ends + 44 + (e.type ? 20 : 0) + (e.arrows?.a ? 12 : 0) + (e.arrows?.de ? 12 : 0) + (e.spread === 72 ? linkText(e) * 2 : 0);
 		let room = (colW[i] - left.w) / 2 + (colW[j] - right.w) / 2;
 		for (let k = i; k < j; k++) room += gapX[k] + (k > i ? colW[k] : 0);
 		if (need > room) gapX[i] += need - room;
 	}
 	const x0 = columns.map((_, i) => MARGIN + colW.slice(0, i).reduce((s, w) => s + w, 0) + gapX.slice(0, i).reduce((s, g) => s + g, 0));
-	const top = all.some((n) => n.at[1] === rows[0] && hasLoop(n)) ? 34 : 0;
+	const first = all.filter((n) => n.at[1] === rows[0]);
+	const top = first.some(hasLoop) ? 34 : first.some((n) => n.parameters) ? 12 : 0;
 	const y0 = rows.map((_, i) => MARGIN + top + rowH.slice(0, i).reduce((s, h) => s + h, 0) + gapY.slice(0, i).reduce((s, g) => s + g, 0));
 	for (const n of all) {
 		const c = columns.indexOf(n.at[0]);
@@ -147,9 +163,17 @@ export function drawDiagram(diagram, lang) {
 		over.push(`<polygon class="uml-${kind}" points="${p.map((q) => q.join(',')).join(' ')}"/>`);
 	};
 
+	/** Punta de flecha abierta en `[x, y]`, el extremo de una línea que sale de la caja hacia `[dx, dy]`. */
+	const arrow = (/** @type {number[]} */ [x, y], /** @type {number[]} */ [dx, dy]) => {
+		const [l, w] = [12, 6];
+		over.push(`<polyline class="uml-line" points="${x + dx * l + dy * w},${y + dy * l + dx * w} ${x},${y} ${x + dx * l - dy * w},${y + dy * l - dx * w}"/>`);
+	};
+	const dash = (/** @type {any} */ e) => (e.dashed ? 'stroke-dasharray="6 5"' : '');
+
 	for (const e of edges) {
 		const { a, b } = e;
-		const skip = e.type ? 18 : 0;
+		const skip = e.type ? 18 : e.arrows?.de ? 12 : 0;
+		const skipB = e.arrows?.a ? 12 : 0;
 		if (a === b) {
 			// Relación de una entidad consigo misma: un lazo en la esquina de arriba a la derecha.
 			const right = a.x + a.w;
@@ -173,12 +197,14 @@ export function drawDiagram(diagram, lang) {
 			const y = a.cy + shift;
 			const p = [a.cx + (d * a.w) / 2, y];
 			const q = [b.cx - (d * b.w) / 2, y];
-			line([p, q]);
+			line([p, q], dash(e));
 			end(p, [d, 0], e.ma, e.ra, skip);
-			end(q, [-d, 0], e.mb, e.rb);
+			end(q, [-d, 0], e.mb, e.rb, skipB);
 			if (e.type) rhombus(p, [d, 0], e.type);
+			if (e.arrows?.de) arrow(p, [d, 0]);
+			if (e.arrows?.a) arrow(q, [-d, 0]);
 			const lo = textWidth(e.ma ?? '', { size: 13 }) + skip;
-			const hi = textWidth(e.mb ?? '', { size: 13 });
+			const hi = textWidth(e.mb ?? '', { size: 13 }) + skipB;
 			label(e.name, (p[0] + q[0]) / 2 + (d * (lo - hi)) / 2, y - 7, 'middle');
 			e.mid = [(p[0] + q[0]) / 2, y];
 			e.segment = [p, q];
@@ -187,10 +213,12 @@ export function drawDiagram(diagram, lang) {
 			const x = a.cx + shift * 2;
 			const p = [x, a.cy + (d * a.h) / 2];
 			const q = [x, b.cy - (d * b.h) / 2];
-			line([p, q]);
+			line([p, q], dash(e));
 			end(p, [0, d], e.ma, e.ra, skip);
-			end(q, [0, -d], e.mb, e.rb);
+			end(q, [0, -d], e.mb, e.rb, skipB);
 			if (e.type) rhombus(p, [0, d], e.type);
+			if (e.arrows?.de) arrow(p, [0, d]);
+			if (e.arrows?.a) arrow(q, [0, -d]);
 			label(e.name, x + 8, (p[1] + q[1]) / 2 + 4);
 			e.mid = [x, (p[1] + q[1]) / 2];
 			e.segment = [p, q];
@@ -201,11 +229,14 @@ export function drawDiagram(diagram, lang) {
 			const p = vertical ? [a.cx, a.cy + (dy * a.h) / 2] : [a.cx + (dx * a.w) / 2, a.cy];
 			const q = vertical ? [b.cx - (dx * b.w) / 2, b.cy] : [b.cx, b.cy - (dy * b.h) / 2];
 			const corner = vertical ? [a.cx, b.cy] : [b.cx, a.cy];
-			line([p, corner, q]);
+			line([p, corner, q], dash(e));
 			const da = vertical ? [0, dy] : [dx, 0];
+			const db = vertical ? [-dx, 0] : [0, -dy];
 			end(p, da, e.ma, e.ra, skip);
-			end(q, vertical ? [-dx, 0] : [0, -dy], e.mb, e.rb);
+			end(q, db, e.mb, e.rb, skipB);
 			if (e.type) rhombus(p, da, e.type);
+			if (e.arrows?.de) arrow(p, da);
+			if (e.arrows?.a) arrow(q, db);
 			const flat = vertical ? [corner, q] : [p, corner];
 			label(e.name, (flat[0][0] + flat[1][0]) / 2 + (dx * textWidth((vertical ? e.mb : e.ma) ?? '', { size: 13 }) * (vertical ? -1 : 1)) / 2, flat[0][1] - 7, 'middle');
 			e.mid = [(flat[0][0] + flat[1][0]) / 2, flat[0][1]];
@@ -246,10 +277,12 @@ export function drawDiagram(diagram, lang) {
 		const px = parent.cx + (h.desvio ?? 0);
 		const y = parent.y + parent.h;
 		const bus = Math.round(y + (Math.min(...children.map((/** @type {any} */ c) => c.y)) - y) * 0.62);
-		line([[px, y + 14], [px, bus]]);
+		// Una realización (una interfaz y las clases que la implementan), con líneas discontinuas.
+		const kind = h.realizacion ? 'stroke-dasharray="6 5"' : '';
+		line([[px, y + 14], [px, bus]], kind);
 		const xs = [px, ...children.map((/** @type {any} */ c) => c.cx)];
-		line([[Math.min(...xs), bus], [Math.max(...xs), bus]]);
-		for (const c of children) line([[c.cx, bus], [c.cx, c.y]]);
+		line([[Math.min(...xs), bus], [Math.max(...xs), bus]], kind);
+		for (const c of children) line([[c.cx, bus], [c.cx, c.y]], kind);
 		over.push(`<polygon class="uml-agregacion" points="${px},${y} ${px - 9},${y + 15} ${px + 9},${y + 15}"/>`);
 		label(say(h.restriccion), px + 15, y + 18);
 	}
@@ -273,10 +306,27 @@ export function drawDiagram(diagram, lang) {
 
 	for (const n of all) {
 		if (n.kind === 'entity') {
+			const head = n.head;
 			over.push(`<rect class="uml-box" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="4"/>`);
-			over.push(`<path class="uml-head" d="M${n.x} ${n.y + HEADER}V${n.y + 4}a4 4 0 0 1 4 -4H${n.x + n.w - 4}a4 4 0 0 1 4 4V${n.y + HEADER}Z"/>`);
-			over.push(`<text class="uml-name${n.abstract ? ' uml-abstract' : ''}" x="${n.cx}" y="${n.y + 20}" text-anchor="middle">${escape(n.name)}</text>`);
-			n.attributes.forEach((/** @type {string} */ a, /** @type {number} */ i) => over.push(`<text class="uml-attribute" x="${n.x + PAD}" y="${n.y + HEADER + 20 + i * LINE}">${escape(a)}</text>`));
+			over.push(`<path class="uml-head" d="M${n.x} ${n.y + head}V${n.y + 4}a4 4 0 0 1 4 -4H${n.x + n.w - 4}a4 4 0 0 1 4 4V${n.y + head}Z"/>`);
+			if (n.stereotype) over.push(`<text class="uml-label" x="${n.cx}" y="${n.y + 18}" text-anchor="middle">${escape(n.stereotype)}</text>`);
+			over.push(`<text class="uml-name${n.abstract ? ' uml-abstract' : ''}${n.object ? ' uml-static' : ''}" x="${n.cx}" y="${n.y + head - 10}" text-anchor="middle">${escape(n.name)}</text>`);
+			const members = (/** @type {any[]} */ list, /** @type {number} */ y) =>
+				list.forEach((m, i) => over.push(`<text class="uml-attribute${m.static ? ' uml-static' : ''}${m.abstract ? ' uml-abstract' : ''}" x="${n.x + PAD}" y="${y + 20 + i * LINE}">${escape(m.text)}</text>`));
+			members(n.attributes, n.y + head);
+			if (n.operations) {
+				const y = n.y + head + block(n.attributes);
+				over.push(`<path class="uml-line" d="M${n.x} ${y}H${n.x + n.w}"/>`);
+				members(n.operations, y);
+			}
+			if (n.parameters) {
+				// Clase parametrizada: el parámetro, en un recuadro discontinuo sobre la esquina.
+				const pw = textWidth(n.parameters, { size: 13 }) + 14;
+				const px = n.x + n.w - pw + 10;
+				over.push(`<rect class="uml-box" x="${px}" y="${n.y - 12}" width="${pw}" height="22" stroke-dasharray="4 3"/>`);
+				over.push(`<text class="uml-label" x="${px + 7}" y="${n.y + 4}">${escape(n.parameters)}</text>`);
+				maxX = Math.max(maxX, px + pw);
+			}
 		} else if (n.kind === 'diamond') {
 			over.push(`<polygon class="uml-box" points="${n.cx - DIAMOND},${n.cy} ${n.cx},${n.cy - DIAMOND} ${n.cx + DIAMOND},${n.cy} ${n.cx},${n.cy + DIAMOND}"/>`);
 			label(n.name, n.cx + 14, n.cy - 16);
@@ -306,22 +356,27 @@ function describe(diagram, lang, nodes, relations) {
 	const name = (/** @type {string} */ id) => nodes.get(id)?.name ?? id;
 	const m = (/** @type {string | undefined} */ value) => (value ? ` (${value})` : '');
 	const clean = (/** @type {string} */ text) => text.replace(/\s*[▸◂▴▾]\s*/g, ' ').trim();
+	const members = (/** @type {any[]} */ list) => list.map((m) => `${m.text}${m.static ? ` (${t.member.static})` : ''}${m.abstract ? ` (${t.member.abstract})` : ''}`).join(', ');
 	const parts = Object.keys(diagram.entidades).map((id) => {
 		const n = nodes.get(id);
-		return `${n.name}${n.abstract ? ` (${t.abstract})` : ''}: ${n.attributes.length ? `${t.attributes} ${n.attributes.join(', ')}` : t.noAttributes}`;
+		const kind = [n.stereotype ? say(diagram.entidades[id].estereotipo) : '', n.abstract ? t.abstract : '', n.parameters ? `${t.parameters} ${n.parameters}` : ''].filter(Boolean).join(', ');
+		const attributes = n.attributes.length ? `${t.attributes} ${members(n.attributes)}` : t.noAttributes;
+		const operations = n.operations ? `; ${n.operations.length ? `${t.operations} ${members(n.operations)}` : t.noOperations}` : '';
+		return `${n.name}${kind ? ` (${kind})` : ''}: ${attributes}${operations}`;
 	});
 	for (const r of relations) {
 		const label = r.name ? `, ${clean(r.name)}` : '';
 		if (r.entre) parts.push(`${t.nary} ${r.entre.map((/** @type {any} */ e) => `${name(e.entidad)}${m(e.m)}${e.rol ? ` ${say(e.rol)}` : ''}`).join(', ')}${label}`);
 		else if (r.de === r.a) parts.push(`${name(r.de)} ${t.self}${label}: ${[0, 1].map((i) => `${say(r.roles?.[i])}${m(r.m?.[i])}`.trim()).join(` ${t.and} `)}`);
 		else {
-			const verb = r.tipo === 'composicion' ? t.whole : r.tipo === 'agregacion' ? t.aggregate : t.relates;
+			const verb = r.tipo === 'composicion' ? t.whole : r.tipo === 'agregacion' ? t.aggregate : r.tipo === 'dependencia' ? t.depends : t.relates;
 			const role = (/** @type {number} */ i) => (r.roles?.[i] ? ` ${say(r.roles[i])}` : '');
-			parts.push(`${name(r.de)}${m(r.m?.[0])}${role(0)} ${verb} ${name(r.a)}${m(r.m?.[1])}${role(1)}${label}`);
+			const towards = r.flecha ? `, ${t.towards} ${(r.flecha === 'ambas' ? [r.de, r.a] : [r[r.flecha]]).map(name).join(` ${t.and} `)}` : '';
+			parts.push(`${name(r.de)}${m(r.m?.[0])}${role(0)} ${verb} ${name(r.a)}${m(r.m?.[1])}${role(1)}${label}${towards}`);
 		}
 		if (r.asociativa) parts.push(`${name(r.asociativa)}: ${t.linked} ${r.entre ? r.entre.map((/** @type {any} */ e) => name(e.entidad)).join(', ') : `${name(r.de)} ${t.and} ${name(r.a)}`}`);
 	}
-	for (const h of diagram.jerarquias ?? []) parts.push(`${name(h.general)} ${t.children} ${h.especificas.map(name).join(', ')} ${say(h.restriccion)}`.trim());
+	for (const h of diagram.jerarquias ?? []) parts.push(`${name(h.general)} ${h.realizacion ? t.realized : t.children} ${h.especificas.map(name).join(', ')} ${say(h.restriccion)}`.trim());
 	for (const v of diagram.vinculos ?? []) {
 		parts.push(`${t.constraint} ${say(v.texto)} ${t.between} ${v.entre.map((/** @type {number} */ i) => clean(relations[i].name) || `${name(relations[i].de)} - ${name(relations[i].a)}`).join(` ${t.and} `)}`);
 	}

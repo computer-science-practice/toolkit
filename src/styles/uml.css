@@ -48,6 +48,11 @@
 	font-style: italic;
 }
 
+/* Miembros de clase y nombre de un objeto. */
+.uml-static {
+	text-decoration: underline;
+}
+
 .uml-attribute {
 	fill: var(--sl-color-white);
 	font-size: 14px;
