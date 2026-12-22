@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { diagramSchema, drawDiagram } from '../src/figures/uml/index.js';
+import figure, { drawDiagramFigure } from '../src/figures/uml/figure.js';
 
 const shop = {
 	entidades: {
@@ -194,4 +195,11 @@ test('el esquema acepta los tres tipos nuevos y rechaza lo que no existe', () =>
 	assert.ok(!diagramSchema.safeParse({ ...library, relaciones: [{ de: 'pedir', a: 'entrar', tipo: 'usa' }] }).success);
 	assert.ok(!diagramSchema.safeParse({ ...booking, nodos: { a: { tipo: 'nota', en: [0, 0] } } }).success);
 	assert.ok(!diagramSchema.safeParse({ ...booking, tipo: 'secuencia' }).success);
+});
+
+test('la figura de un ejercicio envuelve el diagrama y avisa si no es un diagrama', () => {
+	const html = figure({ diagrama: library }, { lang: 'en', where: 'tema-1/x' });
+	assert.match(html, /^<div class="figura" tabindex="0" role="group" aria-label="Diagram"><svg/);
+	assert.equal(drawDiagramFigure(library, 'es'), figure({ diagrama: library }, { lang: 'es', where: '' }));
+	assert.throws(() => figure({ java: {} }, { lang: 'es', where: 'tema-1/x' }), /tema-1\/x: la figura no es un diagrama/);
 });

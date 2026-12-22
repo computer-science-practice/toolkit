@@ -266,6 +266,11 @@ por diagrama en `src/content/diagramas/<tema>/<nombre>.yaml`:
 <Diagrama nombre="tema-6/cliente-pedido" />
 ```
 
+En los ejercicios, con `figura: { diagrama: … }` (el diagrama escrito dentro, igual que en el
+temario). Si la asignatura no tiene más figuras, se activan en `astro.config.mjs` con
+`figures: '@computer-science-practice/toolkit/figures/uml/figure.js'`; si tiene más, su módulo de
+figuras llama a `drawDiagramFigure(diagrama, lang)` del mismo archivo.
+
 Además de entidades con atributos, relaciones, jerarquías, restricciones y notas (lo de bases de
 datos), dibuja lo de la orientación a objetos:
 
