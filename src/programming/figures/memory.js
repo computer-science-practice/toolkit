@@ -47,8 +47,9 @@ function values(picture) {
 /**
  * @param {Picture} picture @param {'es' | 'en'} lang
  * @param {Picture | null} [before] El paso anterior: lo que ha cambiado desde entonces se resalta.
+ * @param {{ reserved?: string }} [labels] Otro nombre para la memoria reservada (en Java, los objetos).
  */
-export function drawMemory(picture, lang, before = null) {
+export function drawMemory(picture, lang, before = null, labels = {}) {
 	const words = WORDS[lang];
 	const old = before ? values(before) : null;
 	/** Dónde ha quedado cada casilla, vector o estructura. @type {Map<string, Box>} */
@@ -76,7 +77,7 @@ export function drawMemory(picture, lang, before = null) {
 			};
 		}
 		if (view.kind === 'array') return array(view);
-		return table(view.fields.map(({ name, view: inner }) => ({ name, part: part(inner, false) })), view.at, 'memoria-estructura');
+		return table(view.fields.map(({ name, view: inner }) => ({ name, part: part(inner, false) })), view.at, 'memoria-estructura', view.title);
 	};
 
 	/** Filas con un nombre a la izquierda, dentro de un recuadro. @param {{ name: string; part: Part }[]} rows @param {string | null} at @param {string} name @param {string} [title] @returns {Part} */
@@ -234,7 +235,7 @@ export function drawMemory(picture, lang, before = null) {
 		right = Math.max(right, reach);
 	}
 	const [width, height] = [Math.ceil(right + 2), Math.ceil(bottom + 2)];
-	return `<svg class="memoria-dibujo" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${escape(describeMemory(picture, lang))}">${body}</svg>`;
+	return `<svg class="memoria-dibujo" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${escape(describeMemory(picture, lang, labels))}">${body}</svg>`;
 }
 
 /** ¿No tiene aún ningún valor? Así, una estructura ocupa menos. @param {View} view @returns {boolean} */
@@ -317,9 +318,9 @@ function around(x, y, target, lane) {
 	return `<path class="memoria-flecha" d="M${round(x)} ${round(y)}C${round(x + 45)} ${round(y)} ${round(x + 40)} ${round(lane)} ${round(x + 90)} ${round(lane)}L${round(end - 30)} ${round(lane)}C${round(end - 8)} ${round(lane)} ${round(end)} ${round(lane)} ${round(end)} ${round(low + 5)}"/><path class="memoria-punta" d="M${round(end)} ${round(low)}L${round(end - 4.5)} ${round(low + 8)}L${round(end + 4.5)} ${round(low + 8)}Z"/>`;
 }
 
-/** El dibujo con palabras, para quien no lo ve. @param {Picture} picture @param {'es' | 'en'} lang */
-export function describeMemory(picture, lang) {
-	const words = WORDS[lang];
+/** El dibujo con palabras, para quien no lo ve. @param {Picture} picture @param {'es' | 'en'} lang @param {{ reserved?: string }} [labels] */
+export function describeMemory(picture, lang, labels = {}) {
+	const words = { ...WORDS[lang], ...labels };
 	/** @type {Map<string, string>} */
 	const names = new Map();
 	const name = (/** @type {View} */ view, /** @type {string} */ called) => {
@@ -332,6 +333,8 @@ export function describeMemory(picture, lang) {
 	/** @param {View} view @returns {string} */
 	const say = (view) => {
 		if (view.kind === 'array') return `[${view.items.map(say).join(', ')}${view.cut ? ', …' : ''}]`;
+		// Un objeto que solo enseña su valor (un `String` o un vector de Java): el valor, sin llaves.
+		if (view.kind === 'record' && view.fields.length === 1 && !view.fields[0].name) return say(view.fields[0].view);
 		if (view.kind === 'record') return `{${view.fields.map((field) => `${field.name}: ${say(field.view)}`).join(', ')}}`;
 		return view.to ? `${words.points} ${names.get(view.to) ?? '?'}` : (view.text ?? words.none);
 	};

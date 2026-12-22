@@ -120,7 +120,7 @@ export function show(type, all, offset, isC) {
  * @typedef {{ kind: 'cell'; at: string; text: string | null; to: string | null; pointer: boolean }} CellView
  *   `at`: qué casilla es (`bloque:casilla`); `to`: a cuál apunta; sin texto, no tiene valor.
  * @typedef {{ kind: 'array'; at: string; first: number; items: View[]; cut: boolean }} ArrayView
- * @typedef {{ kind: 'record'; at: string; fields: { name: string; view: View }[] }} RecordView
+ * @typedef {{ kind: 'record'; at: string; fields: { name: string; view: View }[]; title?: string }} RecordView Con `title`, el nombre que lleva encima (la clase de un objeto de Java).
  * @typedef {CellView | ArrayView | RecordView} View
  * @typedef {{ frames: { name: string; variables: { name: string; view: View }[] }[]; heap: { name: string; view: View; alive: boolean }[] }} Picture
  */

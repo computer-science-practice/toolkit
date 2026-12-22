@@ -28,6 +28,7 @@
     "./figures": "./src/figures/index.js",
     "./figures/uml": "./src/figures/uml/index.js",
     "./figures/uml/*": "./src/figures/uml/*",
+    "./figures/objects": "./src/figures/objects.js",
     "./math": "./src/math/index.js",
     "./math/*": "./src/math/*",
     "./programming/*": "./src/programming/*",

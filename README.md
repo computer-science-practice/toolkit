@@ -271,6 +271,22 @@ datos), dibuja lo de la orientación a objetos:
 
 Todo está explicado en `src/figures/uml/schema.js`.
 
+### Objetos en memoria
+
+Para Java: las variables de cada método en marcha, los objetos y una flecha por cada referencia (`null`
+va sin flecha). Se escriben a mano en YAML, uno por figura en `src/content/objetos/<tema>/<nombre>.yaml`,
+con los nombres en los dos idiomas (`"español|inglés"`), y se dibujan con el mismo dibujo de la memoria
+que los programas de C. La asignatura declara la colección con `objectsSchema`
+(`@computer-science-practice/toolkit/figures/objects`) y los pone en el temario con
+`components/Objetos.astro`:
+
+```mdx
+<Objetos nombre="tema-3/dos-referencias" pie="Después de b = a" />
+```
+
+Cómo se escribe cada objeto (con atributos, con un valor como un `String`, o un vector), al principio de
+`src/figures/objects.js`.
+
 ## Programas
 
 Para las asignaturas de programación, con `programming: true` en `defineSubject`: un intérprete propio de

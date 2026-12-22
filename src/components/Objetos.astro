@@ -1,0 +1,30 @@
+---
+// Objetos de Java en memoria, de src/content/objetos/<tema>/<nombre>.yaml (cómo se escriben: figures/objects.js):
+// las variables de cada método en marcha, los objetos y una flecha por cada referencia.
+//
+//   <Objetos nombre="tema-3/dos-referencias" pie="Después de b = a" />
+//
+// La asignatura declara la colección en content.config.ts con `objectsSchema`.
+import { getEntry } from 'astro:content';
+import { drawObjects } from '../figures/objects.js';
+import '../programming/styles/codigo.css';
+import '../programming/styles/figuras.css';
+
+interface Props {
+	nombre: string;
+	pie?: string;
+}
+
+const { nombre, pie } = Astro.props;
+const lang = Astro.currentLocale === 'en' ? 'en' : 'es';
+// @ts-ignore: la colección la declara la asignatura.
+const entry = await getEntry('objetos', nombre);
+if (!entry) throw new Error(`<Objetos>: no existe "${nombre}" en src/content/objetos/.`);
+---
+
+<figure class="memoria codigo not-content">
+	<div class="memoria-marcha" tabindex="0" role="group" aria-label={lang === 'en' ? 'Objects in memory' : 'Objetos en memoria'}>
+		<Fragment set:html={drawObjects(entry.data, lang)} />
+	</div>
+	{pie && <figcaption>{pie}</figcaption>}
+</figure>
