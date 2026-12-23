@@ -223,6 +223,32 @@ exerciseTypes: {
 Las variantes de respuesta y sus opciones están en `src/math/exercise.js`; cómo se corrige cada una,
 en `src/math/answer.js`.
 
+### Constructor de diagramas de clases
+
+`diagrama`: el alumno decide qué es cada palabra del enunciado (entidad, atributo de cuál o nada) y une las
+entidades con sus multiplicidades, con listas desplegables, y el diagrama se dibuja solo mientras responde.
+Se compara con la solución y con las alternativas previstas, y se dice lo primero que falla. Lo usan Diseño
+de Bases de Datos y, con `modelo: clases`, Ingeniería del Software. Se activa en dos sitios:
+
+```ts
+// src/content.config.ts
+import { diagrama } from '@computer-science-practice/toolkit/builder';
+// … schema: exerciseSchema([diagrama])
+```
+
+```js
+// astro.config.mjs
+exerciseTypes: {
+  diagrama: '@computer-science-practice/toolkit/builder/Builder.astro',
+},
+```
+
+Opciones de cada ejercicio, en `src/builder/schema.js`: `dado` (las entidades ya están hechas),
+`composicion`, `modelo: clases` (clases y asociaciones, sin claves), `tipos` (la lista entre la que se elige
+el tipo de cada atributo; conviene incluir alguno que haga dudar) y `multiplicidadAtributos` (también cuántos
+valores tiene cada atributo). Cómo se escribe la solución y cómo se corrige, en `src/builder/builder.js`,
+que usan también los generadores.
+
 ## Figuras
 
 Gráficas dibujadas como SVG al compilar, a partir de datos: el navegador no ejecuta nada. Las usan el

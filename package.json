@@ -25,6 +25,8 @@
     "./scripts/*": "./src/scripts/*",
     "./concepts": "./src/concepts/index.js",
     "./exercises": "./src/exercises/index.js",
+    "./builder": "./src/builder/schema.js",
+    "./builder/*": "./src/builder/*",
     "./figures": "./src/figures/index.js",
     "./figures/uml": "./src/figures/uml/index.js",
     "./figures/uml/*": "./src/figures/uml/*",
