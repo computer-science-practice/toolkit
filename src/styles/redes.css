@@ -1,0 +1,92 @@
+/* Figuras de redes (figures/redes): esquemas de red, mensajes en el tiempo y filas de campos. Los
+   colores salen de la paleta, así que valen para el modo claro y el oscuro. Van con styles/uml.css,
+   que pone el marco de la figura, las líneas y las flechas. */
+.red-equipo,
+.red-nube {
+	fill: var(--sl-color-bg);
+	stroke: var(--sl-color-gray-3);
+	stroke-width: 1.5;
+}
+
+.red-pantalla,
+.red-acento {
+	fill: var(--sl-color-accent-low);
+	stroke: var(--sl-color-gray-3);
+	stroke-width: 1.5;
+}
+
+.red-pantalla {
+	stroke-width: 1;
+}
+
+.red-trazo,
+.red-llave,
+.red-mensaje {
+	fill: none;
+	stroke: var(--sl-color-gray-2);
+	stroke-width: 1.5;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.red-mensaje {
+	stroke: var(--sl-color-accent-high);
+	stroke-width: 1.75;
+}
+
+.red-punto {
+	fill: var(--sl-color-gray-2);
+}
+
+.red-zona {
+	fill: none;
+	stroke: var(--sl-color-gray-4);
+	stroke-width: 1.5;
+	stroke-dasharray: 6 5;
+}
+
+.red-nombre,
+.red-texto {
+	fill: var(--sl-color-white);
+	font-size: 14px;
+}
+
+.red-nombre {
+	font-weight: 600;
+}
+
+.red-texto {
+	font-size: 13px;
+}
+
+.red-zona-nombre,
+.red-direccion {
+	fill: var(--sl-color-gray-2);
+	font-size: 12px;
+}
+
+.red-zona-nombre {
+	font-size: 13px;
+	font-style: italic;
+}
+
+.red-campo {
+	stroke: var(--sl-color-gray-3);
+	stroke-width: 1.5;
+}
+
+.red-tono-0 {
+	fill: var(--sl-color-bg);
+}
+
+.red-tono-1 {
+	fill: var(--sl-color-accent-low);
+}
+
+.red-tono-2 {
+	fill: var(--sl-color-gray-6);
+}
+
+.red-tono-3 {
+	fill: var(--sl-color-gray-5);
+}

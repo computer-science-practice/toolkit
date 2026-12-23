@@ -30,6 +30,8 @@
     "./figures": "./src/figures/index.js",
     "./figures/uml": "./src/figures/uml/index.js",
     "./figures/uml/*": "./src/figures/uml/*",
+    "./figures/redes": "./src/figures/redes/index.js",
+    "./figures/redes/*": "./src/figures/redes/*",
     "./figures/objects": "./src/figures/objects.js",
     "./math": "./src/math/index.js",
     "./math/*": "./src/math/*",

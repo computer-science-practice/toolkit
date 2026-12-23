@@ -324,6 +324,29 @@ Con `tipo`, otros diagramas:
 
 Todo está explicado en `src/figures/uml/schema.js`.
 
+### Figuras de redes
+
+Esquemas de red, mensajes en el tiempo y filas de campos, para asignaturas de redes. Van por el mismo
+camino que los diagramas UML: el mismo `<Diagrama>`, la misma colección `diagramas` y el mismo
+`figura: { diagrama: … }`, con su `tipo`. Cada una, en su archivo de `src/figures/redes/`; cómo se
+escriben, en `src/figures/redes/schema.js`. Todas llevan `descripcion`, escrita a mano.
+
+- `tipo: red` (`red.js`): equipos con icono (ordenador, portátil, móvil, servidor, router, switch,
+  punto de acceso y nube) en una cuadrícula, enlaces con su texto y la dirección de cada extremo, y
+  zonas con un recuadro discontinuo.
+- `tipo: mensajes` (`mensajes.js`): una línea por equipo y el tiempo hacia abajo, con flechas
+  inclinadas (o perdidas), intervalos con llave y marcas.
+- `tipo: campos` (`campos.js`): cajas de ancho proporcional, con llaves encima para las partes. Si un
+  nombre no cabe, la compilación falla.
+
+En los ejercicios caben unos 560 px de ancho. Se activan en `astro.config.mjs`; el módulo de figuras
+también dibuja los bloques de texto (`figura: { codigo: { es: …, en: … } }`):
+
+```js
+figures: '@computer-science-practice/toolkit/figures/redes/figure.js',
+starlight: { customCss: ['@computer-science-practice/toolkit/styles/uml.css', '@computer-science-practice/toolkit/styles/redes.css', '@computer-science-practice/toolkit/styles/figures.css'] },
+```
+
 ### Objetos en memoria
 
 Para Java: las variables de cada método en marcha, los objetos y una flecha por cada referencia (`null`
