@@ -341,12 +341,16 @@ escriben, en `src/figures/redes/schema.js`. Todas llevan `descripcion`, escrita 
   nombre no cabe, la compilación falla.
 
 En los ejercicios caben unos 560 px de ancho. Se activan en `astro.config.mjs`; el módulo de figuras
-también dibuja los bloques de texto (`figura: { codigo: { es: …, en: … } }`):
+también dibuja los bloques de texto (`figura: { codigo: { es: …, en: … } }`) y los programas de Java
+coloreados (`figura: { java: { es: …, en: … } }`, con `src/programming/language/java.js`):
 
 ```js
 figures: '@computer-science-practice/toolkit/figures/redes/figure.js',
 starlight: { customCss: ['@computer-science-practice/toolkit/styles/uml.css', '@computer-science-practice/toolkit/styles/redes.css', '@computer-science-practice/toolkit/styles/figures.css'] },
 ```
+
+Con programas de Java, se añaden a `customCss` `programming/styles/codigo.css` y
+`programming/styles/figuras.css`.
 
 ### Objetos en memoria
 

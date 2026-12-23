@@ -73,8 +73,10 @@ test('los campos tienen ancho proporcional, y un nombre que no cabe es un error'
 	assert.throws(() => drawDiagram({ ...trama, escala: 2 }, 'es'), /no cabe/);
 });
 
-test('en los ejercicios, la figura es un diagrama o un bloque de texto', () => {
+test('en los ejercicios, la figura es un diagrama, un bloque de texto o un programa', () => {
 	assert.match(figure({ diagrama: casa }, { lang: 'es', where: 'x' }), /^<div class="figura"/);
 	assert.match(figure({ codigo: { es: 'GET / HTTP/1.1', en: 'GET / HTTP/1.1' } }, { lang: 'en', where: 'x' }), /<pre class="pseudocodigo/);
+	assert.match(figure({ java: { es: 'int a = 1;', en: 'int a = 1;' } }, { lang: 'es', where: 'x' }), /<pre class="codigo codigo-suelto[^]*codigo-type">int</);
+	assert.throws(() => figure({ java: { es: 'int a;' } }, { lang: 'en', where: 'x' }), /idioma/);
 	assert.throws(() => figure({ grafica: {} }, { lang: 'es', where: 'tema-4/x' }), /tema-4\/x/);
 });
