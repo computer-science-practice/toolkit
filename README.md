@@ -150,8 +150,9 @@ del sitio. Al volver a una página con "Atrás", la caja está vacía y la lista
 Cada ejercicio es un archivo `src/content/ejercicios/<tema>/<id>.yaml` de la asignatura, con
 tipo, dificultad (`baja`, `media`, `alta`), conceptos que practica, enunciado, pistas graduales,
 explicación y, si sale de un examen, su origen. Los textos van en los dos idiomas y admiten
-`fórmulas` (las de Lógica), `$fórmulas$` matemáticas, **negrita** y `[[concepto]]`. La colección
-se declara en `src/content.config.ts`:
+`fórmulas` (las de Lógica), `$fórmulas$` matemáticas, **negrita** y `[[concepto]]`. En el enunciado,
+un párrafo hecho solo de filas `| … |`, con la segunda de guiones (`|---|---|`), es una tabla con
+cabecera. La colección se declara en `src/content.config.ts`:
 
 ```ts
 import { exerciseSchema, exercisesLoader } from '@computer-science-practice/toolkit/exercises';
