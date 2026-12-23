@@ -22,6 +22,8 @@ import { colocar } from '../figures/uml/layout.js';
 /** @typedef {{ correcta: boolean; nota: number; motivo?: string; detalle?: string[] }} Correccion */
 
 export const MULTIPLICIDADES = ['1', '0..1', '1..*', '0..*'];
+/** Cómo se muestra una multiplicidad: en el modelo de clases, "0..*" se escribe "*", como en UML. @param {string} m @param {string} [modelo] */
+export const multiplicidadVista = (m, modelo) => (modelo === 'clases' && m === '0..*' ? '*' : m);
 /** Las de un atributo; la vacía es "exactamente uno", y no se escribe. */
 export const MULTIPLICIDADES_ATRIBUTO = ['', '0..1', '1..*', '*'];
 const M = MULTIPLICIDADES.map((m) => m.replace(/[.*]/g, '\\$&')).join('|');
@@ -152,7 +154,7 @@ export function dibujo(ejercicio, respuesta) {
 				return [id, { nombre: nombre(id), en: en[id], ...(atributos.length || clases ? { atributos } : {}) }];
 			}),
 		),
-		relaciones: relaciones.map((r, i) => ({ de: r.de, a: r.a, m: r.m, ...(r.composicion ? { tipo: 'composicion' } : {}), ...(codos[i] ? { codo: codos[i] } : {}) })),
+		relaciones: relaciones.map((r, i) => ({ de: r.de, a: r.a, m: r.m.map((m) => multiplicidadVista(m, ejercicio.modelo)), ...(r.composicion ? { tipo: 'composicion' } : {}), ...(codos[i] ? { codo: codos[i] } : {}) })),
 	};
 }
 

@@ -2,7 +2,7 @@
 // Respuesta de un ejercicio de construir un diagrama de clases: qué es cada palabra del enunciado (y, si se
 // piden, su tipo y su multiplicidad) y cómo se unen las entidades, con listas desplegables. El diagrama se
 // dibuja solo. Corrige `builder.js`. Con `modelo: clases`, habla de clases y no hay claves.
-import { comoRespuesta, dibujo, MULTIPLICIDADES, MULTIPLICIDADES_ATRIBUTO } from './builder.js';
+import { comoRespuesta, dibujo, multiplicidadVista, MULTIPLICIDADES, MULTIPLICIDADES_ATRIBUTO } from './builder.js';
 import { drawDiagram, pick } from '../figures/uml/index.js';
 import '../styles/uml.css';
 
@@ -18,6 +18,7 @@ const { palabras, solucion, alternativas, dado, composicion, modelo = 'entidades
 const t = (key: string) => Astro.locals.t(`csp.builder.${modelo}.${key}` as any) as string;
 const datos = { palabras, solucion, alternativas, dado, composicion, modelo, tipos, multiplicidadAtributos };
 const clases = modelo === 'clases';
+const muestra = (m: string) => multiplicidadVista(m, modelo);
 const conRelaciones = Boolean(solucion.relaciones);
 const texto = (p: string) => pick(palabras[p], lang);
 const motivos = ['sin-decidir', 'a-medias', 'es-entidad', 'no-es-entidad', 'falta', 'sobra', 'dueno', 'clave', 'tipo', 'sin-tipo', 'multiplicidad-atributo', 'falta-relacion', 'sobra-relacion', 'composicion', 'multiplicidad'];
@@ -99,7 +100,7 @@ const entidades = Object.keys(solucion.entidades);
 										<select data-campo={`m${i}`} aria-label={t(`multiplicidad-${i + 1}`)}>
 											<option value="">{t('cuantos')}</option>
 											{MULTIPLICIDADES.map((m) => (
-												<option value={m}>{m}</option>
+												<option value={m}>{muestra(m)}</option>
 											))}
 										</select>,
 									][i ? 'reverse' : 'slice']()}

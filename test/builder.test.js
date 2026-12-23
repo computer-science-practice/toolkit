@@ -113,6 +113,10 @@ test('el dibujo lleva el tipo y la multiplicidad, en cada idioma', () => {
 	assert.match(texto, /idCard: IdCard/);
 	assert.match(texto, /phone: Phone \[1\.\.\*\]/);
 	assert.match(drawDiagram(dibujo(tienda, comoRespuesta(tienda)), 'es').text, /correo: Correo \[0\.\.1\]/);
+
+	// En el modelo de clases, "0..*" se dibuja "*"; en el de entidades, no.
+	assert.deepEqual(dibujo(tienda, comoRespuesta(tienda)).relaciones[0].m, ['1', '*']);
+	assert.deepEqual(dibujo({ ...tienda, modelo: 'entidades' }, comoRespuesta(tienda)).relaciones[0].m, ['1', '0..*']);
 });
 
 test('un ejercicio de clases no marca claves, y los tipos tienen que ser de los que se ofrecen', () => {
