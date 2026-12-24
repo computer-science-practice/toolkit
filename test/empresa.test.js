@@ -61,3 +61,56 @@ test('figuras de los ejercicios de empresa: diagramas y gráficas', () => {
 	assert.match(figure({ grafica: { descripcion: { es: 'Recta.', en: 'Line.' }, x: [0, 2], y: [0, 2], curvas: [{ f: 'x' }] } }, { lang: 'en', where: 'prueba' }), /aria-label="Line\."/);
 	assert.throws(() => figure({ diagrama: { ...lienzo, pregunta: 'nada' } }, { lang: 'es', where: 'ejercicio x' }), /ejercicio x: Lienzo/);
 });
+
+const embudo = {
+	tipo: 'embudo',
+	descripcion: 'Embudo de una página de reservas.|Funnel of a booking page.',
+	etapas: [
+		{ texto: 'Visitas|Visits', valor: 12000 },
+		{ texto: 'Registros|Sign-ups', valor: 600 },
+		{ texto: 'Reservas|Bookings', valor: 72 },
+	],
+};
+
+test('cifra: coma decimal, espacio de miles desde 10 000 y signo menos', async () => {
+	const { cifra } = await import('../src/figures/empresa/embudo.js');
+	assert.equal(cifra(12000), '12\u00a0000');
+	assert.equal(cifra(4500), '4500');
+	assert.equal(cifra(2.5), '2,5');
+	assert.equal(cifra(-1200000), '−1\u00a0200\u00a0000');
+});
+
+test('el embudo cabe en la colección y pide dos etapas con valor positivo', () => {
+	assert.ok(diagramSchema.safeParse(embudo).success);
+	assert.equal(diagramSchema.safeParse({ ...embudo, etapas: embudo.etapas.slice(0, 1) }).success, false);
+	assert.equal(diagramSchema.safeParse({ ...embudo, etapas: [...embudo.etapas, { texto: 'Pagos', valor: 0 }] }).success, false);
+});
+
+test('embudo: una barra por etapa y el porcentaje que pasa, en cada idioma', () => {
+	const es = drawDiagram(embudo, 'es');
+	const en = drawDiagram(embudo, 'en');
+	assert.equal(count(es.svg, /class="embudo-barra/g), 3);
+	assert.equal(count(es.svg, /embudo-ultima/g), 1);
+	assert.match(es.svg, />↓ 5\u00a0%</);
+	assert.match(es.svg, />↓ 12\u00a0%</);
+	assert.match(en.svg, />↓ 5%</);
+	assert.match(es.svg, />12\u00a0000</);
+	assert.match(en.svg, />Sign-ups</);
+	assert.doesNotMatch(es.svg, /NaN|undefined/);
+});
+
+test('embudo: la pregunta y sin porcentajes', () => {
+	const svg = drawDiagram({ ...embudo, pregunta: 2, porcentajes: false }, 'es').svg;
+	assert.doesNotMatch(svg, /↓/);
+	assert.doesNotMatch(svg, />72</);
+	assert.match(svg, /embudo-cifra[^>]*>\?</);
+});
+
+test('embudo de mercado: tres círculos, cada uno dentro del anterior', () => {
+	const mercado = { ...embudo, variante: 'mercado', etapas: [{ texto: 'Total', valor: 900 }, { texto: 'Alcanzable', valor: 90 }, { texto: 'Objetivo', valor: 1 }] };
+	const svg = drawDiagram(mercado, 'es').svg;
+	const radios = [...svg.matchAll(/<circle[^>]* r="([\d.]+)"/g)].map((m) => Number(m[1]));
+	assert.equal(radios.length, 3);
+	assert.ok(radios[0] > radios[1] && radios[1] > radios[2]);
+	assert.throws(() => drawDiagram({ ...mercado, etapas: mercado.etapas.slice(0, 2) }, 'es'), /tres etapas/);
+});

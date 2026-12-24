@@ -1,5 +1,5 @@
-/* Figuras de empresa (figures/empresa): el lienzo del modelo de negocio. Los colores salen de la paleta,
-   así que valen para el modo claro y el oscuro. Van con styles/uml.css, que pone el marco de la figura. */
+/* Figuras de empresa (figures/empresa): el lienzo del modelo de negocio y los embudos. Los colores salen
+   de la paleta, así que valen para el modo claro y el oscuro. Van con styles/uml.css, que pone el marco de la figura. */
 .lienzo-bloque {
 	fill: var(--sl-color-bg);
 	stroke: var(--sl-color-gray-3);
@@ -29,4 +29,53 @@
 	fill: var(--sl-color-accent-high);
 	font-size: 44px;
 	font-weight: 700;
+}
+
+/* Embudos: barras de conversión y círculos de mercado. */
+.embudo-barra {
+	fill: var(--sl-color-accent-low);
+	stroke: var(--sl-color-accent);
+	stroke-width: 1.5;
+}
+
+.embudo-ultima {
+	fill: var(--sl-color-text-accent);
+}
+
+.embudo-nombre {
+	fill: var(--sl-color-white);
+	font-size: 13px;
+}
+
+.embudo-cifra {
+	fill: var(--sl-color-white);
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.embudo-sobre {
+	fill: var(--sl-color-black);
+}
+
+.embudo-paso {
+	fill: var(--sl-color-gray-2);
+	font-size: 12px;
+	font-style: italic;
+}
+
+.embudo-circulo {
+	stroke: var(--sl-color-accent);
+	stroke-width: 1.5;
+}
+
+.embudo-tono-0 {
+	fill: var(--sl-color-bg);
+}
+
+.embudo-tono-1 {
+	fill: var(--sl-color-gray-6);
+}
+
+.embudo-tono-2 {
+	fill: var(--sl-color-accent-low);
 }

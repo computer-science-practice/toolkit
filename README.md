@@ -354,7 +354,7 @@ Con programas de Java, se añaden a `customCss` `programming/styles/codigo.css` 
 
 ### Figuras de empresa
 
-El lienzo del modelo de negocio, para asignaturas de empresa. Va por el mismo camino que los diagramas
+El lienzo del modelo de negocio y los embudos, para asignaturas de empresa. Va por el mismo camino que los diagramas
 UML y las figuras de redes (`<Diagrama>`, la colección `diagramas` y `figura: { diagrama: … }`, con su
 `tipo`), en `src/figures/empresa/`; cómo se escribe, en `src/figures/empresa/schema.js`. Lleva
 `descripcion`, escrita a mano.
@@ -362,6 +362,11 @@ UML y las figuras de redes (`<Diagrama>`, la colección `diagramas` y `figura: {
 - `tipo: lienzo` (`lienzo.js`): los nueve bloques del *Business Model Canvas* en su cuadrícula, o los del
   *Lean Canvas* con `variante: lean`, con notas cortas en cada bloque, bloques resaltados y uno con "?"
   para preguntar qué va en él. Las filas crecen con las notas; el ancho es 620 (lo que cabe en el texto de la página), o `ancho`.
+- `tipo: embudo` (`embudo.js`): una barra por etapa, con la cifra y, entre barras, el porcentaje que pasa
+  (`porcentajes: false` lo quita); `pregunta` pone "?" en la cifra de una etapa. Con `variante: mercado`,
+  tres círculos uno dentro de otro (mercado total, alcanzable y objetivo). El tamaño sigue el orden de
+  magnitud (escala logarítmica), para que se vean las últimas etapas; lo exacto son las cifras, con coma
+  decimal y espacio de miles desde 10 000.
 
 En los ejercicios caben unos 560 px de ancho. Se activan en `astro.config.mjs`; el módulo de figuras
 también dibuja las gráficas (`figura: { grafica: … }`) y los bloques de texto:

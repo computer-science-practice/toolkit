@@ -28,4 +28,27 @@ const canvasSchema = z.strictObject({
 	ancho: z.number().min(400).optional(),
 });
 
-export const businessFigureSchema = canvasSchema;
+// `tipo: embudo`: una barra por etapa, de arriba abajo, con su valor y el porcentaje que pasa a la
+// siguiente. `cifra`, si se quiere escribir el valor de otra forma ("1,2 M€"); `pregunta`, el número de
+// la etapa (desde 0) que lleva "?"; `porcentajes: false`, sin porcentajes. Con `variante: mercado`,
+// tres etapas (mercado total, alcanzable y objetivo) en círculos, uno dentro de otro.
+//
+//   tipo: embudo
+//   descripcion: …
+//   etapas:
+//     - { texto: Visitas|Visits, valor: 6000 }
+//     - { texto: Registros|Sign-ups, valor: 300 }
+//     - { texto: Clientes|Customers, valor: 45 }
+//   pregunta: 2
+//   ancho: 560                       ← 560 si no se dice
+const funnelSchema = z.strictObject({
+	tipo: z.literal('embudo'),
+	variante: z.literal('mercado').optional(),
+	descripcion: z.string(),
+	etapas: z.array(z.strictObject({ texto: z.string(), valor: z.number().positive(), cifra: z.string().optional() })).min(2),
+	pregunta: z.number().int().min(0).optional(),
+	porcentajes: z.boolean().optional(),
+	ancho: z.number().min(300).optional(),
+});
+
+export const businessFigureSchema = z.union([canvasSchema, funnelSchema]);
