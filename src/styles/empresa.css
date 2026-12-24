@@ -1,0 +1,32 @@
+/* Figuras de empresa (figures/empresa): el lienzo del modelo de negocio. Los colores salen de la paleta,
+   así que valen para el modo claro y el oscuro. Van con styles/uml.css, que pone el marco de la figura. */
+.lienzo-bloque {
+	fill: var(--sl-color-bg);
+	stroke: var(--sl-color-gray-3);
+	stroke-width: 1.5;
+}
+
+.lienzo-resaltado {
+	fill: var(--sl-color-accent-low);
+}
+
+.lienzo-nombre {
+	fill: var(--sl-color-white);
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.lienzo-nota {
+	fill: var(--sl-color-gray-1);
+	font-size: 12px;
+}
+
+.lienzo-punto {
+	fill: var(--sl-color-gray-2);
+}
+
+.lienzo-pregunta {
+	fill: var(--sl-color-accent-high);
+	font-size: 44px;
+	font-weight: 700;
+}

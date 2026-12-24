@@ -1,6 +1,6 @@
 ---
-// Un diagrama UML (de clases, de objetos, de casos de uso, de actividades o de estados) o una figura de
-// redes (esquema, mensajes en el tiempo o campos), de src/content/diagramas/<tema>/<nombre>.yaml (cómo se
+// Un diagrama UML (de clases, de objetos, de casos de uso, de actividades o de estados), una figura de
+// redes (esquema, mensajes en el tiempo o campos) o una de empresa (lienzo), de src/content/diagramas/<tema>/<nombre>.yaml (cómo se
 // escriben: figures/uml/schema.js). Si es más ancho que la página, se desplaza de lado.
 //
 //   <Diagrama nombre="tema-6/cliente-pedido" />
@@ -10,6 +10,7 @@ import { getEntry } from 'astro:content';
 import { drawDiagram } from '../figures/uml/index.js';
 import '../styles/uml.css';
 import '../styles/redes.css';
+import '../styles/empresa.css';
 
 interface Props {
 	nombre: string;

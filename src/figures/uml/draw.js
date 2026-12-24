@@ -1,10 +1,11 @@
 // @ts-check
 // Un diagrama de UML de cualquier tipo: elige el dibujo por su `tipo` (sin él, de clases). Las figuras de
-// redes (`figures/redes`) van por el mismo camino.
+// redes (`figures/redes`) y las de empresa (`figures/empresa`) van por el mismo camino.
 import { drawActivities } from './activities.js';
 import { drawDiagram as drawClasses } from './classes.js';
 import { drawUseCases } from './usecases.js';
 import { drawNetworkFigure, NETWORK_TYPES } from '../redes/index.js';
+import { BUSINESS_TYPES, drawBusinessFigure } from '../empresa/index.js';
 
 /**
  * @param {any} diagram
@@ -13,6 +14,7 @@ import { drawNetworkFigure, NETWORK_TYPES } from '../redes/index.js';
  */
 export function drawDiagram(diagram, lang) {
 	if (NETWORK_TYPES.includes(diagram.tipo)) return drawNetworkFigure(diagram, lang);
+	if (BUSINESS_TYPES.includes(diagram.tipo)) return drawBusinessFigure(diagram, lang);
 	if (diagram.tipo === 'casos-de-uso') return drawUseCases(diagram, lang);
 	if (diagram.tipo === 'actividades' || diagram.tipo === 'estados') return drawActivities(diagram, lang);
 	return drawClasses(diagram, lang);

@@ -9,6 +9,7 @@
 //     - { de: cliente, a: bici, m: ['1', '0..*'], nombre: tiene ▸|owns ▸ }
 import { z } from 'astro/zod';
 import { networkFigureSchema } from '../redes/schema.js';
+import { businessFigureSchema } from '../empresa/schema.js';
 
 const place = z.tuple([z.number(), z.number()]);
 // Un atributo o una operación: el texto tal cual se ve, o con marcas.
@@ -101,4 +102,4 @@ const activitySchema = z.strictObject({
 });
 
 // Las figuras de redes (`figures/redes/schema.js`) caben en la misma colección.
-export const diagramSchema = z.union([classSchema, useCaseSchema, activitySchema, networkFigureSchema]);
+export const diagramSchema = z.union([classSchema, useCaseSchema, activitySchema, networkFigureSchema, businessFigureSchema]);

@@ -352,6 +352,25 @@ starlight: { customCss: ['@computer-science-practice/toolkit/styles/uml.css', '@
 Con programas de Java, se añaden a `customCss` `programming/styles/codigo.css` y
 `programming/styles/figuras.css`.
 
+### Figuras de empresa
+
+El lienzo del modelo de negocio, para asignaturas de empresa. Va por el mismo camino que los diagramas
+UML y las figuras de redes (`<Diagrama>`, la colección `diagramas` y `figura: { diagrama: … }`, con su
+`tipo`), en `src/figures/empresa/`; cómo se escribe, en `src/figures/empresa/schema.js`. Lleva
+`descripcion`, escrita a mano.
+
+- `tipo: lienzo` (`lienzo.js`): los nueve bloques del *Business Model Canvas* en su cuadrícula, o los del
+  *Lean Canvas* con `variante: lean`, con notas cortas en cada bloque, bloques resaltados y uno con "?"
+  para preguntar qué va en él. Las filas crecen con las notas; el ancho es 620 (lo que cabe en el texto de la página), o `ancho`.
+
+En los ejercicios caben unos 560 px de ancho. Se activan en `astro.config.mjs`; el módulo de figuras
+también dibuja las gráficas (`figura: { grafica: … }`) y los bloques de texto:
+
+```js
+figures: '@computer-science-practice/toolkit/figures/empresa/figure.js',
+starlight: { customCss: ['@computer-science-practice/toolkit/styles/uml.css', '@computer-science-practice/toolkit/styles/empresa.css', '@computer-science-practice/toolkit/styles/figures.css'] },
+```
+
 ### Objetos en memoria
 
 Para Java: las variables de cada método en marcha, los objetos y una flecha por cada referencia (`null`
