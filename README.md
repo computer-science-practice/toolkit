@@ -262,7 +262,9 @@ starlight: { customCss: ['@computer-science-practice/toolkit/styles/figures.css'
 ```
 
 - En el plano (`Grafica.astro` o `figura: { grafica: … }`): funciones, puntos, rectas, vectores,
-  ángulos y polígonos; con `numeros: false`, ejes sin números (un mapa de posicionamiento).
+  ángulos y polígonos; con `numeros: false`, ejes sin números (un mapa de posicionamiento). Desde
+  10 000, los números llevan espacio de miles, y el margen izquierdo crece si los del eje Y son largos;
+  la unidad va en el nombre del eje (`ejes: ['clínicas', '€ al mes']`).
 - Pseudocódigo, solo en los ejercicios (`figura: { codigo: { es: …, en: … } }`).
 - En el espacio (`Escena.astro` o `figura: { escena: … }`): planos, rectas, vectores y polígonos,
   vistos desde un ángulo fijo.

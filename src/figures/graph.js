@@ -18,7 +18,9 @@
 // - `igual`: la misma unidad en los dos ejes siempre (necesaria con ángulos, giros y proyecciones).
 // - `ejes`: los nombres de los ejes (`['x', 'y']` por defecto; `['Re', 'Im']` en el plano complejo).
 // - `numeros: false`: sin números en los ejes, cuando solo importa la posición relativa (un mapa de
-//   posicionamiento).
+//   posicionamiento). Desde 10 000, los números llevan espacio de miles (`12 000`), y si los del eje Y
+//   son largos, el margen izquierdo crece para que quepan. La unidad va en el nombre del eje
+//   (`ejes: ['clínicas', '€ al mes']`).
 // - `verticales`, `horizontales`: rectas discontinuas (asíntotas, valores destacados).
 // - `segmentos`: `{ desde: [x, y], hasta: [x, y], color?, etiqueta? }`, segmentos rectos.
 // - `radianes`: el eje X se numera en múltiplos de π/2 (con `paso` en radianes, p. ej. Math.PI / 2).
@@ -79,23 +81,36 @@ export function dibujarGrafica(props, lang) {
 		throw new Error(`En ${where}, ${motivo}.`);
 	};
 
+	const r = (/** @type {number} */ n) => Math.round(n * 100) / 100;
+	const numero = (/** @type {number} */ n) => {
+		const [ent, dec] = String(Math.abs(r(n))).split('.');
+		const miles = ent.length > 4 ? ent.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') : ent;
+		return (r(n) < 0 ? '−' : '') + miles + (dec ? (lang === 'es' ? ',' : '.') + dec : '');
+	};
+	const valores = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ p) => {
+		const lista = [];
+		for (let v = Math.ceil(a / p - 1e-9) * p; v <= b + 1e-9; v += p) lista.push(r(v));
+		return lista;
+	};
+	const cuadriculaX = valores(x0, x1, paso[0]);
+	const cuadriculaY = valores(y0, y1, paso[1]);
+	const conMarca = (/** @type {number} */ v, /** @type {number} */ p, /** @type {number} */ m) =>
+		Math.abs(v) > 1e-9 && Math.round(v / p) % m === 0;
+
 	// Escala: la misma unidad en los dos ejes salvo que la gráfica quede demasiado alta o baja.
 	const margen = 28;
+	// A la izquierda, sitio para los números del eje Y (unos 6,5 px por cifra con letra de 11 px).
+	const largoY = numeros ? Math.max(0, ...cuadriculaY.filter((v) => conMarca(v, paso[1], marcas[1])).map((v) => numero(v).length)) : 0;
+	const izquierda = Math.max(margen, Math.ceil(largoY * 6.5 + 9));
 	// Con `igual`, un dibujo demasiado alto se estrecha en vez de aplastarse.
-	const ancho = igual ? Math.min(anchoPedido, (520 * (x1 - x0)) / (y1 - y0) + 2 * margen) : anchoPedido;
-	const unidad = (ancho - 2 * margen) / (x1 - x0);
+	const ancho = igual ? Math.min(anchoPedido, (520 * (x1 - x0)) / (y1 - y0) + izquierda + margen) : anchoPedido;
+	const unidad = (ancho - izquierda - margen) / (x1 - x0);
 	const alturaNatural = (y1 - y0) * unidad;
 	const alto = (igual ? alturaNatural : Math.min(Math.max(alturaNatural, compacta ? 240 : 180), 520)) + 2 * margen;
 	const ux = unidad;
 	const uy = (alto - 2 * margen) / (y1 - y0);
-	const px = (/** @type {number} */ x) => margen + (x - x0) * ux;
+	const px = (/** @type {number} */ x) => izquierda + (x - x0) * ux;
 	const py = (/** @type {number} */ y) => alto - margen - (y - y0) * uy;
-	const r = (/** @type {number} */ n) => Math.round(n * 100) / 100;
-
-	const numero = (/** @type {number} */ n) => {
-		const texto = String(r(n)).replace('-', '−');
-		return lang === 'es' ? texto.replace('.', ',') : texto;
-	};
 	// En radianes, las marcas son múltiplos de π/2: π/2, π, 3π/2, 2π…
 	const numeroPi = (/** @type {number} */ v) => {
 		const k = Math.round(v / (Math.PI / 2));
@@ -105,17 +120,8 @@ export function dibujarGrafica(props, lang) {
 		return `${signo}${n === 1 ? '' : n}π/2`;
 	};
 	const etiquetaX = (/** @type {number} */ v) => (radianes ? numeroPi(v) : numero(v));
-	const valores = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ p) => {
-		const lista = [];
-		for (let v = Math.ceil(a / p - 1e-9) * p; v <= b + 1e-9; v += p) lista.push(r(v));
-		return lista;
-	};
-	const cuadriculaX = valores(x0, x1, paso[0]);
-	const cuadriculaY = valores(y0, y1, paso[1]);
 	const ejeX = y0 <= 0 && 0 <= y1 ? 0 : y0;
 	const ejeY = x0 <= 0 && 0 <= x1 ? 0 : x0;
-	const conMarca = (/** @type {number} */ v, /** @type {number} */ p, /** @type {number} */ m) =>
-		Math.abs(v) > 1e-9 && Math.round(v / p) % m === 0;
 
 	// Trazo de una función: se corta donde no existe o donde salta (asíntotas).
 	const muestras = 800;
@@ -204,12 +210,12 @@ export function dibujarGrafica(props, lang) {
 
 	const svg = [
 		`<svg viewBox="0 0 ${ancho} ${r(alto)}" role="img" aria-label="${escape(descripcion)}" xmlns="http://www.w3.org/2000/svg">`,
-		`<defs><clipPath id="${id}"><rect x="${margen}" y="${margen}" width="${ancho - 2 * margen}" height="${r(alto - 2 * margen)}" /></clipPath></defs>`,
+		`<defs><clipPath id="${id}"><rect x="${izquierda}" y="${margen}" width="${ancho - izquierda - margen}" height="${r(alto - 2 * margen)}" /></clipPath></defs>`,
 		'<g class="cuadricula">',
 		...cuadriculaX.map((v) => linea({ x1: px(v), x2: px(v), y1: margen, y2: abajo })),
-		...cuadriculaY.map((v) => linea({ y1: py(v), y2: py(v), x1: margen, x2: derecha })),
+		...cuadriculaY.map((v) => linea({ y1: py(v), y2: py(v), x1: izquierda, x2: derecha })),
 		'</g><g class="ejes">',
-		linea({ x1: margen, x2: derecha + 8, y1: py(ejeX), y2: py(ejeX) }),
+		linea({ x1: izquierda, x2: derecha + 8, y1: py(ejeX), y2: py(ejeX) }),
 		linea({ y1: abajo, y2: margen - 8, x1: px(ejeY), x2: px(ejeY) }),
 		`<path d="M${derecha + 8},${r(py(ejeX))} l-6,-3.5 v7 Z" />`,
 		`<path d="M${r(px(ejeY))},${margen - 8} l-3.5,6 h7 Z" />`,
@@ -226,7 +232,7 @@ export function dibujarGrafica(props, lang) {
 		`</g><g clip-path="url(#${id})">`,
 		...areas.map((/** @type {any} */ a) => `<path d="${area(a)}" class="area c${a.color ?? 0}" />`),
 		...verticales.map((/** @type {number} */ v) => linea({ class: 'guia', x1: px(v), x2: px(v), y1: margen, y2: abajo })),
-		...horizontales.map((/** @type {number} */ v) => linea({ class: 'guia', y1: py(v), y2: py(v), x1: margen, x2: derecha })),
+		...horizontales.map((/** @type {number} */ v) => linea({ class: 'guia', y1: py(v), y2: py(v), x1: izquierda, x2: derecha })),
 		...poligonos.map(poligono),
 		...segmentos.map((/** @type {any} */ s) =>
 			linea({ class: `segmento c${s.color ?? 0}`, x1: px(s.desde[0]), y1: py(s.desde[1]), x2: px(s.hasta[0]), y2: py(s.hasta[1]) }),

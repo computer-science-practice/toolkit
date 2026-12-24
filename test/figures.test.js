@@ -73,3 +73,15 @@ test('una figura sin descripción o de un tipo desconocido detiene la compilaci�
 	assert.throws(() => draw({ escena: { planos: [] } }), /descripción/);
 	assert.throws(() => draw({ dibujo: {} }), /prueba/);
 });
+
+test('gráfica: espacio de miles desde 10 000 y margen para los números largos del eje Y', () => {
+	const g = (y1) => draw({ grafica: { descripcion: 'Costes', x: [0, 100], y: [0, y1], paso: [20, y1 / 4], ejes: ['clínicas', '€ al mes'] } });
+	const grande = g(20000);
+	assert.match(grande, />20\u00a0000</);
+	assert.match(grande, />5000</);
+	assert.match(grande, />€ al mes</);
+	// El eje Y empieza más a la derecha que con números cortos.
+	const ejeY = (html) => Number(html.match(/<g class="ejes"><line[^>]*\/><line [^>]*x1="([\d.]+)"/)[1]);
+	assert.ok(ejeY(grande) > ejeY(g(8)));
+	assert.equal(ejeY(g(8)), 28);
+});
