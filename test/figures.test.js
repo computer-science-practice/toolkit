@@ -33,6 +33,13 @@ test('gráfica: una etiqueta con un lado que no existe detiene la compilación',
 	assert.throws(() => draw({ grafica: { descripcion: 'D.', x: [0, 2], y: [0, 2], vectores: [{ hasta: [1, 1], etiqueta: 'v', lado: 'arriba' }] } }), /el lado "arriba" no existe/);
 });
 
+test('gráfica con `numeros: false`: los ejes llevan nombre pero ningún número', () => {
+	const html = draw({ grafica: { descripcion: 'Mapa.', x: [0, 10], y: [0, 10], numeros: false, ejes: ['precio', 'servicio'], puntos: [{ x: 3, y: 7, etiqueta: 'A' }] } });
+	assert.match(html, /<g class="numeros"><\/g>/);
+	assert.match(html, />precio<.*>servicio</s);
+	assert.match(html, />A</);
+});
+
 test('escena: dos planos que se cortan se parten por su recta común', () => {
 	const planes = [{ ecuacion: [0, 0, 1, 0] }, { ecuacion: [1, 0, -1, 0] }];
 	const html = draw({ escena: { descripcion: 'Dos planos.', planos: planes, puntos: [{ en: [0, 0, 0], etiqueta: 'P' }] } });

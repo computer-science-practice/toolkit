@@ -17,6 +17,8 @@
 // - `lado`: hacia dónde va la etiqueta: `n`, `ne` (por defecto), `e`, `se`, `s`, `so`, `o`, `no`.
 // - `igual`: la misma unidad en los dos ejes siempre (necesaria con ángulos, giros y proyecciones).
 // - `ejes`: los nombres de los ejes (`['x', 'y']` por defecto; `['Re', 'Im']` en el plano complejo).
+// - `numeros: false`: sin números en los ejes, cuando solo importa la posición relativa (un mapa de
+//   posicionamiento).
 // - `verticales`, `horizontales`: rectas discontinuas (asíntotas, valores destacados).
 // - `segmentos`: `{ desde: [x, y], hasta: [x, y], color?, etiqueta? }`, segmentos rectos.
 // - `radianes`: el eje X se numera en múltiplos de π/2 (con `paso` en radianes, p. ej. Math.PI / 2).
@@ -69,7 +71,7 @@ export function dibujarGrafica(props, lang) {
 		descripcion, x: [x0, x1], y: [y0, y1], paso = [1, 1], marcas = [1, 1],
 		curvas = [], puntos = [], verticales = [], horizontales = [], areas = [], segmentos = [],
 		vectores = [], angulos = [], poligonos = [], igual = false, ejes: [nombreX, nombreY] = ['x', 'y'],
-		radianes = false, pie, ancho: anchoPedido = 480, compacta = false,
+		radianes = false, pie, ancho: anchoPedido = 480, compacta = false, numeros = true,
 	} = props;
 	if (!descripcion) throw new Error('La gráfica necesita una descripción.');
 	const where = `la gráfica "${descripcion}"`;
@@ -215,12 +217,12 @@ export function dibujarGrafica(props, lang) {
 		texto(`x="${r(px(ejeY)) + 8}" y="${margen - 4}" class="nombre-eje"`, nombreY),
 		'</g><g class="numeros">',
 		...cuadriculaX
-			.filter((v) => conMarca(v, paso[0], marcas[0]))
+			.filter((v) => numeros && conMarca(v, paso[0], marcas[0]))
 			.map((v) => texto(`x="${r(px(v))}" y="${r(py(ejeX)) + 15}" text-anchor="middle"`, etiquetaX(v))),
 		...cuadriculaY
-			.filter((v) => conMarca(v, paso[1], marcas[1]))
+			.filter((v) => numeros && conMarca(v, paso[1], marcas[1]))
 			.map((v) => texto(`x="${r(px(ejeY)) - 5}" y="${r(py(v)) + 4}" text-anchor="end"`, numero(v))),
-		ejeX === 0 && ejeY === 0 ? texto(`x="${r(px(0)) - 5}" y="${r(py(0)) + 15}" text-anchor="end"`, '0') : '',
+		numeros && ejeX === 0 && ejeY === 0 ? texto(`x="${r(px(0)) - 5}" y="${r(py(0)) + 15}" text-anchor="end"`, '0') : '',
 		`</g><g clip-path="url(#${id})">`,
 		...areas.map((/** @type {any} */ a) => `<path d="${area(a)}" class="area c${a.color ?? 0}" />`),
 		...verticales.map((/** @type {number} */ v) => linea({ class: 'guia', x1: px(v), x2: px(v), y1: margen, y2: abajo })),
