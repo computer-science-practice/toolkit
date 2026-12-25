@@ -6,6 +6,7 @@
 //   tipo: matematica
 //   respuesta:            # una de estas variantes
 //     valor: "3/4"
+//     limite: "+inf"      # un número, `+inf`, `-inf` o `no existe`; también, integrales impropias y series
 //     soluciones: ["2", "-3"]          # [] si no tiene solución
 //     punto: ["1", "-2"]
 //     intervalo: "(-inf; 2] U (3; inf)"
@@ -42,6 +43,7 @@ export const mathExercise = z
 		respuesta: z
 			.object({
 				valor: expression.optional(),
+				limite: expression.optional(),
 				soluciones: z.array(expression).optional(),
 				punto: z.array(expression).min(2).optional(),
 				intervalo: z.string().min(1).optional(),

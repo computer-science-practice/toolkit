@@ -10,6 +10,8 @@
 //
 // Variantes (una por ejercicio):
 // - `valor`: una expresión.
+// - `limite`: una expresión, más o menos infinito (`+inf`, `-inf`) o "no existe", con su casilla.
+//   Sirve para límites, integrales impropias y sumas de series: así el campo no dice si es finito.
 // - `soluciones`: varias, en cualquier orden, separadas por `;` (o por una coma y un espacio);
 //   sin soluciones, la casilla "No tiene solución".
 // - `punto`: coordenadas en orden, con o sin paréntesis: `(1; -2)`.
@@ -46,7 +48,7 @@ import { diagonalizes, orthogonal, rank, reduce, spans, unitary } from './linear
 export { FORMS };
 
 /** Variantes de respuesta. */
-export const VARIANTS = /** @type {const} */ (['valor', 'soluciones', 'punto', 'intervalo', 'matriz', 'base', 'ecuaciones', 'parametrica']);
+export const VARIANTS = /** @type {const} */ (['valor', 'limite', 'soluciones', 'punto', 'intervalo', 'matriz', 'base', 'ecuaciones', 'parametrica']);
 
 /** Error al leer lo que ha escrito el alumno; `code` elige el mensaje. */
 export class AnswerError extends Error {
@@ -240,7 +242,7 @@ function topLevel(/** @type {string} */ text) {
 /**
  * Ejercicio, tal como está en su YAML.
  * @typedef {object} MathExercise
- * @property {{ valor?: string; soluciones?: string[]; punto?: string[]; intervalo?: string; matriz?: string[][]; base?: string[][]; ecuaciones?: string[]; parametrica?: string[] }} respuesta
+ * @property {{ valor?: string; limite?: string; soluciones?: string[]; punto?: string[]; intervalo?: string; matriz?: string[][]; base?: string[][]; ecuaciones?: string[]; parametrica?: string[] }} respuesta
  * @property {string[]} [variables]
  * @property {string[]} [naturales] Las `variables` que solo toman valores naturales (`n`).
  * @property {string} [forma]
@@ -272,7 +274,7 @@ export const variantOf = (/** @type {MathExercise} */ exercise) =>
  * Corrige una respuesta.
  * @param {MathExercise} exercise
  * @param {{ text?: string; none?: boolean; cells?: string[][] }} answer `none`: marcada "No tiene
- *   solución"; `cells`: las casillas de una matriz, por filas.
+ *   solución" (o "No existe", en un límite); `cells`: las casillas de una matriz, por filas.
  * @returns {Check}
  */
 export function checkAnswer(exercise, { text = '', none = false, cells }) {
@@ -287,6 +289,8 @@ export function checkAnswer(exercise, { text = '', none = false, cells }) {
 				}
 				if (exercise.angulo) return checkAngle(exercise, text);
 				return checkValue(exercise, text);
+			case 'limite':
+				return checkLimit(exercise, text, none);
 			case 'soluciones':
 				return checkSolutions(exercise, text, none);
 			case 'punto':
@@ -331,14 +335,37 @@ function toolsOf(exercise) {
 }
 
 /**
+ * Un límite: un número, más o menos infinito, o que no existe.
  * @param {MathExercise} exercise
  * @param {string} text
+ * @param {boolean} none Marcada la casilla "No existe".
  * @returns {Check}
  */
-function checkValue(exercise, text) {
+function checkLimit(exercise, text, none) {
+	const solution = exercise.respuesta.limite ?? '';
+	const [expected, given] = [infinityOf(solution), infinityOf(text)];
+	if (none || isNoLimit(text)) {
+		if (isNoLimit(solution)) return { result: 'correct' };
+		return expected === null ? { result: 'incorrect' } : { result: 'incorrect', reason: 'infinite' };
+	}
+	if (!text.trim()) throw new AnswerError('empty');
+	if (given !== null) return { result: given === expected ? 'correct' : 'incorrect' };
+	if (expected === null && !isNoLimit(solution)) return checkValue(exercise, text, solution);
+	// Un número, donde no lo hay: antes de darlo por incorrecto, que se pueda leer.
+	read(text, exercise.variables ?? [], readOptions(exercise));
+	return { result: 'incorrect' };
+}
+
+/**
+ * @param {MathExercise} exercise
+ * @param {string} text
+ * @param {string} [solution]
+ * @returns {Check}
+ */
+function checkValue(exercise, text, solution = exercise.respuesta.valor ?? '') {
 	const { read, same, almost } = toolsOf(exercise);
 	const form = exercise.forma;
-	const expected = read(exercise.respuesta.valor ?? '');
+	const expected = read(solution);
 	const given = read(text);
 	if (!same(expected, given)) {
 		if (almost(expected, given)) return { result: 'incorrect', reason: 'decimals' };
@@ -718,11 +745,21 @@ function checkMatrix(exercise, cells) {
 
 /** @typedef {{ low: number; high: number; lowClosed: boolean; highClosed: boolean }} Interval */
 
-/** Un extremo: un número o ±infinito. */
-function endpoint(/** @type {string} */ text) {
+/** Más o menos infinito, como se escribe en un intervalo o en un límite; `null` si es otra cosa. */
+export function infinityOf(/** @type {string} */ text) {
 	const compact = text.replace(/\s+/g, '').toLowerCase();
 	if (/^\+?(inf|∞|infinito|infinity)$/.test(compact)) return Infinity;
 	if (/^[-−](inf|∞|infinito|infinity)$/.test(compact)) return -Infinity;
+	return null;
+}
+
+/** El límite no existe, escrito con palabras en vez de marcar la casilla. */
+export const isNoLimit = (/** @type {string} */ text) => /^(no existe|∄|does not exist|dne)$/i.test(text.trim().replace(/\s+/g, ' '));
+
+/** Un extremo: un número o ±infinito. */
+function endpoint(/** @type {string} */ text) {
+	const infinite = infinityOf(text);
+	if (infinite !== null) return infinite;
 	const number = value(read(text));
 	if (number === null) throw new AnswerError('math', text.trim());
 	return number;
@@ -792,6 +829,7 @@ export function sameSet(/** @type {Interval[]} */ a, /** @type {Interval[]} */ b
 export function solutionText({ respuesta }) {
 	const vector = (/** @type {string[]} */ items) => `(${items.join('; ')})`;
 	if (respuesta.valor !== undefined) return respuesta.valor;
+	if (respuesta.limite !== undefined) return respuesta.limite;
 	if (respuesta.soluciones) return respuesta.soluciones.join('; ');
 	if (respuesta.punto) return vector(respuesta.punto);
 	if (respuesta.matriz) return respuesta.matriz.map((row) => row.join(', ')).join('; ');
@@ -808,13 +846,14 @@ export function solutionText({ respuesta }) {
  * @returns {string | null}
  */
 function propertyProblem(exercise) {
-	const { base, ecuaciones, parametrica, matriz, valor } = exercise.respuesta;
+	const { base, ecuaciones, parametrica, matriz, valor, limite } = exercise.respuesta;
+	if (limite !== undefined && exercise.complejo) return 'Un `limite` es de números reales.';
 	const variables = exercise.variables ?? [];
 	if (exercise.condicion && !base) return '`condicion` es de las respuestas `base`.';
 	if (exercise.diagonaliza && !matriz) return '`diagonaliza` es de las respuestas `matriz`.';
 	if (exercise.decimales !== undefined) {
 		const { soluciones, punto } = exercise.respuesta;
-		if (valor === undefined && !soluciones && !punto) return '`decimales` es de las respuestas `valor`, `soluciones` y `punto`.';
+		if (valor === undefined && limite === undefined && !soluciones && !punto) return '`decimales` es de las respuestas `valor`, `limite`, `soluciones` y `punto`.';
 		if (variables.length > 0 || exercise.complejo || exercise.angulo || exercise.constante || exercise.forma) {
 			return '`decimales` es de un número real, sin `variables`, `angulo`, `constante` ni `forma`.';
 		}
@@ -825,7 +864,7 @@ function propertyProblem(exercise) {
 	const naturals = exercise.naturales ?? [];
 	if (naturals.some((name) => !variables.includes(name))) return 'Las `naturales` tienen que estar también en `variables`.';
 	if (naturals.length > 2) return 'Como mucho, dos variables naturales.';
-	if (naturals.length > 0 && (exercise.complejo || exercise.constante || base || ecuaciones || parametrica || exercise.respuesta.intervalo)) {
+	if (naturals.length > 0 && (exercise.complejo || exercise.constante || base || ecuaciones || parametrica || limite !== undefined || exercise.respuesta.intervalo)) {
 		return '`naturales` es de las respuestas `valor`, `soluciones`, `punto` y `matriz`, con números reales.';
 	}
 	if (exercise.angulo && valor === undefined) return '`angulo` es de las respuestas `valor`.';
@@ -863,11 +902,13 @@ export function exerciseProblem(exercise) {
 		const texts =
 			variant === 'valor'
 				? [exercise.respuesta.valor ?? '']
-				: variant === 'intervalo'
-					? []
-					: variant === 'matriz'
-						? (exercise.respuesta.matriz ?? []).flat()
-						: /** @type {string[]} */ (exercise.respuesta[variant] ?? []);
+				: variant === 'limite'
+					? [exercise.respuesta.limite ?? ''].filter((text) => infinityOf(text) === null && !isNoLimit(text))
+					: variant === 'intervalo'
+						? []
+						: variant === 'matriz'
+							? (exercise.respuesta.matriz ?? []).flat()
+							: /** @type {string[]} */ (exercise.respuesta[variant] ?? []);
 		for (const text of texts) {
 			const node = read(text, variables, readOptions(exercise));
 			if (variables.length === 0 && (exercise.complejo ? complexValue(node) : value(node)) === null) return `"${text}" no se puede calcular.`;

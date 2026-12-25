@@ -43,3 +43,10 @@ test('todo lo que sale se puede dibujar con KaTeX', () => {
 	const samples = ['3/4 + raiz(2)x^2', 'tg(x)/cos(x)', 'exp(-x^2)', '5!', '50%', 'arcsen(1/2)', 'ln(abs(x))', '(2/3)^-1', '2^3^2', 'mcd(12; 18)'];
 	for (const sample of samples) assert.doesNotThrow(() => katex.renderToString(tex(sample), { throwOnError: true }), sample);
 });
+
+test('vista previa de un límite', () => {
+	assert.equal(previewLatex('inf', 'limite'), '+\\infty');
+	assert.equal(previewLatex('- inf', 'limite'), '-\\infty');
+	assert.equal(previewLatex('3/4', 'limite'), '\\dfrac{3}{4}');
+	assert.doesNotThrow(() => katex.renderToString(previewLatex('no existe', 'limite'), { throwOnError: true }));
+});

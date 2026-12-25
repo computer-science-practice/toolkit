@@ -2,7 +2,7 @@
 // Respuesta matemática (`tipo: matematica`): un campo de texto que se
 // escribe con el teclado normal (`3/4`, `raiz(2)`, `x^2`), una vista previa con la fórmula tal
 // como se ha leído y una fila de botones para el móvil. Según la variante, una lista de
-// soluciones (con la casilla "No tiene solución"), un punto, un conjunto de intervalos o una
+// soluciones (con la casilla "No tiene solución"), un límite (con la casilla "No existe"), un punto, un conjunto de intervalos o una
 // matriz (una casilla por elemento, con la vista previa de la matriz entera), unos vectores, unas
 // ecuaciones o una solución con parámetros. Se
 // corrige por lo que vale (src/math/answer.js). La tarjeta común (Exercise.astro) pone el resto.
@@ -30,7 +30,7 @@ const cellLabel = (row: number, column: number) =>
 /** Lo que se ve al pedir la solución, escrito como lo escribiría el alumno. */
 const solution = solutionText(exercise);
 /** Las respuestas que son una lista llevan el botón del separador. */
-const separator = !['valor', 'matriz'].includes(variant);
+const separator = !['valor', 'limite', 'matriz'].includes(variant);
 
 const symbols = [
 	{ insert: '/', label: 'fraction', show: 'a/b' },
@@ -48,6 +48,7 @@ const symbols = [
 				...(union ? [{ insert: ' U ', label: 'union', show: '∪' }] : []),
 			]
 		: []),
+	...(variant === 'limite' ? [{ insert: 'inf', label: 'infinity', show: '∞' }] : []),
 	...(exercise.complejo ? [{ insert: 'i', label: 'imaginary', show: 'i' }] : []),
 	...(exercise.complejo || exercise.angulo ? [{ insert: '°', label: 'degree', show: '°' }] : []),
 	...(exercise.forma === 'polar' ? [{ insert: '_', label: 'polar', show: 'r_θ' }] : []),
@@ -69,6 +70,7 @@ const reasons = [
 	'missing', 'extra', 'none', 'some',
 	...(exercise.complejo || exercise.angulo ? ['degrees'] : []),
 	...(exercise.decimales ? ['decimals'] : []),
+	...(variant === 'limite' ? ['infinite'] : []),
 	...(variant === 'base' ? ['zero', 'outside', 'dependent', 'fewVectors', 'orthogonal', 'unit'] : []),
 	...(variant === 'ecuaciones' ? ['fewEquations'] : []),
 	...(variant === 'parametrica' ? ['fewParameters'] : []),
@@ -184,10 +186,10 @@ const label = t(`csp.mathAnswer.label.${variant === 'base' && exercise.respuesta
 	</div>
 
 	{
-		variant === 'soluciones' && (
+		['soluciones', 'limite'].includes(variant) && (
 			<label class="csp-math-answer-none">
 				<input type="checkbox" />
-				<span>{t('csp.mathAnswer.none')}</span>
+				<span>{t(variant === 'limite' ? 'csp.mathAnswer.noLimit' : 'csp.mathAnswer.none')}</span>
 			</label>
 		)
 	}
@@ -198,7 +200,7 @@ const label = t(`csp.mathAnswer.label.${variant === 'base' && exercise.respuesta
 </csp-math-answer>
 
 <script>
-	import { AnswerError, answerVariables, checkAnswer, readOptions, type MathExercise } from '../../math/answer.js';
+	import { AnswerError, answerVariables, checkAnswer, isNoLimit, readOptions, type MathExercise } from '../../math/answer.js';
 	import { matrixLatex, previewLatex } from '../../math/latex.js';
 
 	type Katex = typeof import('katex').default;
@@ -208,7 +210,7 @@ const label = t(`csp.mathAnswer.label.${variant === 'base' && exercise.respuesta
 
 	class MathAnswer extends HTMLElement {
 		exercise: MathExercise = JSON.parse(this.dataset.exercise ?? '{}');
-		variant = this.dataset.variant as 'valor' | 'soluciones' | 'punto' | 'intervalo' | 'matriz' | 'base' | 'ecuaciones' | 'parametrica';
+		variant = this.dataset.variant as 'valor' | 'limite' | 'soluciones' | 'punto' | 'intervalo' | 'matriz' | 'base' | 'ecuaciones' | 'parametrica';
 		messages: Record<string, string> = JSON.parse(this.dataset.messages ?? '{}');
 		/** Los campos: uno, o una casilla por elemento de la matriz (por filas). */
 		inputs = [...this.querySelectorAll<HTMLInputElement>('.csp-math-answer-input')];
@@ -274,7 +276,7 @@ const label = t(`csp.mathAnswer.label.${variant === 'base' && exercise.respuesta
 		/** Mensaje de un error de lectura, con el elemento de la lista donde está. */
 		errorMessage(error: { code: string; detail?: string; item?: number | string }) {
 			const message = (this.messages[`error.${error.code}`] ?? this.messages['error.syntax']).replace('{detail}', error.detail ?? '');
-			if (!error.item || this.variant === 'valor') return message;
+			if (!error.item || this.variant === 'valor' || this.variant === 'limite') return message;
 			const cell = this.columns && typeof error.item === 'string' ? /\((\d+), (\d+)\)/.exec(error.item) : null;
 			if (cell) return `${this.messages.cellLabel.replace('{row}', cell[1]).replace('{column}', cell[2])}: ${message}`;
 			return this.messages.item.replace('{item}', String(error.item)) + message;
@@ -354,7 +356,8 @@ const label = t(`csp.mathAnswer.label.${variant === 'base' && exercise.respuesta
 		}
 
 		reveal() {
-			const empty = this.variant === 'soluciones' && (this.exercise.respuesta.soluciones ?? []).length === 0;
+			const { soluciones, limite } = this.exercise.respuesta;
+			const empty = soluciones?.length === 0 || (limite !== undefined && isNoLimit(limite));
 			if (this.none) this.none.checked = empty;
 			if (this.columns) {
 				(this.exercise.respuesta.matriz ?? []).flat().forEach((value, index) => (this.inputs[index].value = value));

@@ -221,6 +221,16 @@ exerciseTypes: {
 },
 ```
 
+Además de un valor, varias soluciones, intervalos, matrices o vectores, hay lo que pide Cálculo:
+
+- `respuesta: { limite: "+inf" }`: un número, `+inf`, `-inf` o `no existe` (con su casilla). Se usa también
+  cuando el resultado es finito, para que el campo no dé pistas.
+- `decimales: 3`: un resultado aproximado; vale bien redondeado, con más decimales o exacto. Sin este campo,
+  un redondeo es incorrecto.
+- `variables: [n]` y `naturales: [n]`: fórmulas de sucesiones, como `(-1)^n/n!`, que solo se comparan en los
+  naturales, desde el 1.
+- El valor absoluto se escribe `abs(x)` o con barras, `ln|x|`.
+
 Las variantes de respuesta y sus opciones están en `src/math/exercise.js`; cómo se corrige cada una,
 en `src/math/answer.js`.
 

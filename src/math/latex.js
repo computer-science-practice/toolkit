@@ -4,7 +4,7 @@
 // calculadora, así que lo que se ve es exactamente lo que se ha leído: los paréntesis
 // que sobran no salen y los que hacen falta se ponen.
 
-import { read, readEquations, readMatrix, readMatrixText, readSet, splitCoordinates, splitList, splitVectors } from './answer.js';
+import { infinityOf, isNoLimit, read, readEquations, readMatrix, readMatrixText, readSet, splitCoordinates, splitList, splitVectors } from './answer.js';
 
 /** @typedef {import('../calculator/engine.js').Node} Node */
 /** @typedef {import('./complex.js').PolarNode} PolarNode */
@@ -144,9 +144,8 @@ export function toLatex(node) {
 
 /** Un extremo de un intervalo en LaTeX. */
 function endpointLatex(/** @type {string} */ text) {
-	const compact = text.replace(/\s+/g, '').toLowerCase();
-	if (/^\+?(inf|∞|infinito|infinity)$/.test(compact)) return '+\\infty';
-	if (/^[-−](inf|∞|infinito|infinity)$/.test(compact)) return '-\\infty';
+	const infinite = infinityOf(text);
+	if (infinite !== null) return infinite > 0 ? '+\\infty' : '-\\infty';
 	return toLatex(read(text));
 }
 
@@ -164,6 +163,9 @@ export function previewLatex(text, variant, variables = [], { size = 0, ...optio
 	switch (variant) {
 		case 'valor':
 			return item(text);
+		case 'limite':
+			if (isNoLimit(text)) return '\\nexists';
+			return infinityOf(text) === null ? item(text) : endpointLatex(text);
 		case 'soluciones':
 			return splitList(text).map(item).join(';\\quad ');
 		case 'punto':

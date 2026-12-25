@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checkAnswer, exerciseProblem, read, readSet, sameSet, splitList } from '../src/math/answer.js';
+import { checkAnswer, exerciseProblem, read, readSet, sameSet, solutionText, splitList } from '../src/math/answer.js';
 import { evaluate } from '../src/calculator/engine.js';
 import { matchesForm } from '../src/math/forms.js';
 
@@ -268,4 +268,39 @@ test('resultados aproximados: los decimales que se piden, bien redondeados', () 
 	assert.match(exerciseProblem(value('x', { variables: ['x'], decimales: 2 })), /decimales/);
 	assert.match(exerciseProblem({ respuesta: { intervalo: '[1; 2]' }, decimales: 2 }), /decimales/);
 	assert.match(exerciseProblem({ respuesta: { soluciones: ['1,001', '1,002'] }, decimales: 2 }), /confunden/);
+});
+
+test('límites: un número, más o menos infinito o que no existe', () => {
+	const limit = (limite, extra = {}) => ({ respuesta: { limite }, ...extra });
+	const check = (exercise, text, none = false) => checkAnswer(exercise, { text, none });
+	for (const text of ['+inf', 'inf', '∞', '+∞', 'infinito', '+ inf']) assert.equal(result(limit('+inf'), text), 'correct', text);
+	for (const text of ['-inf', '1000', 'no existe']) assert.equal(result(limit('+inf'), text), 'incorrect', text);
+	assert.equal(result(limit('-inf'), '−∞'), 'correct');
+	assert.equal(result(limit('-inf'), 'inf'), 'incorrect');
+	assert.equal(check(limit('-inf'), '', true).reason, 'infinite', 'infinito no es lo mismo que no existir');
+
+	assert.equal(result(limit('no existe'), '', true), 'correct');
+	assert.equal(result(limit('no existe'), 'No existe'), 'correct');
+	assert.equal(result(limit('no existe'), 'does not exist'), 'correct');
+	assert.equal(result(limit('no existe'), 'inf'), 'incorrect');
+	assert.equal(result(limit('no existe'), '0'), 'incorrect');
+
+	assert.equal(result(limit('e^2'), 'e²'), 'correct');
+	assert.equal(result(limit('1/2'), '0,5'), 'correct');
+	assert.equal(result(limit('1/2'), 'inf'), 'incorrect');
+	assert.deepEqual(check(limit('1/2'), '', true), { result: 'incorrect' }, 'sin decir que es un número');
+	assert.equal(result(limit('1/2', { forma: 'fraccion' }), '2/4'), 'form');
+	assert.equal(result(limit('a/2', { variables: ['a'] }), '0,5a'), 'correct');
+	assert.equal(result(limit('e', { decimales: 2 }), '2,72'), 'correct');
+	for (const solution of ['+inf', 'no existe', '3']) {
+		assert.equal(check(limit(solution), '').code, 'empty');
+		assert.equal(check(limit(solution), '2+').code, 'syntax', solution);
+		assert.equal(exerciseProblem(limit(solution)), null);
+		assert.equal(result(limit(solution), solutionText(limit(solution))), 'correct');
+	}
+	assert.match(exerciseProblem(limit('1/0')), /calcular/);
+	assert.match(exerciseProblem(limit('infi')), /no se lee/);
+	assert.equal(exerciseProblem(limit('+inf', { decimales: 2 })), null);
+	// En un valor normal, el infinito sigue sin leerse.
+	assert.equal(result(value('3'), 'inf'), 'error');
 });
