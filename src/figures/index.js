@@ -1,7 +1,8 @@
 // @ts-check
 // Figuras de los ejercicios (campo `figura` del enunciado y de las opciones de test): gráficas en el
 // plano, `figura: { grafica: { … } }`; escenas en el espacio, `figura: { escena: { … } }` (ver
-// `scene.js`), y pseudocódigo, `figura: { codigo: { es: …, en: … } }`. Las gráficas, con las mismas opciones que `Grafica.astro` (ver
+// `scene.js`); barras, histogramas, diagramas de caja, árboles y diagramas de Venn, `figura: { datos: { … } }`
+// (ver `data.js`), y pseudocódigo, `figura: { codigo: { es: …, en: … } }`. Las gráficas, con las mismas opciones que `Grafica.astro` (ver
 // `graph.js`), las funciones escritas como en la calculadora y los textos en los dos idiomas:
 //
 //   figura:
@@ -10,6 +11,7 @@
 //       x: [-3, 5]
 //       y: [-3, 6]
 //       curvas: [{ f: (x - 1)^2 - 2 }]
+import { dibujarDatos } from './data.js';
 import { dibujarGrafica } from './graph.js';
 import { dibujarEscena } from './scene.js';
 
@@ -34,8 +36,9 @@ export default function figura(figura, { lang, where }) {
 		if (!texto) throw new Error(`${where}: falta el pseudocódigo en "${lang}".`);
 		return `<pre class="pseudocodigo not-content"><code>${texto.trimEnd().replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code></pre>`;
 	}
-	if (!figura?.grafica && !figura?.escena) throw new Error(`${where}: la figura no es una gráfica ({ grafica: … }), una escena ({ escena: … }) ni pseudocódigo ({ codigo: … }).`);
+	if (!figura?.grafica && !figura?.escena && !figura?.datos) throw new Error(`${where}: la figura no es una gráfica ({ grafica: … }), una escena ({ escena: … }), una figura de datos ({ datos: … }) ni pseudocódigo ({ codigo: … }).`);
 	try {
+		if (figura.datos) return dibujarDatos(enIdioma(figura.datos, lang));
 		if (figura.escena) return dibujarEscena(enIdioma(figura.escena, lang));
 		return dibujarGrafica(enIdioma(figura.grafica, lang), lang);
 	} catch (error) {

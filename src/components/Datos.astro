@@ -1,0 +1,16 @@
+---
+// Figura de estadística dibujada como SVG al compilar: barras, histograma, diagrama de caja, árbol de
+// probabilidad o diagrama de Venn. Las opciones de cada tipo están explicadas en `figures/data.js`.
+//
+//   <Datos tipo="barras" descripcion="Viajes por barrio." categorias={['Centro', 'Puerto']} series={[{ valores: [12, 7] }]} />
+import { dibujarDatos } from '../figures/data.js';
+
+interface Props {
+	tipo: 'barras' | 'histograma' | 'caja' | 'arbol' | 'venn';
+	descripcion: string;
+	pie?: string;
+	[opcion: string]: unknown;
+}
+---
+
+<Fragment set:html={dibujarDatos(Astro.props)} />

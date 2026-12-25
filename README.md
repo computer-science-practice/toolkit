@@ -276,11 +276,13 @@ starlight: { customCss: ['@computer-science-practice/toolkit/styles/figures.css'
   10 000, los números llevan espacio de miles, y el margen izquierdo crece si los del eje Y son largos;
   la unidad va en el nombre del eje (`ejes: ['clínicas', '€ al mes']`).
 - Pseudocódigo, solo en los ejercicios (`figura: { codigo: { es: …, en: … } }`).
+- De estadística (`Datos.astro` o `figura: { datos: … }`): barras, histograma, diagrama de caja, árbol de
+  probabilidad y diagrama de Venn.
 - En el espacio (`Escena.astro` o `figura: { escena: … }`): planos, rectas, vectores y polígonos,
   vistos desde un ángulo fijo.
 
 Todas llevan `descripcion`, para quien no las ve. Las opciones están al principio de
-`src/figures/graph.js` y de `src/figures/scene.js`.
+`src/figures/graph.js`, de `src/figures/scene.js` y de `src/figures/data.js`.
 
 ### Diagramas UML
 

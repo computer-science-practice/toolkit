@@ -100,3 +100,41 @@ test('gráfica: rectángulos de una suma de Riemann', () => {
 	assert.throws(() => suma('medio', 0), /número de trozos/);
 	assert.throws(() => draw({ grafica: { descripcion: { es: 'Suma', en: 'Sum' }, x: [0, 1], y: [0, 9], sumas: [{ f: '1/x', desde: 0, hasta: 1, n: 2 }] } }), /no existe/);
 });
+
+test('datos: barras, con una serie o agrupadas', () => {
+	const una = draw({ datos: { tipo: 'barras', descripcion: { es: 'Viajes', en: 'Trips' }, categorias: [{ es: 'Centro', en: 'Centre' }, 'Puerto'], series: [{ valores: [12, 7.5] }] } });
+	assert.equal(count(una, /<rect/g), 2);
+	assert.match(una, />Centro</);
+	assert.match(una, />7,5</);
+	assert.doesNotMatch(una, /leyenda/);
+	const dos = draw({ datos: { tipo: 'barras', descripcion: { es: 'Viajes', en: 'Trips' }, categorias: ['a', 'b'], series: [{ nombre: 'x', valores: [1, 2] }, { nombre: 'y', valores: [3, 4] }] } });
+	assert.equal(count(dos, /<rect/g), 4);
+	assert.match(dos, /leyenda/);
+	assert.throws(() => draw({ datos: { tipo: 'barras', descripcion: { es: 'V', en: 'V' }, categorias: ['a'], series: [{ valores: [1, 2] }] } }), /un valor por categoría/);
+});
+
+test('datos: el histograma respeta la anchura de cada intervalo', () => {
+	const html = draw({ datos: { tipo: 'histograma', descripcion: { es: 'H', en: 'H' }, limites: [0, 10, 30], alturas: [4, 2] } });
+	const [a, b] = [...html.matchAll(/<rect [^>]*width="([\d.]+)" height="([\d.]+)"/g)].map((m) => [Number(m[1]), Number(m[2])]);
+	assert.ok(Math.abs(b[0] / a[0] - 2) < 0.01);
+	assert.ok(Math.abs(a[1] / b[1] - 2) < 0.01);
+	assert.throws(() => draw({ datos: { tipo: 'histograma', descripcion: { es: 'H', en: 'H' }, limites: [0, 10], alturas: [4, 2] } }), /un límite más/);
+	assert.throws(() => draw({ datos: { tipo: 'histograma', descripcion: { es: 'H', en: 'H' }, limites: [0, 10, 5], alturas: [4, 2] } }), /de menor a mayor/);
+});
+
+test('datos: caja con atípicos', () => {
+	const caja = (extra) => draw({ datos: { tipo: 'caja', descripcion: { es: 'C', en: 'C' }, cajas: [{ nombre: 'A', min: 1, q1: 3, mediana: 4, q3: 7, max: 9, atipicos: [20], ...extra }] } });
+	assert.equal(count(caja(), /atipico/g), 1);
+	assert.throws(() => caja({ q1: 5 }), /mediana/);
+});
+
+test('datos: árbol y Venn', () => {
+	const arbol = draw({ datos: { tipo: 'arbol', descripcion: { es: 'T', en: 'T' }, ramas: [{ nombre: 'A', p: '0,3', ramas: [{ nombre: 'B', p: '?', final: '0,06' }, { nombre: 'no B', p: '0,8' }] }, { nombre: 'no A', p: '0,7' }] } });
+	assert.equal(count(arbol, /class="segmento/g), 4);
+	assert.match(arbol, />\?</);
+	const venn = draw({ datos: { tipo: 'venn', descripcion: { es: 'V', en: 'V' }, valores: { a: 0.2, ab: 0.1 }, sombra: ['a', 'fuera'] } });
+	assert.equal(count(venn, /class="region/g), 2);
+	assert.match(venn, />0,2</);
+	assert.throws(() => draw({ datos: { tipo: 'venn', descripcion: { es: 'V', en: 'V' }, sombra: ['c'] } }), /no existe/);
+	assert.throws(() => draw({ datos: { tipo: 'tarta', descripcion: { es: 'V', en: 'V' } } }), /no existe/);
+});

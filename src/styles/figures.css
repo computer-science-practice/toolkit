@@ -186,3 +186,41 @@
 .pseudocodigo code {
 	font: inherit;
 }
+
+/* Figuras de estadística (figures/data.js). */
+.grafica.datos .cifra,
+.grafica.datos .etiqueta-caja,
+.grafica.datos .final {
+	fill: var(--sl-color-white);
+	font-size: 12px;
+}
+.grafica.datos .final { font-weight: 600; }
+.grafica.datos .marca { stroke: var(--sl-color-gray-3); }
+.grafica.datos .mediana { stroke-width: 3; }
+.grafica.datos .atipico {
+	fill: none;
+	stroke: var(--c);
+	stroke-width: 1.75;
+}
+.grafica.datos .raiz { fill: var(--c0); }
+.grafica.datos .region { fill: color-mix(in srgb, var(--c) 32%, transparent); }
+.grafica.datos .borde {
+	fill: none;
+	stroke: var(--sl-color-gray-3);
+	stroke-width: 1.5;
+}
+.grafica.datos .borde.c0 {
+	stroke: var(--c0);
+	stroke-width: 2;
+}
+.grafica.datos .nombre-suceso {
+	fill: var(--sl-color-white);
+	font-size: 15px;
+	font-style: italic;
+}
+.grafica .muestra.cuadro {
+	width: 0.85rem;
+	height: 0.85rem;
+	border: 2px solid var(--c);
+	background: color-mix(in srgb, var(--c) 18%, transparent);
+}
