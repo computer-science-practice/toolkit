@@ -235,3 +235,37 @@ test('fórmulas de sucesiones: solo en los naturales', () => {
 	assert.match(exerciseProblem(sequence('ln(-n)')), /naturales/);
 	assert.match(exerciseProblem(sequence('n', { constante: true })), /naturales/);
 });
+
+test('resultados aproximados: los decimales que se piden, bien redondeados', () => {
+	const check = (exercise, text) => checkAnswer(exercise, { text });
+	const root = value('raiz(2)', { decimales: 3 });
+	for (const text of ['1,414', '1.414', '1,4142', '1,41421356', 'raiz(2)', '√2']) assert.equal(result(root, text), 'correct', text);
+	for (const text of ['1,41', '1,415', '1,413', '1,4']) assert.equal(result(root, text), 'incorrect', text);
+	assert.equal(check(root, '1,41').reason, 'decimals');
+	assert.equal(check(root, '1,415').reason, 'decimals');
+	assert.equal(check(root, '1,5').reason, undefined);
+	assert.equal(check(root, '-1,414').reason, undefined);
+	// Truncar no es redondear: raíz de 3 = 1,73205…
+	const truncated = value('raiz(3)', { decimales: 4 });
+	assert.equal(result(truncated, '1,7321'), 'correct');
+	assert.equal(check(truncated, '1,7320').reason, 'decimals');
+	assert.equal(result(value('1/8', { decimales: 2 }), '0,13'), 'correct', 'justo en medio');
+	assert.equal(result(value('-2/3', { decimales: 2 }), '-0,67'), 'correct');
+	assert.equal(result(value('12345,678', { decimales: 2 }), '12345,68'), 'correct');
+	assert.equal(result(root, '1/0'), 'incorrect');
+
+	const solutions = { respuesta: { soluciones: ['raiz(2)', '-raiz(2)'] }, decimales: 2 };
+	assert.equal(result(solutions, '1,41; -1,41'), 'correct');
+	assert.equal(check(solutions, '1,42; -1,41').reason, 'decimals');
+	assert.equal(check(solutions, '1,41').reason, 'missing');
+	assert.equal(check(solutions, '1,41; 3').reason, 'extra');
+	const point = { respuesta: { punto: ['raiz(2)', 'pi'] }, decimales: 2 };
+	assert.equal(result(point, '(1,41; 3,14)'), 'correct');
+	assert.equal(check(point, '(1,41; 3,15)').reason, 'decimals');
+	assert.equal(check(point, '(1,41; 7)').reason, undefined);
+
+	assert.equal(exerciseProblem(root), null);
+	assert.match(exerciseProblem(value('x', { variables: ['x'], decimales: 2 })), /decimales/);
+	assert.match(exerciseProblem({ respuesta: { intervalo: '[1; 2]' }, decimales: 2 }), /decimales/);
+	assert.match(exerciseProblem({ respuesta: { soluciones: ['1,001', '1,002'] }, decimales: 2 }), /confunden/);
+});

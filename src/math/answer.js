@@ -244,6 +244,8 @@ function topLevel(/** @type {string} */ text) {
  * @property {string[]} [variables]
  * @property {string[]} [naturales] Las `variables` que solo toman valores naturales (`n`).
  * @property {string} [forma]
+ * @property {number} [decimales] Se pide un resultado aproximado: vale redondeado con estos
+ *   decimales, con más o exacto.
  * @property {boolean} [constante] La respuesta es una primitiva: vale cualquiera que se diferencie
  *   en una constante, escrita o no con `C`.
  * @property {boolean} [complejo] Con números complejos: `i` es la unidad imaginaria.
@@ -312,9 +314,19 @@ export function checkAnswer(exercise, { text = '', none = false, cells }) {
  */
 function toolsOf(exercise) {
 	const variables = exercise.variables ?? [];
+	const { decimales } = exercise;
+	/** Los dos números se diferencian, como mucho, en `margin` (con holgura para la coma flotante). */
+	const within = (/** @type {Node} */ a, /** @type {Node} */ b, /** @type {number} */ margin) => {
+		const [x, y] = [value(a), value(b)];
+		return x !== null && y !== null && Math.abs(x - y) <= margin * (1 + 1e-9) + 1e-12 * Math.max(1, Math.abs(x));
+	};
 	return {
 		read: (/** @type {string} */ text) => read(text, variables, readOptions(exercise)),
-		same: (/** @type {Node} */ a, /** @type {Node} */ b) => equivalent(a, b, variables, exercise.complejo, exercise.naturales),
+		same: (/** @type {Node} */ a, /** @type {Node} */ b) =>
+			// Un número bien redondeado se diferencia del exacto en media unidad del último decimal.
+			decimales === undefined ? equivalent(a, b, variables, exercise.complejo, exercise.naturales) : within(a, b, 0.5 * 10 ** -decimales),
+		/** Se piden decimales y el número se acerca, pero le faltan o están mal redondeados. */
+		almost: (/** @type {Node} */ a, /** @type {Node} */ b) => decimales !== undefined && within(a, b, 10 ** (1 - decimales)),
 	};
 }
 
@@ -324,11 +336,12 @@ function toolsOf(exercise) {
  * @returns {Check}
  */
 function checkValue(exercise, text) {
-	const { read, same } = toolsOf(exercise);
+	const { read, same, almost } = toolsOf(exercise);
 	const form = exercise.forma;
 	const expected = read(exercise.respuesta.valor ?? '');
 	const given = read(text);
 	if (!same(expected, given)) {
+		if (almost(expected, given)) return { result: 'incorrect', reason: 'decimals' };
 		// `2_60` son 60 radianes: casi siempre, unos grados sin su símbolo.
 		const degrees = given.type === 'polar' && same(expected, { ...given, argument: { type: 'post', op: '°', arg: given.argument } });
 		return degrees ? { result: 'incorrect', reason: 'degrees' } : { result: 'incorrect' };
@@ -380,7 +393,7 @@ function readItems(parts, variables, options) {
  */
 function checkSolutions(exercise, text, none) {
 	const variables = exercise.variables ?? [];
-	const { read, same } = toolsOf(exercise);
+	const { read, same, almost } = toolsOf(exercise);
 	const expected = (exercise.respuesta.soluciones ?? []).map(read);
 	if (none) return expected.length === 0 ? { result: 'correct' } : { result: 'incorrect', reason: 'some' };
 	if (!text.trim()) throw new AnswerError('empty');
@@ -389,7 +402,10 @@ function checkSolutions(exercise, text, none) {
 	const given = readItems(splitList(text), variables, readOptions(exercise)).filter(
 		(item, index, all) => !all.slice(0, index).some((other) => same(other, item)),
 	);
-	if (given.some((item) => !expected.some((solution) => same(solution, item)))) return { result: 'incorrect', reason: 'extra' };
+	if (given.some((item) => !expected.some((solution) => same(solution, item)))) {
+		const near = given.every((item) => expected.some((solution) => almost(solution, item)));
+		return { result: 'incorrect', reason: near ? 'decimals' : 'extra' };
+	}
 	if (expected.some((solution) => !given.some((item) => same(solution, item)))) return { result: 'incorrect', reason: 'missing' };
 	const wrongForm = exercise.forma && given.find((item) => !matchesForm(/** @type {any} */ (item), /** @type {string} */ (exercise.forma)));
 	if (wrongForm) return { result: 'form', form: /** @type {string} */ (exercise.forma) };
@@ -431,12 +447,14 @@ export function splitCoordinates(text, size) {
  */
 function checkPoint(exercise, text) {
 	const variables = exercise.variables ?? [];
-	const { read, same } = toolsOf(exercise);
+	const { read, same, almost } = toolsOf(exercise);
 	const expected = (exercise.respuesta.punto ?? []).map(read);
 	if (!text.trim()) throw new AnswerError('empty');
 	const given = readItems(splitCoordinates(text, expected.length), variables, readOptions(exercise));
 	if (given.length !== expected.length) throw new AnswerError('size', String(expected.length));
-	if (expected.some((item, index) => !same(item, given[index]))) return { result: 'incorrect' };
+	if (expected.some((item, index) => !same(item, given[index]))) {
+		return expected.every((item, index) => almost(item, given[index])) ? { result: 'incorrect', reason: 'decimals' } : { result: 'incorrect' };
+	}
 	if (exercise.forma && given.some((item) => !matchesForm(/** @type {any} */ (item), /** @type {string} */ (exercise.forma)))) {
 		return { result: 'form', form: /** @type {string} */ (exercise.forma) };
 	}
@@ -794,6 +812,16 @@ function propertyProblem(exercise) {
 	const variables = exercise.variables ?? [];
 	if (exercise.condicion && !base) return '`condicion` es de las respuestas `base`.';
 	if (exercise.diagonaliza && !matriz) return '`diagonaliza` es de las respuestas `matriz`.';
+	if (exercise.decimales !== undefined) {
+		const { soluciones, punto } = exercise.respuesta;
+		if (valor === undefined && !soluciones && !punto) return '`decimales` es de las respuestas `valor`, `soluciones` y `punto`.';
+		if (variables.length > 0 || exercise.complejo || exercise.angulo || exercise.constante || exercise.forma) {
+			return '`decimales` es de un número real, sin `variables`, `angulo`, `constante` ni `forma`.';
+		}
+		const { same } = toolsOf(exercise);
+		const numbers = (soluciones ?? []).map((text) => read(text));
+		if (numbers.some((a, index) => numbers.slice(0, index).some((b) => same(a, b)))) return 'Con esos `decimales`, dos soluciones se confunden.';
+	}
 	const naturals = exercise.naturales ?? [];
 	if (naturals.some((name) => !variables.includes(name))) return 'Las `naturales` tienen que estar también en `variables`.';
 	if (naturals.length > 2) return 'Como mucho, dos variables naturales.';

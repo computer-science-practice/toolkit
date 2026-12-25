@@ -21,6 +21,8 @@
 //   condicion: ortonormal # lo que además cumple la `base`: ortogonal u ortonormal
 //   diagonaliza: [["2", "1"], ["1", "2"]]   # con `matriz`: vale cualquiera que diagonalice a esta
 //   forma: fraccion       # si se pide una forma (ver forms.js)
+//   decimales: 3          # un resultado aproximado: vale redondeado con 3 decimales, con más o exacto.
+//                         # La respuesta se da exacta (`raiz(2)`) o con varios decimales más
 //   constante: true       # primitivas: vale cualquiera que se diferencie en una constante (con C o sin ella)
 //   etiqueta: { es: "$x =$", en: "$x =$" }   # lo que va delante del campo (opcional)
 //
@@ -52,6 +54,7 @@ export const mathExercise = z
 		variables: z.array(z.string().regex(/^[a-z]$/)).default([]),
 		naturales: z.array(z.string()).min(1).optional(),
 		forma: z.enum(FORMS).optional(),
+		decimales: z.int().min(1).max(8).optional(),
 		constante: z.boolean().optional(),
 		complejo: z.boolean().optional(),
 		angulo: z.boolean().optional(),
