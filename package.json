@@ -38,6 +38,8 @@
     "./math": "./src/math/index.js",
     "./math/*": "./src/math/*",
     "./programming/*": "./src/programming/*",
+    "./sql": "./src/sql/schema.js",
+    "./sql/*": "./src/sql/*",
     "./calculator": "./src/calculator/engine.js"
   },
   "files": [
@@ -49,11 +51,18 @@
     "motion": "^15.0.1",
     "yaml": "^2.9.1"
   },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3"
+  },
   "peerDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@astrojs/starlight": "^0.43.2",
     "astro": "^7.4.14"
   },
   "peerDependenciesMeta": {
+    "@electric-sql/pglite": {
+      "optional": true
+    },
     "@astrojs/starlight": {
       "optional": true
     }

@@ -459,6 +459,21 @@ testPrograms(new URL('../src/programs', import.meta.url));
 Cada programa en C tiene que dar lo mismo que con un compilador real (hace falta `cc`), y cada uno en
 pseudocódigo, lo mismo que su versión en C. Las pruebas del propio intérprete están en `test/programming/`.
 
+## SQL
+
+Con `sql: true` en `defineSubject`, el tipo de ejercicio `sql`: se escribe SQL, se ejecuta con PostgreSQL en el
+navegador ([PGlite](https://pglite.dev), que se descarga al pulsar "Ejecutar") y se compara con la solución. No sale
+en los exámenes. La asignatura instala `@electric-sql/pglite` y añade el esquema en `src/content.config.ts`:
+
+```ts
+import { sql } from '@computer-science-practice/toolkit/sql';
+
+ejercicios: defineCollection({ loader: exercisesLoader(), schema: exerciseSchema([sql]) }),
+```
+
+Los campos están en `src/sql/schema.js`. Lo corrige `src/sql/run.js`, que usan también los generadores: `problema()`
+comprueba que la solución vale y que se rechazan las respuestas equivocadas.
+
 ## Proyectos
 
 Sección común, después del examen final: un enlace en el menú que sale si la asignatura tiene

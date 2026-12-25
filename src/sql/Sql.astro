@@ -1,0 +1,284 @@
+---
+// Respuesta de un ejercicio de escribir SQL. Al pulsar "Ejecutar" se descarga PostgreSQL (PGlite), se lanza lo
+// escrito y se enseña el resultado; "Comprobar" dice si está bien. Corrige `run.js`.
+import { ERRORES } from './run.js';
+
+interface Props {
+	exercise: any;
+	lang: 'es' | 'en';
+	id: string;
+}
+
+const { exercise, lang, id } = Astro.props;
+const t = (key: string) => Astro.locals.t(`csp.sql.${key}` as any) as string;
+const { datos, solucion, comprueba, orden, usaIndice } = exercise;
+const motivos = ['error', 'comprueba', 'sin-consulta', 'columnas', 'filas', 'orden', 'indice'];
+const claves = ['cargando', 'ejecutando', 'sin-red', 'hecho', 'sin-filas', 'mas-filas', 'falta', 'resultado'];
+const textos = Object.fromEntries([
+	...claves.map((c) => [c, t(c)]),
+	...motivos.map((m) => [`motivo.${m}`, t(`motivo.${m}`)]),
+	...ERRORES.map((e) => [`error.${e}`, t(`error.${e}`)]),
+]);
+---
+
+<csp-sql class="csp-sql not-content" data-csp-answer data-ejercicio={JSON.stringify({ datos, solucion, comprueba, orden, usaIndice })} data-textos={JSON.stringify(textos)} data-lang={lang}>
+	{
+		datos && (
+			<details>
+				<summary>{t('datos')}</summary>
+				<pre tabindex="0">{datos[lang].trim()}</pre>
+			</details>
+		)
+	}
+	<label for={`${id}-sql`}>{t('escribe')}</label>
+	<textarea id={`${id}-sql`} rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+	<div class="csp-sql-acciones">
+		<button type="button" data-ejecuta>{t('ejecutar')}</button>
+		<span class="csp-sql-aviso">{t('aviso')}</span>
+	</div>
+	<p class="csp-sql-estado" role="status" aria-live="polite"></p>
+	<div class="csp-sql-salida" tabindex="0" role="group" aria-label={t('resultado')} hidden></div>
+</csp-sql>
+
+<script>
+	import { ejecuta, type Resultado } from './run.js';
+
+	// Una sola base de datos para toda la página. Se vacía antes de cada ejecución.
+	let base: Promise<any> | undefined;
+	let turno: Promise<unknown> = Promise.resolve();
+	const abre = () =>
+		(base ??= import('@electric-sql/pglite').then(({ PGlite }) => PGlite.create()).catch((e) => {
+			base = undefined;
+			throw e;
+		}));
+	const MAXIMO = 50;
+
+	class Sql extends HTMLElement {
+		ejercicio = JSON.parse(this.dataset.ejercicio ?? '{}');
+		textos: Record<string, string> = JSON.parse(this.dataset.textos ?? '{}');
+		lang = this.dataset.lang as 'es' | 'en';
+		codigo = this.querySelector('textarea') as HTMLTextAreaElement;
+		boton = this.querySelector('[data-ejecuta]') as HTMLButtonElement;
+		estado = this.querySelector('.csp-sql-estado') as HTMLElement;
+		salida = this.querySelector('.csp-sql-salida') as HTMLElement;
+		ultimo?: { sql: string; resultado: Resultado };
+
+		connectedCallback() {
+			this.boton.addEventListener('click', () => this.lanza());
+			this.codigo.addEventListener('input', () => (this.estado.textContent = ''));
+			this.codigo.addEventListener('keydown', (e) => {
+				if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) this.lanza();
+			});
+		}
+
+		async lanza() {
+			const sql = this.codigo.value;
+			if (!sql.trim()) return this.codigo.focus();
+			if (this.boton.getAttribute('aria-disabled') === 'true') return;
+			this.boton.setAttribute('aria-disabled', 'true');
+			this.estado.textContent = this.textos[base ? 'ejecutando' : 'cargando'];
+			try {
+				const db = await abre();
+				this.estado.textContent = this.textos.ejecutando;
+				// De uno en uno: todos los ejercicios de la página comparten la base de datos.
+				const mio = turno.then(() => ejecuta(db, this.ejercicio, this.lang, sql));
+				turno = mio.catch(() => undefined);
+				this.ultimo = { sql, resultado: await mio };
+				this.pinta(this.ultimo.resultado);
+			} catch {
+				this.estado.textContent = this.textos['sin-red'];
+			} finally {
+				this.boton.removeAttribute('aria-disabled');
+			}
+		}
+
+		pinta({ salida }: Resultado) {
+			this.salida.replaceChildren();
+			this.salida.hidden = false;
+			const parrafo = (texto: string, clase = '') => {
+				const p = document.createElement('p');
+				p.textContent = texto;
+				if (clase) p.className = clase;
+				this.salida.append(p);
+			};
+			this.estado.textContent = '';
+			if (salida.error) {
+				const explica = this.textos[`error.${salida.error.codigo}`];
+				if (explica) parrafo(explica, 'csp-sql-error');
+				parrafo(`PostgreSQL: ${salida.error.mensaje}`, explica ? 'csp-sql-original' : 'csp-sql-error');
+				return;
+			}
+			for (const { columnas, filas } of salida.tablas) {
+				const tabla = document.createElement('table');
+				const cabeza = tabla.createTHead().insertRow();
+				for (const c of columnas) {
+					const th = document.createElement('th');
+					th.scope = 'col';
+					th.textContent = c;
+					cabeza.append(th);
+				}
+				const cuerpo = tabla.createTBody();
+				for (const f of filas.slice(0, MAXIMO)) {
+					const tr = cuerpo.insertRow();
+					for (const v of f) {
+						const td = tr.insertCell();
+						td.textContent = v ?? 'NULL';
+						if (v === null) td.className = 'csp-sql-nulo';
+					}
+				}
+				this.salida.append(tabla);
+				if (!filas.length) parrafo(this.textos['sin-filas']);
+				if (filas.length > MAXIMO) parrafo(this.textos['mas-filas'].replace('{n}', String(filas.length)));
+			}
+			if (!salida.tablas.length) parrafo(this.textos.hecho);
+		}
+
+		check() {
+			const sql = this.codigo.value;
+			if (!sql.trim()) return null;
+			if (this.ultimo?.sql !== sql) {
+				this.estado.textContent = this.textos.falta;
+				return null;
+			}
+			const { correcta, motivo, detalle } = this.ultimo.resultado;
+			this.estado.textContent = correcta ? '' : (this.textos[`motivo.${motivo}`] ?? '').replace('{sql}', detalle ?? '');
+			return { correct: correcta, score: correcta ? 1 : 0 };
+		}
+
+		reveal() {
+			this.codigo.value = this.ejercicio.solucion[this.lang].trim();
+			this.codigo.rows = Math.max(6, this.codigo.value.split('\n').length + 1);
+			this.estado.textContent = '';
+			// Es la solución: vale sin tener que ejecutarla.
+			this.ultimo = { sql: this.codigo.value, resultado: { salida: { tablas: [], cambios: [] }, correcta: true } };
+		}
+	}
+
+	if (!customElements.get('csp-sql')) customElements.define('csp-sql', Sql);
+</script>
+
+<style>
+	.csp-sql-salida[hidden] {
+		display: none;
+	}
+
+	@layer starlight.components {
+		.csp-sql {
+			display: grid;
+			gap: 0.625rem;
+			min-width: 0;
+			margin-top: 1rem;
+			color: var(--sl-color-white);
+		}
+
+		.csp-sql summary,
+		.csp-sql label {
+			font-weight: 600;
+		}
+
+		.csp-sql summary {
+			cursor: pointer;
+		}
+
+		.csp-sql pre,
+		.csp-sql textarea {
+			width: 100%;
+			margin: 0;
+			padding: 0.625rem 0.75rem;
+			border: 1px solid var(--sl-color-gray-5);
+			border-radius: 0.5rem;
+			background: var(--sl-color-gray-6);
+			color: var(--sl-color-white);
+			font-family: var(--__sl-font-mono);
+			font-size: var(--sl-text-sm);
+			line-height: 1.5;
+		}
+
+		.csp-sql pre {
+			margin-top: 0.5rem;
+			overflow-x: auto;
+		}
+
+		.csp-sql textarea {
+			border-color: var(--sl-color-gray-4);
+			background: var(--sl-color-bg);
+			resize: vertical;
+		}
+
+		.csp-sql textarea:focus-visible {
+			outline: 2px solid var(--sl-color-text-accent);
+			outline-offset: 1px;
+		}
+
+		.csp-sql-acciones {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.375rem 0.75rem;
+		}
+
+		.csp-sql button {
+			padding: 0.25rem 0.875rem;
+			border: 1px solid var(--sl-color-text-accent);
+			border-radius: 0.375rem;
+			background: none;
+			color: var(--sl-color-text-accent);
+			font: inherit;
+			cursor: pointer;
+		}
+
+		.csp-sql button[aria-disabled='true'] {
+			opacity: 0.6;
+			cursor: progress;
+		}
+
+		.csp-sql-aviso,
+		.csp-sql :global(.csp-sql-original) {
+			font-size: var(--sl-text-sm);
+			color: var(--sl-color-gray-2);
+		}
+
+		.csp-sql p {
+			margin: 0;
+		}
+
+		.csp-sql-estado:empty {
+			display: none;
+		}
+
+		.csp-sql-salida {
+			display: grid;
+			gap: 0.5rem;
+			justify-items: start;
+			overflow-x: auto;
+			padding: 0.625rem 0.75rem;
+			border: 1px solid var(--sl-color-gray-5);
+			border-radius: 0.5rem;
+		}
+
+		.csp-sql-salida :global(p) {
+			margin: 0;
+		}
+
+		.csp-sql-salida :global(.csp-sql-error) {
+			color: var(--sl-color-red-high);
+		}
+
+		.csp-sql-salida :global(table) {
+			border-collapse: collapse;
+			font-size: var(--sl-text-sm);
+		}
+
+		.csp-sql-salida :global(:is(th, td)) {
+			padding: 0.2rem 0.75rem;
+			border: 1px solid var(--sl-color-gray-5);
+			text-align: start;
+			white-space: nowrap;
+		}
+
+		.csp-sql-salida :global(.csp-sql-nulo) {
+			font-style: italic;
+			color: var(--sl-color-gray-2);
+		}
+	}
+</style>

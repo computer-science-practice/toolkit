@@ -12,6 +12,8 @@ import { SEARCH_PAGE } from './concepts/search.js';
 import programmingEn from './programming/i18n/en.json' with { type: 'json' };
 import programmingEs from './programming/i18n/es.json' with { type: 'json' };
 import { mathIntegration } from './math/index.js';
+import sqlEn from './sql/i18n/en.json' with { type: 'json' };
+import sqlEs from './sql/i18n/es.json' with { type: 'json' };
 import { pageItem, sectionItems } from './sidebar.js';
 import { CONCEPT_INDEX, GITHUB_ORG, PAGE_SECTIONS, PROJECT_NAME, SECTIONS, SITE, SUBJECT_MANIFEST, TEAM_ANCHOR } from './project.js';
 
@@ -42,6 +44,9 @@ const PROGRAMMING = {
 	figures: `${PROGRAMMING_PATH}/figures/index.js`,
 };
 
+/** Lo que añade la opción `sql`. */
+const SQL_TYPE = '@computer-science-practice/toolkit/sql/Sql.astro';
+
 /**
  * @typedef {object} SubjectOptions
  * @property {string} slug Nombre del repositorio: español, minúsculas, sin tildes y con guiones.
@@ -63,6 +68,8 @@ const PROGRAMMING = {
  * @property {boolean} [programming] Asignatura de programación: los tipos de ejercicio con programas (`salida`,
  *   `completar`, `corregir` y `escribir`, que no sale en los exámenes), sus figuras y los textos del intérprete.
  *   Los componentes de las páginas están en `programming/components/` y los programas, en `src/programs/`.
+ * @property {boolean} [sql] El tipo de ejercicio `sql`: escribir SQL, que se ejecuta con PostgreSQL en el navegador
+ *   (`@electric-sql/pglite`, que instala la asignatura). No sale en los exámenes.
  * @property {import('./sidebar.js').SubjectPart[]} [parts] Bloques en que se agrupan los temas en
  *   el menú (p. ej. "Lógica de enunciados" y "Lógica de predicados"). Las páginas `tema-<n>` de cada sección se reparten por
  *   bloques sin cambiar sus direcciones; las secciones sin temas no cambian.
@@ -75,11 +82,16 @@ const PROGRAMMING = {
  * Configuración completa de una asignatura: la usa su `astro.config.mjs`.
  * @param {SubjectOptions} options
  */
-export function defineSubject({ slug, name, description, headerControls, exerciseTypes = {}, notInExams = [], figures, calculator = false, programming = false, parts = [], starlight: free = {}, astro = {} }) {
+export function defineSubject({ slug, name, description, headerControls, exerciseTypes = {}, notInExams = [], figures, calculator = false, programming = false, sql = false, parts = [], starlight: free = {}, astro = {} }) {
 	if (programming) {
 		exerciseTypes = { ...PROGRAMMING.exerciseTypes, ...exerciseTypes };
 		notInExams = [...PROGRAMMING.notInExams, ...notInExams];
 		figures ??= PROGRAMMING.figures;
+	}
+	if (sql) {
+		exerciseTypes = { sql: SQL_TYPE, ...exerciseTypes };
+		// Hay que pulsar "Ejecutar", y descarga PostgreSQL.
+		notInExams = ['sql', ...notInExams];
 	}
 	if (!SLUG_PATTERN.test(slug)) {
 		throw new Error(`slug "${slug}" no válido: minúsculas, sin tildes y con guiones.`);
@@ -110,6 +122,8 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 		base: `/${slug}`,
 		vite: {
 			...astro.vite,
+			// PGlite busca sus ficheros al lado del suyo: Vite no tiene que juntarlo.
+			...(sql ? { optimizeDeps: { ...astro.vite?.optimizeDeps, exclude: [...(astro.vite?.optimizeDeps?.exclude ?? []), '@electric-sql/pglite'] } } : {}),
 			plugins: [...(astro.vite?.plugins ?? []), subjectModule(subject), headerControlsModule(headerControls), exerciseTypesModule(exerciseTypes), figuresModule(figures)],
 		},
 		integrations: [
@@ -146,7 +160,7 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 					Footer: '@computer-science-practice/toolkit/components/Footer.astro',
 					MobileMenuFooter: '@computer-science-practice/toolkit/components/MobileMenuFooter.astro',
 				},
-				plugins: [...(free.plugins ?? []), translations(programming)],
+				plugins: [...(free.plugins ?? []), translations({ programming, sql })],
 			}),
 			subjectManifest(),
 			conceptPages(),
@@ -193,13 +207,16 @@ function straightQuotes() {
 	};
 }
 
-/** Textos de la interfaz del toolkit, disponibles en los componentes con `Astro.locals.t`. @param {boolean} programming */
-function translations(programming) {
+/** Textos de la interfaz del toolkit, disponibles en los componentes con `Astro.locals.t`. @param {{ programming: boolean; sql: boolean }} options */
+function translations({ programming, sql }) {
 	return {
 		name: '@computer-science-practice/toolkit',
 		hooks: {
 			'i18n:setup'(/** @type {any} */ { injectTranslations }) {
-				injectTranslations(programming ? { es: { ...es, ...programmingEs }, en: { ...en, ...programmingEn } } : { es, en });
+				injectTranslations({
+					es: { ...es, ...(programming ? programmingEs : {}), ...(sql ? sqlEs : {}) },
+					en: { ...en, ...(programming ? programmingEn : {}), ...(sql ? sqlEn : {}) },
+				});
 			},
 			'config:setup'() {},
 		},
