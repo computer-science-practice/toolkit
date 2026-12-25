@@ -54,7 +54,13 @@ const symbols = [
 	...(variant === 'ecuaciones' ? [{ insert: ' = ', label: 'equals', show: '=' }] : []),
 	...(separator ? [{ insert: '; ', label: 'separator', show: ';' }] : []),
 	...exercise.variables.map((name: string) => ({ insert: name, label: null, show: name })),
-	...(exercise.constante ? [{ insert: 'C', label: null, show: 'C' }] : []),
+	// En una primitiva: `ln|x|`.
+	...(exercise.constante
+		? [
+				{ insert: '||', label: 'absolute', show: '|x|', cursor: 1 },
+				{ insert: 'C', label: null, show: 'C' },
+			]
+		: []),
 ];
 
 /** Solo los mensajes que puede dar este ejercicio: cada uno viaja en su página. */
@@ -72,7 +78,7 @@ const messageKeys = [
 	'cellLabel',
 	...reasons.map((reason) => `reason.${reason}`),
 	...(exercise.forma ? [`form.${exercise.forma}`] : []),
-	...['empty', 'syntax', 'parenthesis', 'unknown', 'arguments', 'math', 'overflow', 'separator', 'bracket', 'infinity', 'order', 'size', 'rows', 'dimension', ...(variant === 'ecuaciones' ? ['equation', 'linear'] : []), ...(variant === 'parametrica' ? ['parameter'] : [])].map(
+	...['empty', 'syntax', 'parenthesis', 'bars', 'unknown', 'arguments', 'math', 'overflow', 'separator', 'bracket', 'infinity', 'order', 'size', 'rows', 'dimension', ...(variant === 'ecuaciones' ? ['equation', 'linear'] : []), ...(variant === 'parametrica' ? ['parameter'] : [])].map(
 		(code) => `error.${code}`,
 	),
 ];

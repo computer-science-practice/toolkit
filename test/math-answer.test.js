@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkAnswer, exerciseProblem, read, readSet, sameSet, splitList } from '../src/math/answer.js';
+import { evaluate } from '../src/calculator/engine.js';
 import { matchesForm } from '../src/math/forms.js';
 
 const value = (valor, extra = {}) => ({ respuesta: { valor }, ...extra });
@@ -183,4 +184,26 @@ test('primitivas: vale cualquiera que se diferencie en una constante, con C o si
 	assert.equal(result(value('ln(x) + C', { variables: ['x'], constante: true }), 'ln(abs(x)) + C'), 'correct', 'donde las dos existen');
 	assert.equal(exerciseProblem({ respuesta: { valor: 'x^2 + C' }, variables: ['x'], constante: true }), null);
 	assert.notEqual(exerciseProblem({ respuesta: { valor: 'x^2 + C' }, variables: ['x'] }), null, 'sin constante, la C no se lee');
+});
+
+test('el valor absoluto, también con barras', () => {
+	const same = (expected, text, extra = {}) => result(value(expected, { variables: ['x'], ...extra }), text);
+	assert.equal(same('abs(x)', '|x|'), 'correct');
+	assert.equal(same('abs(x)', 'x'), 'incorrect');
+	assert.equal(same('2abs(x-1)', '2|x - 1|'), 'correct');
+	assert.equal(same('abs(x)*abs(x+1)', '|x||x+1|'), 'correct', 'dos seguidos');
+	assert.equal(same('abs(x)*abs(x+1)', '|x|·|x+1|'), 'correct');
+	assert.equal(same('abs(abs(x)-2)', '||x|-2|'), 'correct', 'uno dentro de otro');
+	assert.equal(same('abs(3-abs(x))', '|3-|x||'), 'correct');
+	assert.equal(same('abs(2*abs(x)-3)', '|2(|x|)-3|'), 'correct', 'entre paréntesis');
+	assert.equal(same('abs(x)^2 + 1', '|x|^2 + 1'), 'correct');
+	assert.equal(same('-abs(x)/2', '-|x|/2'), 'correct');
+	assert.equal(same('raiz(abs(x))', 'raiz|x|'), 'correct');
+	assert.equal(same('ln(abs(x))', 'ln|x| + C', { constante: true }), 'correct');
+	assert.equal(same('ln(abs(x-1)) - ln(abs(x+2))', 'ln(|x-1|/|x+2|) + C', { constante: true }), 'correct');
+	for (const text of ['|x', '2|x', 'ln|x', 'x|', '||x|', '|(x|)', '||']) {
+		assert.equal(same('x', text), 'error', text);
+	}
+	assert.equal(checkAnswer(value('x', { variables: ['x'] }), { text: '|x' }).code, 'bars');
+	assert.throws(() => evaluate('|2|'), /unknown/, 'la calculadora no las lee');
 });

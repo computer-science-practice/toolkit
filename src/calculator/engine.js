@@ -26,7 +26,7 @@
 /** Error de la calculadora. `code` dice qué pasó, para mostrar un mensaje en cada idioma. */
 export class CalculatorError extends Error {
 	/**
-	 * @param {'empty' | 'syntax' | 'parenthesis' | 'unknown' | 'arguments' | 'math' | 'overflow'} code
+	 * @param {'empty' | 'syntax' | 'parenthesis' | 'bars' | 'unknown' | 'arguments' | 'math' | 'overflow'} code
 	 * @param {string} [detail] Nombre de la función o palabra afectada.
 	 */
 	constructor(code, detail) {
@@ -67,6 +67,8 @@ export class CalculatorError extends Error {
  * @property {boolean} [memory] Lee `Ans` y `M` (por defecto, sí).
  * @property {boolean} [degrees] Lee el símbolo de grado (`60°`): el ángulo, en la unidad que se use al
  *   calcular (por defecto, no).
+ * @property {boolean} [bars] Lee el valor absoluto con barras: `|x|`, `ln|x|`, `2|x - 1|` (por
+ *   defecto, no).
  * @property {boolean} [autoClose] Cierra solos los paréntesis abiertos al final (por defecto, sí).
  */
 
@@ -357,6 +359,11 @@ export function tokenize(text, options = {}) {
 			i += 1;
 			continue;
 		}
+		if (options.bars && rest[0] === '|') {
+			tokens.push({ type: 'op', value: '|' });
+			i += 1;
+			continue;
+		}
 		if (SYMBOLS[rest[0]]) {
 			tokens.push({ type: 'op', value: SYMBOLS[rest[0]] });
 			i += 1;
@@ -392,7 +399,7 @@ const RADICAL = 40;
 const startsOperand = (/** @type {Token} */ token) =>
 	token.type === 'var' ||
 	(token.type === 'name' && !(token.value in BINARY)) ||
-	(token.type === 'op' && ['(', '√', '∛'].includes(token.value));
+	(token.type === 'op' && ['(', '√', '∛', '|'].includes(token.value));
 
 /**
  * Lee una expresión y da su árbol, sin calcularla.
@@ -417,6 +424,31 @@ export function parse(text, options = {}) {
 		else if (!autoClose) throw new CalculatorError('parenthesis');
 	};
 
+	/** Hay una barra abierta en el paréntesis actual: la siguiente, tras un operando, la cierra. */
+	let openBar = false;
+
+	/**
+	 * Lee lo que va dentro de unos paréntesis (`bar`: falso) o de unas barras.
+	 * @template T
+	 * @param {boolean} bar
+	 * @param {() => T} content
+	 */
+	const inside = (bar, content) => {
+		const outer = openBar;
+		openBar = bar;
+		const result = content();
+		openBar = outer;
+		return result;
+	};
+
+	/** El valor absoluto, ya leída su primera barra. @returns {Node} */
+	const absolute = () => {
+		const arg = inside(true, () => expression(0));
+		if (peek().type === 'end') throw new CalculatorError('bars');
+		if (!isOp(next(), '|')) throw new CalculatorError('syntax');
+		return { type: 'call', name: 'abs', args: [arg] };
+	};
+
 	/**
 	 * @param {number} bindingPower
 	 * @returns {Node}
@@ -435,7 +467,7 @@ export function parse(text, options = {}) {
 				// La potencia se asocia por la derecha.
 				const right = expression(token.value === '^' ? power - 1 : power);
 				left = { type: 'bin', op: token.value, left, right };
-			} else if (startsOperand(token)) {
+			} else if (startsOperand(token) && !(openBar && isOp(token, '|'))) {
 				if (IMPLICIT <= bindingPower) break;
 				left = { type: 'bin', op: '*', left, right: expression(IMPLICIT), implicit: true };
 			} else break;
@@ -464,10 +496,11 @@ export function parse(text, options = {}) {
 		}
 		if (token.type === 'op') {
 			if (token.value === '(') {
-				const value = expression(0);
+				const value = inside(false, () => expression(0));
 				close();
 				return value;
 			}
+			if (token.value === '|') return absolute();
 			if (token.value === '-') return { type: 'neg', arg: expression(SIGN) };
 			if (token.value === '+') return expression(SIGN);
 			if (token.value === '√') return { type: 'root', index: 2, arg: expression(RADICAL) };
@@ -477,18 +510,24 @@ export function parse(text, options = {}) {
 	};
 
 	/**
-	 * Llamada a una función: el nombre, un paréntesis y los argumentos separados por `;`.
+	 * Llamada a una función: el nombre, un paréntesis y los argumentos separados por `;`. Con
+	 * barras, `ln|x|` es `ln(|x|)`.
 	 * @param {string} name
 	 * @param {(typeof FUNCTIONS)[string]} fn
 	 * @returns {Node}
 	 */
 	const call = (name, fn) => {
-		if (!isOp(next(), '(')) throw new CalculatorError('syntax');
-		const args = [expression(0)];
-		while (isOp(peek(), ';')) {
-			next();
-			args.push(expression(0));
-		}
+		const opening = next();
+		if (isOp(opening, '|')) return { type: 'call', name, args: [absolute()] };
+		if (!isOp(opening, '(')) throw new CalculatorError('syntax');
+		const args = inside(false, () => {
+			const values = [expression(0)];
+			while (isOp(peek(), ';')) {
+				next();
+				values.push(expression(0));
+			}
+			return values;
+		});
 		close();
 		const [min, max] = fn.args;
 		if (args.length < min || args.length > max) throw new CalculatorError('arguments', name);

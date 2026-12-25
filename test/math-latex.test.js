@@ -29,6 +29,7 @@ test('vista previa: lo leído, en LaTeX', () => {
 	assert.equal(tex('3,2E5'), '3{,}2 \\cdot 10^{5}');
 	assert.equal(tex('abs(x)'), '\\left|x\\right|');
 	assert.equal(tex('x²'), 'x^{2}');
+	assert.equal(previewLatex('ln|x|', 'valor', ['x']), previewLatex('ln(abs(x))', 'valor', ['x']));
 });
 
 test('vista previa de una matriz', () => {

@@ -5,7 +5,8 @@
 // comprueba aparte: el valor puede estar bien y la forma no.
 //
 // La respuesta se lee con el motor de la calculadora (la misma notación: `sen`, `tg`,
-// coma decimal, `raiz(2)`, `pi`…), sin `Ans` ni memoria y con los paréntesis cerrados.
+// coma decimal, `raiz(2)`, `pi`…), sin `Ans` ni memoria y con los paréntesis cerrados. El valor
+// absoluto se escribe `abs(x)` o con barras, `|x|`.
 //
 // Variantes (una por ejercicio):
 // - `valor`: una expresión.
@@ -50,7 +51,7 @@ export const VARIANTS = /** @type {const} */ (['valor', 'soluciones', 'punto', '
 /** Error al leer lo que ha escrito el alumno; `code` elige el mensaje. */
 export class AnswerError extends Error {
 	/**
-	 * @param {string} code `empty`, `syntax`, `parenthesis`, `unknown`, `arguments`, `math`,
+	 * @param {string} code `empty`, `syntax`, `parenthesis`, `bars`, `unknown`, `arguments`, `math`,
 	 *   `overflow` (del motor) o `separator`, `bracket`, `infinity`, `order`, `size` (de las listas
 	 *   e intervalos), `rows`, `dimension` (de las matrices) o `equation`, `linear`, `parameter` (de
 	 *   las ecuaciones y las soluciones con parámetros).
@@ -75,7 +76,7 @@ export class AnswerError extends Error {
  */
 export function read(text, variables = [], { complex = false, degrees = complex } = {}) {
 	try {
-		const options = { variables: complex ? [...variables, 'i'] : variables, degrees, memory: false, autoClose: false };
+		const options = { variables: complex ? [...variables, 'i'] : variables, degrees, bars: true, memory: false, autoClose: false };
 		// `e^(i 4pi/3)`: la `i` delante de un número también multiplica.
 		if (complex) text = text.replace(/(?<!\p{L})i\s*(?=\d)/gu, 'i*');
 		const polar = complex ? /^([^_]+)_([^_]+)$/.exec(text) : null;
