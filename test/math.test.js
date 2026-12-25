@@ -19,6 +19,15 @@ test('un dólar escapado es un dólar normal', () => {
 	]);
 });
 
+test('los dólares del código en línea no son fórmulas', () => {
+	assert.deepEqual(splitMath('`mean(viajes$x)` da $\\bar{x}$; con `a$b` y `c$d`, no'), [
+		{ type: 'text', value: '`mean(viajes$x)` da ' },
+		{ type: 'math', value: '\\bar{x}' },
+		{ type: 'text', value: '; con `a$b` y `c$d`, no' },
+	]);
+	assert.deepEqual(splitMath('`a\\$b`'), [{ type: 'text', value: '`a$b`' }]);
+});
+
 test('sin fórmulas, el texto queda igual (escapado)', () => {
 	assert.equal(renderMathText('p → q y a < b'), 'p → q y a &lt; b');
 });

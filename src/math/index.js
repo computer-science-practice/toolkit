@@ -34,11 +34,12 @@ export function renderMath(tex, { display = false, where } = {}) {
 	}
 }
 
-/** `$…$` sin dólares escapados dentro, o un dólar escapado (`\$`). */
-const INLINE = /\\\$|\$((?:\\\$|[^$])+?)\$/g;
+/** Código entre acentos graves (sus dólares no son fórmulas: `viajes$barrio`), un dólar escapado (`\$`) o `$…$` sin dólares
+ * escapados dentro. */
+const INLINE = /`[^`\n]*`|\\\$|\$((?:\\\$|[^$])+?)\$/g;
 
 /**
- * Parte un texto en trozos de texto y fórmulas (`$…$`). `\$` es un dólar normal.
+ * Parte un texto en trozos de texto y fórmulas (`$…$`). `\$` es un dólar normal, y el código entre acentos graves se queda como está.
  * @param {string} text
  * @returns {{ type: 'text' | 'math'; value: string }[]}
  */
@@ -52,7 +53,7 @@ export function splitMath(text) {
 		buffer += text.slice(last, start);
 		last = start + match[0].length;
 		if (match[1] === undefined) {
-			buffer += '$';
+			buffer += match[0].replaceAll('\\$', '$');
 			continue;
 		}
 		if (buffer) pieces.push({ type: 'text', value: buffer });
