@@ -125,6 +125,9 @@ function random(seed = 12345) {
 	};
 }
 
+/** Valores que se prueban en cada variable natural: del 1 a este. */
+const NATURALS = 12;
+
 /**
  * Las dos expresiones valen lo mismo. Sin variables, se calculan; con variables, se comparan en
  * muchos puntos: donde la esperada existe, la del alumno tiene que existir y valer lo mismo.
@@ -132,8 +135,10 @@ function random(seed = 12345) {
  * @param {Node} given
  * @param {string[]} [variables]
  * @param {boolean} [complex] Con números complejos.
+ * @param {string[]} [naturals] Las variables que solo toman valores naturales (el índice de una
+ *   sucesión): `(-1)^n` y `n!` no existen en los demás.
  */
-export function equivalent(expected, given, variables = [], complex = false) {
+export function equivalent(expected, given, variables = [], complex = false, naturals = []) {
 	if (complex) {
 		const next = random();
 		// Sin variables, una vez; con variables, en varios puntos del plano.
@@ -150,10 +155,13 @@ export function equivalent(expected, given, variables = [], complex = false) {
 	}
 	const next = random();
 	let agreed = 0;
-	for (let attempt = 0; attempt < 200 && agreed < 12; attempt++) {
+	const enough = naturals.length === 0 ? 12 : NATURALS ** naturals.length;
+	for (let attempt = 0; attempt < 200 && agreed < enough; attempt++) {
 		// Puntos entre -5 y 5; uno de cada tres, cerca de 0 (donde cambian muchas funciones).
 		const spread = attempt % 3 === 0 ? 1 : 5;
 		const values = Object.fromEntries(variables.map((name) => [name, (next() * 2 - 1) * spread]));
+		// Los naturales, seguidos desde el 1, cada variable a su ritmo para que no valgan siempre lo mismo.
+		naturals.forEach((name, index) => (values[name] = 1 + (Math.floor(attempt / NATURALS ** index) % NATURALS)));
 		const a = value(expected, values);
 		if (a === null) continue;
 		const b = value(given, values);
@@ -234,6 +242,7 @@ function topLevel(/** @type {string} */ text) {
  * @typedef {object} MathExercise
  * @property {{ valor?: string; soluciones?: string[]; punto?: string[]; intervalo?: string; matriz?: string[][]; base?: string[][]; ecuaciones?: string[]; parametrica?: string[] }} respuesta
  * @property {string[]} [variables]
+ * @property {string[]} [naturales] Las `variables` que solo toman valores naturales (`n`).
  * @property {string} [forma]
  * @property {boolean} [constante] La respuesta es una primitiva: vale cualquiera que se diferencie
  *   en una constante, escrita o no con `C`.
@@ -305,7 +314,7 @@ function toolsOf(exercise) {
 	const variables = exercise.variables ?? [];
 	return {
 		read: (/** @type {string} */ text) => read(text, variables, readOptions(exercise)),
-		same: (/** @type {Node} */ a, /** @type {Node} */ b) => equivalent(a, b, variables, exercise.complejo),
+		same: (/** @type {Node} */ a, /** @type {Node} */ b) => equivalent(a, b, variables, exercise.complejo, exercise.naturales),
 	};
 }
 
@@ -785,6 +794,12 @@ function propertyProblem(exercise) {
 	const variables = exercise.variables ?? [];
 	if (exercise.condicion && !base) return '`condicion` es de las respuestas `base`.';
 	if (exercise.diagonaliza && !matriz) return '`diagonaliza` es de las respuestas `matriz`.';
+	const naturals = exercise.naturales ?? [];
+	if (naturals.some((name) => !variables.includes(name))) return 'Las `naturales` tienen que estar también en `variables`.';
+	if (naturals.length > 2) return 'Como mucho, dos variables naturales.';
+	if (naturals.length > 0 && (exercise.complejo || exercise.constante || base || ecuaciones || parametrica || exercise.respuesta.intervalo)) {
+		return '`naturales` es de las respuestas `valor`, `soluciones`, `punto` y `matriz`, con números reales.';
+	}
 	if (exercise.angulo && valor === undefined) return '`angulo` es de las respuestas `valor`.';
 	if (exercise.complejo && variables.includes('i')) return 'Con `complejo`, `i` no puede ser una variable.';
 	if (exercise.complejo && (base || ecuaciones || parametrica)) return 'Las respuestas que se corrigen por lo que cumplen son de números reales.';
@@ -828,6 +843,8 @@ export function exerciseProblem(exercise) {
 		for (const text of texts) {
 			const node = read(text, variables, readOptions(exercise));
 			if (variables.length === 0 && (exercise.complejo ? complexValue(node) : value(node)) === null) return `"${text}" no se puede calcular.`;
+			// Una fórmula que casi nunca se puede calcular no se podría corregir.
+			if (exercise.naturales?.length && !equivalent(node, node, variables, false, exercise.naturales)) return `"${text}" no se puede calcular en los naturales.`;
 			if (exercise.forma && !matchesForm(/** @type {any} */ (node), exercise.forma)) return `"${text}" no tiene la forma "${exercise.forma}".`;
 		}
 		if (variant === 'intervalo') readSet(exercise.respuesta.intervalo ?? '');

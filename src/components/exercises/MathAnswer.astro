@@ -54,6 +54,7 @@ const symbols = [
 	...(variant === 'ecuaciones' ? [{ insert: ' = ', label: 'equals', show: '=' }] : []),
 	...(separator ? [{ insert: '; ', label: 'separator', show: ';' }] : []),
 	...exercise.variables.map((name: string) => ({ insert: name, label: null, show: name })),
+	...(exercise.naturales ? [{ insert: '!', label: 'factorial', show: 'n!' }] : []),
 	// En una primitiva: `ln|x|`.
 	...(exercise.constante
 		? [
@@ -83,8 +84,8 @@ const messageKeys = [
 	),
 ];
 const messages = Object.fromEntries(messageKeys.map((key) => [key, t(`csp.mathAnswer.${key}`)]));
-const { respuesta, variables, forma, constante, complejo, angulo, condicion, diagonaliza } = exercise;
-const data = { respuesta, variables, forma, constante, complejo, angulo, condicion, diagonaliza };
+const { respuesta, variables, naturales, forma, constante, complejo, angulo, condicion, diagonaliza } = exercise;
+const data = { respuesta, variables, naturales, forma, constante, complejo, angulo, condicion, diagonaliza };
 /** La ayuda depende de la variante y, con números complejos o ángulos, de cómo se escriben. */
 const help = exercise.angulo ? 'angulo' : exercise.forma === 'polar' ? 'polar' : exercise.complejo ? `complejo.${variant}` : variant === 'base' && exercise.respuesta.base.length === 1 ? 'vector' : variant;
 const helpText = t(`csp.mathAnswer.help.${help}`).replace('{variables}', exercise.variables.join(', '));

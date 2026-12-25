@@ -207,3 +207,31 @@ test('el valor absoluto, también con barras', () => {
 	assert.equal(checkAnswer(value('x', { variables: ['x'] }), { text: '|x' }).code, 'bars');
 	assert.throws(() => evaluate('|2|'), /unknown/, 'la calculadora no las lee');
 });
+
+test('fórmulas de sucesiones: solo en los naturales', () => {
+	const sequence = (expected, extra = {}) => value(expected, { variables: ['n'], naturales: ['n'], ...extra });
+	assert.equal(result(sequence('(-1)^n/n'), '(-1)^n/n'), 'correct');
+	assert.equal(result(sequence('(-1)^n/n'), '(-1)^(n+2)·1/n'), 'correct');
+	assert.equal(result(sequence('(-1)^n/n'), '(-1)^(n+1)/n'), 'incorrect');
+	assert.equal(result(sequence('(-1)^n'), 'cos(n pi)'), 'correct');
+	assert.equal(result(sequence('1/n!'), '1/n!'), 'correct');
+	assert.equal(result(sequence('n!'), 'n·(n-1)!'), 'correct');
+	assert.equal(result(sequence('n!'), 'n^2'), 'incorrect');
+	assert.equal(result(sequence('2·3^n - (-2)^n'), '6·3^(n-1) + 2(-2)^(n-1)'), 'correct');
+	assert.equal(result(sequence('n(n+1)/2'), '(n^2+n)/2'), 'correct');
+	assert.equal(result(sequence('n(n+1)/2'), 'n^2/2'), 'incorrect');
+	assert.equal(result(sequence('1/((n-3)(n-5))'), '1/(n^2-8n+15)'), 'correct', 'aunque falte en algún natural');
+	// La razón, un número cualquiera; el índice, natural.
+	const geometric = value('a·r^(n-1)', { variables: ['a', 'r', 'n'], naturales: ['n'] });
+	assert.equal(result(geometric, 'a·r^n/r'), 'correct');
+	assert.equal(result(geometric, 'a·r^n'), 'incorrect');
+	// Dos índices: no se prueban siempre con el mismo valor.
+	const two = value('n!/k!', { variables: ['n', 'k'], naturales: ['n', 'k'] });
+	assert.equal(result(two, 'n!/k!'), 'correct');
+	assert.equal(result(two, '1'), 'incorrect');
+	assert.equal(result(two, '(n/k)^2'), 'incorrect');
+	assert.equal(exerciseProblem(sequence('(-1)^n/n!')), null);
+	assert.match(exerciseProblem(value('n', { variables: ['n'], naturales: ['k'] })), /variables/);
+	assert.match(exerciseProblem(sequence('ln(-n)')), /naturales/);
+	assert.match(exerciseProblem(sequence('n', { constante: true })), /naturales/);
+});

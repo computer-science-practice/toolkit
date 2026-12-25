@@ -15,6 +15,7 @@
 //     ecuaciones: ["x + y = 1", "y - 2z = 0"]    # y cualesquiera con las mismas soluciones
 //     parametrica: ["1 + 2t", "-t", "t"]         # todas las soluciones, con los parámetros de `variables`
 //   variables: [x]        # si la respuesta es una expresión con variables, y en `ecuaciones` y `parametrica`
+//   naturales: [n]        # las variables que solo toman valores naturales: una sucesión, `(-1)^n/n!`
 //   complejo: true        # `i` es la unidad imaginaria (ver complex.js); con las formas `binomica` y `polar`
 //   angulo: true          # un `valor` que es un ángulo: en radianes o en grados (60°), salvo vueltas enteras
 //   condicion: ortonormal # lo que además cumple la `base`: ortogonal u ortonormal
@@ -49,6 +50,7 @@ export const mathExercise = z
 			})
 			.strict(),
 		variables: z.array(z.string().regex(/^[a-z]$/)).default([]),
+		naturales: z.array(z.string()).min(1).optional(),
 		forma: z.enum(FORMS).optional(),
 		constante: z.boolean().optional(),
 		complejo: z.boolean().optional(),

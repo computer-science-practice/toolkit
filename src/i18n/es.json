@@ -157,6 +157,7 @@
   "csp.mathAnswer.symbol.nthRoot": "Raíz n-ésima",
   "csp.mathAnswer.symbol.pi": "Número pi",
   "csp.mathAnswer.symbol.absolute": "Valor absoluto",
+  "csp.mathAnswer.symbol.factorial": "Factorial",
   "csp.mathAnswer.symbol.open": "Abrir paréntesis",
   "csp.mathAnswer.symbol.close": "Cerrar paréntesis",
   "csp.mathAnswer.symbol.separator": "Separar",

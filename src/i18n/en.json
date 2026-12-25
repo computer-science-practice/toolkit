@@ -157,6 +157,7 @@
   "csp.mathAnswer.symbol.nthRoot": "nth root",
   "csp.mathAnswer.symbol.pi": "Pi",
   "csp.mathAnswer.symbol.absolute": "Absolute value",
+  "csp.mathAnswer.symbol.factorial": "Factorial",
   "csp.mathAnswer.symbol.open": "Open parenthesis",
   "csp.mathAnswer.symbol.close": "Close parenthesis",
   "csp.mathAnswer.symbol.separator": "Separate",
