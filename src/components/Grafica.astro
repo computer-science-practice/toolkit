@@ -22,6 +22,7 @@ interface Vector { hasta: [number, number]; desde?: [number, number]; color?: nu
 interface Angulo { desde: number; hasta: number; centro?: [number, number]; radio?: number; color?: number; etiqueta?: string }
 interface Poligono { vertices: [number, number][]; color?: number; discontinuo?: boolean; vacio?: boolean }
 interface Area { f: Funcion; g?: Funcion; desde: number; hasta: number; color?: number }
+interface Suma { f: Funcion; desde: number; hasta: number; n: number; punto?: 'izquierda' | 'derecha' | 'medio' | 'inferior' | 'superior' | 'trapecio'; color?: number }
 interface Props {
 	descripcion: string;
 	x: [number, number];
@@ -33,6 +34,7 @@ interface Props {
 	verticales?: number[];
 	horizontales?: number[];
 	areas?: Area[];
+	sumas?: Suma[];
 	segmentos?: Segmento[];
 	vectores?: Vector[];
 	angulos?: Angulo[];

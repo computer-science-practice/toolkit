@@ -85,3 +85,18 @@ test('gráfica: espacio de miles desde 10 000 y margen para los números largos 
 	assert.ok(ejeY(grande) > ejeY(g(8)));
 	assert.equal(ejeY(g(8)), 28);
 });
+
+test('gráfica: rectángulos de una suma de Riemann', () => {
+	const suma = (punto, n = 4) => draw({ grafica: { descripcion: { es: 'Suma', en: 'Sum' }, x: [0, 4], y: [0, 16], curvas: [{ f: 'x^2' }], sumas: [{ f: 'x^2', desde: 0, hasta: 4, n, punto }] } });
+	const alturas = (html) => [...html.matchAll(/<polygon points="([^"]+)"/g)].map((m) => m[1].split(' ').map((p) => Number(p.split(',')[1])));
+	assert.equal(count(suma(), /<polygon/g), 4);
+	// Creciente: por la izquierda es la inferior y por la derecha la superior.
+	assert.deepEqual(alturas(suma('izquierda')), alturas(suma('inferior')));
+	assert.deepEqual(alturas(suma('derecha')), alturas(suma('superior')));
+	assert.notDeepEqual(alturas(suma('medio')), alturas(suma('izquierda')));
+	const [primero] = alturas(suma('trapecio'));
+	assert.ok(primero[1] > primero[2]);
+	assert.throws(() => suma('fuera'), /no existe/);
+	assert.throws(() => suma('medio', 0), /número de trozos/);
+	assert.throws(() => draw({ grafica: { descripcion: { es: 'Suma', en: 'Sum' }, x: [0, 1], y: [0, 9], sumas: [{ f: '1/x', desde: 0, hasta: 1, n: 2 }] } }), /no existe/);
+});

@@ -25,6 +25,10 @@
 // - `segmentos`: `{ desde: [x, y], hasta: [x, y], color?, etiqueta? }`, segmentos rectos.
 // - `radianes`: el eje X se numera en múltiplos de π/2 (con `paso` en radianes, p. ej. Math.PI / 2).
 // - `areas`: `{ f, g?, desde, hasta }` sombrea entre `f` y `g` (o el eje X) en ese intervalo.
+// - `sumas`: `{ f, desde, hasta, n, punto?, color? }`, los `n` rectángulos de una suma de Riemann, con la altura
+//   de la función en el extremo izquierdo de cada trozo (`punto: 'izquierda'`, por defecto), en el derecho
+//   (`derecha`) o en el centro (`medio`); la menor (`inferior`) o la mayor (`superior`) altura del trozo, o
+//   trapecios (`trapecio`).
 // - `pie`: texto bajo la gráfica, con fórmulas entre dólares.
 // - `ancho`: ancho del dibujo en unidades del SVG (480 por defecto); `compacta`: sin margen
 //   alrededor (para las opciones de un test).
@@ -71,7 +75,7 @@ let contador = 0;
 export function dibujarGrafica(props, lang) {
 	const {
 		descripcion, x: [x0, x1], y: [y0, y1], paso = [1, 1], marcas = [1, 1],
-		curvas = [], puntos = [], verticales = [], horizontales = [], areas = [], segmentos = [],
+		curvas = [], puntos = [], verticales = [], horizontales = [], areas = [], sumas = [], segmentos = [],
 		vectores = [], angulos = [], poligonos = [], igual = false, ejes: [nombreX, nombreY] = ['x', 'y'],
 		radianes = false, pie, ancho: anchoPedido = 480, compacta = false, numeros = true,
 	} = props;
@@ -163,6 +167,31 @@ export function dibujarGrafica(props, lang) {
 		return `M${arriba.join(' L')} L${abajo.join(' L')} Z`;
 	};
 
+	/** Los rectángulos (o trapecios) de una suma de Riemann, como polígonos. */
+	const suma = (/** @type {any} */ { f, desde, hasta, n, punto = 'izquierda', color }) => {
+		if (!Number.isInteger(n) || n < 1) fallo('una suma necesita el número de trozos, `n`');
+		const fn = funcion(f);
+		const ancho = (hasta - desde) / n;
+		const extremo = (/** @type {number} */ a, /** @type {(...v: number[]) => number} */ cual) =>
+			cual(...Array.from({ length: 201 }, (_, i) => fn(a + (ancho * i) / 200)));
+		/** @type {Record<string, (a: number) => [number, number]>} */
+		const alturas = {
+			izquierda: (a) => [fn(a), fn(a)],
+			derecha: (a) => [fn(a + ancho), fn(a + ancho)],
+			medio: (a) => [fn(a + ancho / 2), fn(a + ancho / 2)],
+			inferior: (a) => [extremo(a, Math.min), extremo(a, Math.min)],
+			superior: (a) => [extremo(a, Math.max), extremo(a, Math.max)],
+			trapecio: (a) => [fn(a), fn(a + ancho)],
+		};
+		const altura = alturas[punto] ?? fallo(`el punto "${punto}" de una suma no existe`);
+		return Array.from({ length: n }, (_, i) => {
+			const a = desde + i * ancho;
+			const [ya, yb] = altura(a);
+			if (!Number.isFinite(ya) || !Number.isFinite(yb)) fallo('una suma tiene un trozo donde la función no existe');
+			return { vertices: [[a, 0], [a, ya], [a + ancho, yb], [a + ancho, 0]], color };
+		});
+	};
+
 	const id = `grafica-${++contador}`;
 	const leyenda = curvas
 		.map((/** @type {any} */ curva, /** @type {number} */ i) => ({ ...curva, color: curva.color ?? i }))
@@ -233,6 +262,7 @@ export function dibujarGrafica(props, lang) {
 		...areas.map((/** @type {any} */ a) => `<path d="${area(a)}" class="area c${a.color ?? 0}" />`),
 		...verticales.map((/** @type {number} */ v) => linea({ class: 'guia', x1: px(v), x2: px(v), y1: margen, y2: abajo })),
 		...horizontales.map((/** @type {number} */ v) => linea({ class: 'guia', y1: py(v), y2: py(v), x1: izquierda, x2: derecha })),
+		...sumas.flatMap(suma).map(poligono),
 		...poligonos.map(poligono),
 		...segmentos.map((/** @type {any} */ s) =>
 			linea({ class: `segmento c${s.color ?? 0}`, x1: px(s.desde[0]), y1: py(s.desde[1]), x2: px(s.hasta[0]), y2: py(s.hasta[1]) }),
