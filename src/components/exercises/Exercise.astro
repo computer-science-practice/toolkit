@@ -10,7 +10,7 @@ import subjectTypes from 'virtual:csp/exercise-types';
 import figure from 'virtual:csp/figures';
 import { conceptHref, parseReference } from '../../concepts/links.js';
 import { renderInline, renderParagraphs } from '../../concepts/inline.js';
-import { nameOf } from '../../exercises/schema.js';
+import { OPEN_TYPES, nameOf } from '../../exercises/schema.js';
 import TestAnswer from './TestAnswer.astro';
 import ShortAnswer from './ShortAnswer.astro';
 
@@ -43,9 +43,11 @@ const practised = data.conceptos.map((reference: string) => {
 	return { href: conceptHref(reference, lang, subject.slug), label: local ? concepts.get(id).nombre[lang] : reference };
 });
 
+const open = OPEN_TYPES.includes(data.tipo);
 const messages = Object.fromEntries(
 	['correct', 'incorrect', 'empty', 'revealed', 'hintCount', 'unanswered', 'partial', 'graded'].map((key) => [key, t(`csp.exercise.${key}`)]),
 );
+if (open) messages.revealed = t('csp.writing.revealed');
 ---
 
 <csp-exercise
@@ -80,7 +82,7 @@ const messages = Object.fromEntries(
 		<Answer exercise={data} lang={lang} inline={inline} paragraphs={paragraphs} id={anchor} path={context.path} />
 
 		<div class="csp-exercise-actions not-content">
-			<button type="button" class="csp-exercise-check" data-action="check">{t('csp.exercise.check')}</button>
+			{!open && <button type="button" class="csp-exercise-check" data-action="check">{t('csp.exercise.check')}</button>}
 			{
 				data.pistas.length > 0 && (
 					<button type="button" data-action="hint">
@@ -88,7 +90,7 @@ const messages = Object.fromEntries(
 					</button>
 				)
 			}
-			<button type="button" data-action="solution">{t('csp.exercise.solution')}</button>
+			<button type="button" data-action="solution">{t(open ? 'csp.writing.example' : 'csp.exercise.solution')}</button>
 		</div>
 
 		<p class="csp-exercise-feedback" role="status" aria-live="polite"></p>
@@ -104,7 +106,7 @@ const messages = Object.fromEntries(
 		}
 
 		<section class="csp-exercise-explanation" hidden>
-			<h4>{t('csp.exercise.explanation')}</h4>
+			<h4>{t(open ? 'csp.writing.comments' : 'csp.exercise.explanation')}</h4>
 			<Fragment set:html={paragraphs(data.explicacion[lang])} />
 		</section>
 

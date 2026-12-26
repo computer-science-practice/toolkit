@@ -14,6 +14,8 @@ import programmingEs from './programming/i18n/es.json' with { type: 'json' };
 import { mathIntegration } from './math/index.js';
 import sqlEn from './sql/i18n/en.json' with { type: 'json' };
 import sqlEs from './sql/i18n/es.json' with { type: 'json' };
+import writingEn from './writing/i18n/en.json' with { type: 'json' };
+import writingEs from './writing/i18n/es.json' with { type: 'json' };
 import { pageItem, sectionItems } from './sidebar.js';
 import { CONCEPT_INDEX, GITHUB_ORG, PAGE_SECTIONS, PROJECT_NAME, SECTIONS, SITE, SUBJECT_MANIFEST, TEAM_ANCHOR } from './project.js';
 
@@ -47,6 +49,8 @@ const PROGRAMMING = {
 /** Lo que añade la opción `sql`. */
 const SQL_TYPE = '@computer-science-practice/toolkit/sql/Sql.astro';
 
+const WRITING_PATH = '@computer-science-practice/toolkit/writing';
+
 /**
  * @typedef {object} SubjectOptions
  * @property {string} slug Nombre del repositorio: español, minúsculas, sin tildes y con guiones.
@@ -70,6 +74,9 @@ const SQL_TYPE = '@computer-science-practice/toolkit/sql/Sql.astro';
  *   Los componentes de las páginas están en `programming/components/` y los programas, en `src/programs/`.
  * @property {boolean} [sql] El tipo de ejercicio `sql`: escribir SQL, que se ejecuta con PostgreSQL en el navegador
  *   (`@electric-sql/pglite`, que instala la asignatura). No sale en los exámenes.
+ * @property {boolean} [writing] El tipo de ejercicio `redactar`: escribir un texto, revisarlo con unos criterios y copiarlo
+ *   para que lo corrija una IA. No sale en los exámenes ni en la práctica rápida. También pone las figuras `{ texto: … }` y
+ *   su estilo, que usa el componente `writing/Texto.astro`.
  * @property {import('./sidebar.js').SubjectPart[]} [parts] Bloques en que se agrupan los temas en
  *   el menú (p. ej. "Lógica de enunciados" y "Lógica de predicados"). Las páginas `tema-<n>` de cada sección se reparten por
  *   bloques sin cambiar sus direcciones; las secciones sin temas no cambian.
@@ -82,7 +89,7 @@ const SQL_TYPE = '@computer-science-practice/toolkit/sql/Sql.astro';
  * Configuración completa de una asignatura: la usa su `astro.config.mjs`.
  * @param {SubjectOptions} options
  */
-export function defineSubject({ slug, name, description, headerControls, exerciseTypes = {}, notInExams = [], figures, calculator = false, programming = false, sql = false, parts = [], starlight: free = {}, astro = {} }) {
+export function defineSubject({ slug, name, description, headerControls, exerciseTypes = {}, notInExams = [], figures, calculator = false, programming = false, sql = false, writing = false, parts = [], starlight: free = {}, astro = {} }) {
 	if (programming) {
 		exerciseTypes = { ...PROGRAMMING.exerciseTypes, ...exerciseTypes };
 		notInExams = [...PROGRAMMING.notInExams, ...notInExams];
@@ -92,6 +99,11 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 		exerciseTypes = { sql: SQL_TYPE, ...exerciseTypes };
 		// Hay que pulsar "Ejecutar", y descarga PostgreSQL.
 		notInExams = ['sql', ...notInExams];
+	}
+	if (writing) {
+		exerciseTypes = { redactar: `${WRITING_PATH}/Writing.astro`, ...exerciseTypes };
+		notInExams = ['redactar', ...notInExams];
+		figures ??= `${WRITING_PATH}/figure.js`;
 	}
 	if (!SLUG_PATTERN.test(slug)) {
 		throw new Error(`slug "${slug}" no válido: minúsculas, sin tildes y con guiones.`);
@@ -114,7 +126,7 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 	const icon = existsSync(resolve(publicDir, 'favicon.svg')) ? 'favicon.svg' : undefined;
 	const touchIcon = existsSync(resolve(publicDir, 'apple-touch-icon.png'));
 
-	const subject = { slug, name, description, icon, hasHeaderControls: Boolean(headerControls), calculator, notInExams, sections: SECTIONS, parts, teamAnchor: TEAM_ANCHOR, repository: `https://github.com/${GITHUB_ORG}/${slug}` };
+	const subject = { slug, name, description, icon, hasHeaderControls: Boolean(headerControls), calculator, notInExams, notInQuick: writing ? ['redactar'] : [], sections: SECTIONS, parts, teamAnchor: TEAM_ANCHOR, repository: `https://github.com/${GITHUB_ORG}/${slug}` };
 
 	return defineConfig({
 		...astro,
@@ -140,6 +152,7 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 					'@computer-science-practice/toolkit/styles/motion.css',
 					'@computer-science-practice/toolkit/styles/concepts.css',
 					'@computer-science-practice/toolkit/styles/math.css',
+					...(writing ? ['@computer-science-practice/toolkit/styles/writing.css'] : []),
 					...(free.customCss ?? []),
 				],
 				defaultLocale: 'root',
@@ -160,7 +173,7 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 					Footer: '@computer-science-practice/toolkit/components/Footer.astro',
 					MobileMenuFooter: '@computer-science-practice/toolkit/components/MobileMenuFooter.astro',
 				},
-				plugins: [...(free.plugins ?? []), translations({ programming, sql })],
+				plugins: [...(free.plugins ?? []), translations({ programming, sql, writing })],
 			}),
 			subjectManifest(),
 			conceptPages(),
@@ -207,15 +220,15 @@ function straightQuotes() {
 	};
 }
 
-/** Textos de la interfaz del toolkit, disponibles en los componentes con `Astro.locals.t`. @param {{ programming: boolean; sql: boolean }} options */
-function translations({ programming, sql }) {
+/** Textos de la interfaz del toolkit, disponibles en los componentes con `Astro.locals.t`. @param {{ programming: boolean; sql: boolean; writing: boolean }} options */
+function translations({ programming, sql, writing }) {
 	return {
 		name: '@computer-science-practice/toolkit',
 		hooks: {
 			'i18n:setup'(/** @type {any} */ { injectTranslations }) {
 				injectTranslations({
-					es: { ...es, ...(programming ? programmingEs : {}), ...(sql ? sqlEs : {}) },
-					en: { ...en, ...(programming ? programmingEn : {}), ...(sql ? sqlEn : {}) },
+					es: { ...es, ...(programming ? programmingEs : {}), ...(sql ? sqlEs : {}), ...(writing ? writingEs : {}) },
+					en: { ...en, ...(programming ? programmingEn : {}), ...(sql ? sqlEn : {}), ...(writing ? writingEn : {}) },
 				});
 			},
 			'config:setup'() {},

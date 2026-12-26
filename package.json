@@ -40,6 +40,8 @@
     "./programming/*": "./src/programming/*",
     "./sql": "./src/sql/schema.js",
     "./sql/*": "./src/sql/*",
+    "./writing": "./src/writing/schema.js",
+    "./writing/*": "./src/writing/*",
     "./calculator": "./src/calculator/engine.js"
   },
   "files": [

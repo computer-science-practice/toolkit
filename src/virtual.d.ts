@@ -7,6 +7,7 @@ declare module 'virtual:csp/subject' {
 		hasHeaderControls: boolean;
 		calculator: boolean;
 		notInExams: string[];
+		notInQuick: string[];
 		sections: readonly string[];
 		parts: { label: { es: string; en: string }; topics: number[] }[];
 		repository: string;

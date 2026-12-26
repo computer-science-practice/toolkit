@@ -69,6 +69,9 @@ export function exerciseSchema(types = []) {
 	return z.discriminatedUnion('tipo', [testExercise, shortAnswerExercise, ...types]);
 }
 
+/** Tipos que la web no corrige: se escriben y se comparan con un ejemplo, sin "Comprobar". */
+export const OPEN_TYPES = /** @type {readonly string[]} */ (['redactar']);
+
 /** Cargador de los ejercicios: `src/content/ejercicios/<tema>/<id>.yaml`. */
 export function exercisesLoader() {
 	return glob({ pattern: '*/*.{yaml,yml}', base: `./${EXERCISES_DIR}` });
@@ -95,6 +98,8 @@ const perLevel = z
 export const topicSchema = z
 	.object({
 		practica: perLevel,
+		/** Cuántos de escribir (`redactar`) salen en su propia lista (`<ExerciseList escribir />`). */
+		escribir: perLevel.optional(),
 		/** Examen: cuántas preguntas de cada nivel del tema y cuántas de temas anteriores. */
 		examen: perLevel.extend({ anteriores: z.number().int().min(0).default(0) }).optional(),
 	})

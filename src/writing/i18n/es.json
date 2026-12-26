@@ -1,0 +1,16 @@
+{
+  "csp.writing.source": "Texto de partida",
+  "csp.writing.label": "Tu texto",
+  "csp.writing.privacy": "Lo que escribes se queda en tu navegador: no se envía a ningún sitio.",
+  "csp.writing.count": "{count} palabras. Se piden entre {min} y {max}.",
+  "csp.writing.review": "Revísalo tú primero",
+  "csp.writing.copy": "Copiar para la IA",
+  "csp.writing.copied": "Copiado: el encargo, los criterios y tu texto. Pégalo en la IA que uses.",
+  "csp.writing.empty": "Escribe tu texto antes de copiarlo.",
+  "csp.writing.manual": "El navegador no ha dejado copiarlo. Selecciona este texto y cópialo tú:",
+  "csp.writing.warning": "La IA se puede equivocar: comprueba lo que te diga. No pongas datos personales reales.",
+  "csp.writing.example": "Ver un ejemplo",
+  "csp.writing.exampleTitle": "Una respuesta posible",
+  "csp.writing.revealed": "Este es un ejemplo comentado. El tuyo puede ser distinto e igual de bueno.",
+  "csp.writing.comments": "Por qué funciona"
+}

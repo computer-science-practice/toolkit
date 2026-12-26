@@ -19,7 +19,7 @@ import Exercise from './exercises/Exercise.astro';
 const t = (key: string) => Astro.locals.t(key as any) as string;
 const locale = Astro.locals.starlightRoute.locale;
 const concepts = new Map((await getCollection('conceptos')).map((entry) => [entry.id, entry.data]));
-const all = await getCollection('ejercicios');
+const all = (await getCollection('ejercicios')).filter((exercise) => !subject.notInQuick.includes(exercise.data.tipo));
 const storage = `csp-practica-rapida:${subject.slug}`;
 const levels = DIFFICULTIES.filter((level) => all.some((exercise) => exercise.data.dificultad === level));
 const messages = Object.fromEntries(['loading', 'loadError'].map((key) => [key, t(`csp.quick.${key}`)]));

@@ -11,28 +11,31 @@
 // estilos y los scripts de cada tipo de respuesta.
 import { getCollection } from 'astro:content';
 import subject from 'virtual:csp/subject';
-import { DIFFICULTIES, EXERCISE_FRAGMENTS, examAnchor, topicOf } from '../exercises/schema.js';
+import { DIFFICULTIES, EXERCISE_FRAGMENTS, OPEN_TYPES, examAnchor, topicOf } from '../exercises/schema.js';
 import Calculator from './Calculator.astro';
 import Exercise from './exercises/Exercise.astro';
 
 interface Props {
 	/** Carpeta del tema en `src/content/ejercicios/`. */
 	tema: string;
+	/** Solo los de escribir (campo `escribir` de la configuración); sin esto, solo los que se corrigen solos. */
+	escribir?: boolean;
 }
 
-const { tema } = Astro.props;
+const { tema, escribir = false } = Astro.props;
 const t = (key: string) => Astro.locals.t(key as any) as string;
 
 const concepts = new Map((await getCollection('conceptos')).map((entry) => [entry.id, entry.data]));
 const exercises = (await getCollection('ejercicios'))
-	.filter((exercise) => topicOf(exercise.id) === tema)
+	.filter((exercise) => topicOf(exercise.id) === tema && OPEN_TYPES.includes(exercise.data.tipo) === escribir)
 	.sort(
 		(a, b) =>
 			DIFFICULTIES.indexOf(a.data.dificultad) - DIFFICULTIES.indexOf(b.data.dificultad) || a.id.localeCompare(b.id),
 	);
 const topic = (await getCollection('temas')).find((entry) => entry.id === tema);
-const counts: Record<string, number> = topic
-	? topic.data.practica
+const chosen = escribir ? topic?.data.escribir : topic?.data.practica;
+const counts: Record<string, number> = chosen
+	? chosen
 	: Object.fromEntries(DIFFICULTIES.map((level) => [level, exercises.length]));
 const levels = DIFFICULTIES.filter(
 	(level) => counts[level] > 0 && exercises.some((exercise) => exercise.data.dificultad === level),

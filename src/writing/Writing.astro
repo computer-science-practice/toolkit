@@ -1,0 +1,200 @@
+---
+// Escribir un texto: caja con contador de palabras, lista para revisarse y "Copiar para la IA". No se corrige aquí ni se
+// envía nada: `check()` no da ningún resultado y "Ver un ejemplo" (el botón de la solución) enseña una respuesta.
+import { correctionPrompt } from './prompt.js';
+import { textHtml } from './text.js';
+
+interface Props {
+	exercise: any;
+	lang: 'es' | 'en';
+	id: string;
+	inline: (text: string) => string;
+}
+
+const { exercise, lang, id, inline } = Astro.props;
+const t = (key: string) => Astro.locals.t(key as any) as string;
+const { min, max } = exercise.extension;
+const messages = Object.fromEntries(['copied', 'empty'].map((key) => [key, t(`csp.writing.${key}`)]));
+const count = t('csp.writing.count').replace('{min}', String(min)).replace('{max}', String(max));
+---
+
+<csp-writing
+	data-csp-answer
+	data-prompt={correctionPrompt(exercise, lang)}
+	data-count={count}
+	data-messages={JSON.stringify(messages)}
+>
+	{exercise.partida && <Fragment set:html={textHtml(exercise.partida, { title: t('csp.writing.source'), lang: exercise.idioma })} />}
+	<div class="csp-writing-box not-content">
+		<label for={`${id}-texto`}>{t('csp.writing.label')}</label>
+		<textarea id={`${id}-texto`} rows={Math.min(16, Math.max(4, Math.ceil(max / 11)))} lang={exercise.idioma} aria-describedby={`${id}-cuenta ${id}-privado`}></textarea>
+		<p id={`${id}-cuenta`} class="csp-writing-count">{count.replace('{count}', '0')}</p>
+		<p id={`${id}-privado`} class="csp-writing-note">{t('csp.writing.privacy')}</p>
+	</div>
+	<fieldset class="csp-writing-review not-content">
+		<legend>{t('csp.writing.review')}</legend>
+		{
+			exercise.criterios.map((criterion: { es: string; en: string }) => (
+				<label>
+					<input type="checkbox" />
+					<span set:html={inline(criterion[lang])} />
+				</label>
+			))
+		}
+	</fieldset>
+	<div class="csp-writing-ai not-content">
+		<button type="button" class="csp-writing-copy">{t('csp.writing.copy')}</button>
+		<p class="csp-writing-note">{t('csp.writing.warning')}</p>
+		<p class="csp-writing-status" role="status" aria-live="polite"></p>
+		<div class="csp-writing-manual" hidden>
+			<label for={`${id}-copia`}>{t('csp.writing.manual')}</label>
+			<textarea id={`${id}-copia`} rows="6" readonly></textarea>
+		</div>
+	</div>
+	<div class="csp-writing-example" hidden set:html={textHtml(exercise.ejemplo, { title: t('csp.writing.exampleTitle'), lang: exercise.idioma })} />
+</csp-writing>
+
+<script>
+	import { fillPrompt } from './prompt.js';
+	import { countWords } from './text.js';
+
+	class Writing extends HTMLElement {
+		field = this.querySelector('.csp-writing-box textarea') as HTMLTextAreaElement;
+		counter = this.querySelector('.csp-writing-count') as HTMLElement;
+		status = this.querySelector('.csp-writing-status') as HTMLElement;
+		manual = this.querySelector('.csp-writing-manual') as HTMLElement;
+		messages: Record<string, string> = JSON.parse(this.dataset.messages ?? '{}');
+
+		connectedCallback() {
+			this.field.addEventListener('input', () => {
+				this.counter.textContent = (this.dataset.count ?? '').replace('{count}', String(countWords(this.field.value)));
+				this.status.textContent = '';
+				this.manual.hidden = true;
+			});
+			this.querySelector('.csp-writing-copy')?.addEventListener('click', () => this.copy());
+		}
+
+		async copy() {
+			this.manual.hidden = true;
+			if (!this.field.value.trim()) {
+				this.status.textContent = this.messages.empty;
+				this.field.focus();
+				return;
+			}
+			const prompt = fillPrompt(this.dataset.prompt ?? '', this.field.value);
+			try {
+				await navigator.clipboard.writeText(prompt);
+				this.status.textContent = this.messages.copied;
+			} catch {
+				const box = this.manual.querySelector('textarea') as HTMLTextAreaElement;
+				box.value = prompt;
+				this.status.textContent = '';
+				this.manual.hidden = false;
+				box.focus();
+				box.select();
+			}
+		}
+
+		check() {
+			return null;
+		}
+
+		reveal() {
+			(this.querySelector('.csp-writing-example') as HTMLElement).hidden = false;
+		}
+	}
+
+	customElements.define('csp-writing', Writing);
+</script>
+
+<style>
+	csp-writing {
+		display: block;
+		margin-top: 1rem;
+	}
+
+	.csp-writing-box,
+	.csp-writing-ai,
+	.csp-writing-manual {
+		display: grid;
+		gap: 0.4rem;
+	}
+
+	.csp-writing-box {
+		margin-top: 1rem;
+	}
+
+	.csp-writing-manual[hidden],
+	.csp-writing-status:empty {
+		display: none;
+	}
+
+	csp-writing textarea {
+		width: 100%;
+		padding: 0.6rem 0.75rem;
+		font: inherit;
+		line-height: 1.6;
+		color: var(--sl-color-white);
+		background: var(--sl-color-black);
+		border: 1px solid var(--sl-color-gray-4);
+		border-radius: 0.5rem;
+		resize: vertical;
+	}
+
+	csp-writing textarea:focus-visible {
+		outline: 2px solid var(--sl-color-text-accent);
+		outline-offset: 1px;
+	}
+
+	.csp-writing-count,
+	.csp-writing-note,
+	.csp-writing-status {
+		margin: 0;
+		font-size: var(--sl-text-sm);
+	}
+
+	.csp-writing-note {
+		color: var(--sl-color-gray-3);
+	}
+
+	.csp-writing-status {
+		font-weight: 600;
+	}
+
+	.csp-writing-review {
+		display: grid;
+		gap: 0.4rem;
+		margin-block: 1rem;
+		padding: 0.75rem 1rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.5rem;
+	}
+
+	.csp-writing-review legend {
+		padding-inline: 0.4rem;
+		font-weight: 600;
+	}
+
+	.csp-writing-review label {
+		display: flex;
+		gap: 0.6rem;
+		align-items: baseline;
+		cursor: pointer;
+	}
+
+	.csp-writing-copy {
+		justify-self: start;
+		padding: 0.4rem 0.9rem;
+		font: inherit;
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-black);
+		background: var(--sl-color-text-accent);
+		border: 1px solid var(--sl-color-text-accent);
+		border-radius: 0.5rem;
+		cursor: pointer;
+	}
+
+	.csp-writing-example {
+		margin-top: 1rem;
+	}
+</style>

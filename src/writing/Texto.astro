@@ -1,0 +1,15 @@
+---
+// Texto de ejemplo del temario, en un recuadro:
+//   <Texto titulo="Correo" texto={"Hola, Irene:\n\n…"} />
+// El texto está en español en las dos versiones de la web, si no se dice otra cosa (`idioma`).
+import { textHtml } from './text.js';
+
+interface Props {
+	texto: string;
+	titulo?: string;
+	idioma?: 'es' | 'en';
+}
+const { texto, titulo, idioma } = Astro.props;
+---
+
+<Fragment set:html={textHtml(texto, { title: titulo, lang: idioma })} />

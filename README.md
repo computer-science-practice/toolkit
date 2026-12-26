@@ -493,6 +493,25 @@ ejercicios: defineCollection({ loader: exercisesLoader(), schema: exerciseSchema
 Los campos están en `src/sql/schema.js`. Lo corrige `src/sql/run.js`, que usan también los generadores: `problema()`
 comprueba que la solución vale y que se rechazan las respuestas equivocadas.
 
+## Escribir textos
+
+Con `writing: true` en `defineSubject`, para una asignatura que enseña a escribir:
+
+- El tipo de ejercicio `redactar`, que la web no corrige. Lleva una caja con contador de palabras (nada sale del
+  navegador), los criterios como lista para revisarse, "Copiar para la IA", que copia el encargo, los criterios y el
+  texto con las instrucciones para corregirlo (`src/writing/prompt.js`), y un ejemplo comentado. No sale en los exámenes ni
+  en la práctica rápida. Los campos están en `src/writing/schema.js`, y se añade en `src/content.config.ts` con
+  `exerciseSchema([writingExercise])`, de `@computer-science-practice/toolkit/writing`.
+- `<ExerciseList tema="tema-1" escribir />`, la lista de los de escribir, aparte de los que se corrigen solos; cuántos
+  salen, en el campo `escribir` de la configuración del tema.
+- Los textos de ejemplo en un recuadro: en el temario, `<Texto titulo="Correo" texto={"…"} />`
+  (`writing/Texto.astro`), y en los ejercicios, `figura: { texto: "…", titulo: { es: …, en: … } }`.
+
+## Plantillas
+
+Sección común, después de las tablas: un enlace en el menú que sale si la asignatura tiene `plantillas.mdx` (y
+`en/plantillas.mdx`). Es para documentos descargables, que van en `public/`.
+
 ## Proyectos
 
 Sección común, después del examen final: un enlace en el menú que sale si la asignatura tiene

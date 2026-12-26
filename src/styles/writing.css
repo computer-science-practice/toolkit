@@ -1,0 +1,32 @@
+/* Textos de ejemplo: un correo, un acta, un párrafo (ver `writing/text.js`). La carga la opción `writing`. */
+.csp-text {
+	margin: 1rem 0;
+	border: 1px solid var(--sl-color-gray-5);
+	border-inline-start: 3px solid var(--sl-color-text-accent);
+	border-radius: 0.5rem;
+	background: var(--sl-color-bg-nav);
+}
+
+.csp-text figcaption {
+	padding: 0.4rem 1rem;
+	font-size: var(--sl-text-sm);
+	font-weight: 600;
+	color: var(--sl-color-gray-2);
+	border-bottom: 1px solid var(--sl-color-gray-5);
+}
+
+.csp-text blockquote {
+	margin: 0;
+	padding: 0.75rem 1rem;
+	border: 0;
+	overflow-wrap: anywhere;
+}
+
+.csp-text p {
+	margin: 0;
+	line-height: 1.65;
+}
+
+.csp-text p + p {
+	margin-top: 0.75rem;
+}

@@ -1,0 +1,16 @@
+{
+  "csp.writing.source": "Source text",
+  "csp.writing.label": "Your text",
+  "csp.writing.privacy": "What you write stays in your browser: it is not sent anywhere.",
+  "csp.writing.count": "{count} words. You are asked for between {min} and {max}.",
+  "csp.writing.review": "Check it yourself first",
+  "csp.writing.copy": "Copy for the AI",
+  "csp.writing.copied": "Copied: the task, the criteria and your text. Paste it into the AI you use.",
+  "csp.writing.empty": "Write your text before copying it.",
+  "csp.writing.manual": "The browser did not allow copying. Select this text and copy it yourself:",
+  "csp.writing.warning": "The AI can be wrong: check what it tells you. Do not include real personal data.",
+  "csp.writing.example": "See an example",
+  "csp.writing.exampleTitle": "A possible answer",
+  "csp.writing.revealed": "This is an example with comments. Yours can be different and just as good.",
+  "csp.writing.comments": "Why it works"
+}
