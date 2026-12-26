@@ -36,7 +36,7 @@
   "csp.digital.cpu.phase.0": "Ciclo {cycles}. Ahora toca la búsqueda: leer la instrucción que señala PC.",
   "csp.digital.cpu.phase.1": "Ciclo {cycles}. Ahora toca la descodificación de {ir}.",
   "csp.digital.cpu.phase.2": "Ciclo {cycles}. Ahora toca la ejecución de {ir}.",
-  "csp.digital.cpu.halted": "El programa ha terminado: {steps} instrucciones, {cycles} ciclos.",
+  "csp.digital.cpu.halted": "El programa ha terminado. Instrucciones: {steps}. Ciclos: {cycles}.",
   "csp.digital.cpu.endless": "Se han ejecutado {steps} instrucciones y el programa no se para. ¿Falta un HALT o el bucle no acaba nunca?",
   "csp.digital.cpu.line": "Línea {line}: ",
   "csp.digital.cpu.error.instruction": "no existe la instrucción \"{detail}\".",

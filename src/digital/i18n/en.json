@@ -36,7 +36,7 @@
   "csp.digital.cpu.phase.0": "Cycle {cycles}. Next comes the fetch: reading the instruction that PC points to.",
   "csp.digital.cpu.phase.1": "Cycle {cycles}. Next comes the decoding of {ir}.",
   "csp.digital.cpu.phase.2": "Cycle {cycles}. Next comes the execution of {ir}.",
-  "csp.digital.cpu.halted": "The program has finished: {steps} instructions, {cycles} cycles.",
+  "csp.digital.cpu.halted": "The program has finished. Instructions: {steps}. Cycles: {cycles}.",
   "csp.digital.cpu.endless": "{steps} instructions have been executed and the program does not stop. Is a HALT missing, or does the loop never end?",
   "csp.digital.cpu.line": "Line {line}: ",
   "csp.digital.cpu.error.instruction": "there is no instruction \"{detail}\".",
