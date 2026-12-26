@@ -44,19 +44,20 @@ export function drawStates(diagram, lang) {
 	/** @type {number[][]} */
 	const boxes = list.map((m) => [m.x - R, m.y - R, m.x + R, m.y + R]);
 	const overlap = (/** @type {number[]} */ a, /** @type {number[]} */ b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+	const start = diagram.inicial === false ? null : nodes.get(diagram.inicial ?? ids[0]);
 	/** @type {number[][]} Puntos de las curvas, para que las etiquetas no caigan encima de otra flecha. */
 	const inked = [];
 	const curves = arcs.map((a) => {
 		const w = textWidth(a.text, { size: 13 }) + 4;
 		if (a.s === a.t) {
-			// El lazo, hacia fuera del grafo, por donde no haya más flechas.
+			// El lazo, hacia fuera del grafo, por donde no haya más flechas ni la de comienzo, que entra por la izquierda.
 			const others = arcs.filter((b) => b !== a && (b.s === a.s || b.t === a.s)).map((b) => (b.s === a.s ? b.t : b.s));
 			let best = 0;
 			let gap = -1;
 			for (let k = 0; k < 24; k++) {
 				const angle = (k * Math.PI) / 12;
 				const away = Math.min(Math.PI, ...others.map((o) => Math.abs(Math.atan2(Math.sin(angle - Math.atan2(o.y - a.s.y, o.x - a.s.x)), Math.cos(angle - Math.atan2(o.y - a.s.y, o.x - a.s.x))))));
-				const outward = Math.cos(angle - Math.atan2(a.s.y - center.y, a.s.x - center.x)) * 0.6 + (k % 6 === 0 ? 0.15 : 0);
+				const outward = Math.cos(angle - Math.atan2(a.s.y - center.y, a.s.x - center.x)) * 0.6 + (k % 6 === 0 ? 0.15 : 0) - (a.s === start && Math.cos(angle) < -0.5 ? 2 : 0);
 				if (away + outward > gap) [best, gap] = [angle, away + outward];
 			}
 			const point = (/** @type {number} */ angle, /** @type {number} */ d) => [a.s.x + Math.cos(angle) * d, a.s.y + Math.sin(angle) * d];
@@ -90,7 +91,6 @@ export function drawStates(diagram, lang) {
 	});
 	for (const curve of curves) for (let t = 0.05; t < 1; t += 0.05) inked.push(curve.at(t));
 	let [minX, minY] = [Math.min(...boxes.map((b) => b[0])), Math.min(...boxes.map((b) => b[1]))];
-	const start = diagram.inicial === false ? null : nodes.get(diagram.inicial ?? ids[0]);
 	if (start) {
 		boxes.push([start.x - R - 40, start.y - 8, start.x - R, start.y + 8]);
 		minX = Math.min(minX, start.x - R - 40);
