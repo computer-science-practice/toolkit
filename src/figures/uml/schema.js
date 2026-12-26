@@ -39,7 +39,8 @@ const classSchema = z.strictObject({
 			z.union([
 				// De dos entidades, o de una consigo misma. `m`: las multiplicidades, en el orden de `de` y `a`.
 				// `flecha`: hacia qué extremo se puede navegar. Una `dependencia` va discontinua, con flecha hacia `a`.
-				z.strictObject({ de: z.string(), a: z.string(), m: z.tuple([z.string(), z.string()]).optional(), nombre: z.string().optional(), roles: z.tuple([z.string(), z.string()]).optional(), tipo: z.enum(['composicion', 'agregacion', 'dependencia']).optional(), flecha: z.enum(['a', 'de', 'ambas']).optional(), asociativa: z.string().optional(), codo: z.literal('v').optional() }),
+				// `codo`, cuando no comparten fila ni columna: `v` sale en vertical; `derecha` rodea las cajas por ese lado.
+				z.strictObject({ de: z.string(), a: z.string(), m: z.tuple([z.string(), z.string()]).optional(), nombre: z.string().optional(), roles: z.tuple([z.string(), z.string()]).optional(), tipo: z.enum(['composicion', 'agregacion', 'dependencia']).optional(), flecha: z.enum(['a', 'de', 'ambas']).optional(), asociativa: z.string().optional(), codo: z.enum(['v', 'derecha']).optional() }),
 				// De tres o más, con un rombo en `en`.
 				z.strictObject({ entre: z.array(z.strictObject({ entidad: z.string(), m: z.string(), rol: z.string().optional(), codo: z.literal('v').optional() })), en: place, nombre: z.string().optional(), asociativa: z.string().optional() }),
 			]),

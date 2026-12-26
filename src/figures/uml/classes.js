@@ -191,6 +191,25 @@ export function drawDiagram(diagram, lang) {
 			e.segment = [[right - 34, up], [out, up]];
 			continue;
 		}
+		if (e.elbow === 'derecha') {
+			// Rodea por la derecha las cajas que haya entre las dos (el todo de un objeto compuesto con su clase general).
+			const [lo, hi] = [Math.min(a.at[1], b.at[1]), Math.max(a.at[1], b.at[1])];
+			const near = Math.max(...all.filter((n) => n.at[1] >= lo && n.at[1] <= hi).map((n) => n.x + n.w));
+			const out = near + 24 + skip + textWidth(e.ma ?? '', { size: 13 });
+			const p = [a.x + a.w, a.cy];
+			const q = [b.x + b.w, b.cy];
+			line([p, [out, p[1]], [out, q[1]], q], dash(e));
+			end(p, [1, 0], e.ma, e.ra, skip);
+			end(q, [1, 0], e.mb, e.rb, skipB);
+			if (e.type) rhombus(p, [1, 0], e.type);
+			if (e.arrows?.de) arrow(p, [1, 0]);
+			if (e.arrows?.a) arrow(q, [1, 0]);
+			label(e.name, out + 8, (p[1] + q[1]) / 2 + 4);
+			maxX = Math.max(maxX, out);
+			e.mid = [out, (p[1] + q[1]) / 2];
+			e.segment = [[out, p[1]], [out, q[1]]];
+			continue;
+		}
 		const shift = (e.offset ?? 0) * (e.spread ?? 46);
 		if (a.at[1] === b.at[1]) {
 			const d = a.cx < b.cx ? 1 : -1;

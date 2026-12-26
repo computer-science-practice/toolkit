@@ -323,6 +323,8 @@ datos), dibuja lo de la orientación a objetos:
 - En las relaciones, `flecha` (navegabilidad hacia `a`, `de` o `ambas`), `tipo: dependencia` y
   multiplicidades opcionales; en las jerarquías, `realizacion: true` (una interfaz y quien la
   implementa).
+- `codo: derecha` en una relación la lleva por la derecha de las cajas: un compuesto que contiene elementos de su
+  clase general, sin cruzar a sus hermanas.
 
 Con `tipo`, otros diagramas:
 

@@ -73,6 +73,19 @@ test('la navegabilidad se dice y se dibuja con punta de flecha', () => {
 	assert.equal(arrows('ambas') - arrows('a'), 1);
 });
 
+test('una relación con codo a la derecha rodea las cajas', () => {
+	const lote = {
+		entidades: { producto: { nombre: 'Producto', en: [0, 0] }, suelto: { nombre: 'Suelto', en: [0, 1] }, lote: { nombre: 'Lote', en: [1, 1] } },
+		relaciones: [{ de: 'lote', a: 'producto', tipo: 'agregacion', codo: 'derecha', m: ['1', '*'], nombre: 'contiene' }],
+		jerarquias: [{ general: 'producto', especificas: ['suelto', 'lote'] }],
+	};
+	assert.ok(diagramSchema.safeParse(lote).success);
+	const { svg, width } = drawDiagram(lote, 'es');
+	const boxes = [...svg.matchAll(/<rect[^>]* x="([\d.]+)"[^>]* width="([\d.]+)"/g)].map((m) => Number(m[1]) + Number(m[2]));
+	const line = [...svg.matchAll(/<polyline class="uml-line" points="([^"]+)"/g)].map((m) => m[1].split(' ').map((p) => p.split(',').map(Number))).find((p) => p.length === 4 && p[1][0] === p[2][0]);
+	assert.ok(line && line[1][0] > Math.max(...boxes) && line[1][0] < width);
+});
+
 test('un objeto lleva el nombre subrayado y una clase parametrizada, su parámetro', () => {
 	const { svg, text } = drawDiagram({ entidades: { ana: { nombre: 'ana: Persona', en: [0, 0], objeto: true, atributos: ['nombre = "Ana"'] }, lista: { nombre: 'Lista', en: [1, 0], parametros: 'T' } } }, 'es');
 	assert.match(svg, /class="uml-name uml-static"[^>]*>ana: Persona</);
