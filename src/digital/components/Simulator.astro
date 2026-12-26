@@ -1,0 +1,73 @@
+---
+// El simulador del procesador inventado: el editor, los botones, los registros y la memoria. Se usa en la página
+// "Simulador" y en los ejercicios de escribir un programa.
+//
+//   <Simulator ejemplos={[{ nombre: 'Sumar dos números', codigo: '…' }]} />
+import '../../styles/digital-exercises.css';
+import es from '../i18n/es.json';
+import { pickTexts } from '../texts.js';
+
+interface Props {
+	/** Programa del principio; si hay ejemplos, el primero. */
+	codigo?: string;
+	ejemplos?: { nombre: string; codigo: string }[];
+	id?: string;
+}
+
+const { ejemplos = [], codigo = ejemplos[0]?.codigo ?? '', id = 'simulador' } = Astro.props;
+const t = (key: string) => Astro.locals.t(key as any) as string;
+const say = (key: string) => t(`csp.digital.${key}`);
+const keys = Object.keys(es).map((key) => key.replace('csp.digital.', '')).filter((key) => key.startsWith('cpu.'));
+const source = codigo.replace(/\s+$/, '');
+---
+
+<csp-simulator class="dig-simulador not-content" data-texts={pickTexts(t, keys)} data-examples={ejemplos.length ? JSON.stringify(ejemplos.map((e) => e.codigo.trimEnd())) : undefined}>
+	{
+		ejemplos.length > 1 && (
+			<p class="dig-ejemplos">
+				<label for={`${id}-ejemplo`}>{say('cpu.example')}</label>
+				<select id={`${id}-ejemplo`} autocomplete="off">
+					{ejemplos.map((e, i) => (
+						<option value={i}>{e.nombre}</option>
+					))}
+				</select>
+			</p>
+		)
+	}
+	<label for={`${id}-programa`}>{say('cpu.program')}</label>
+	<div class="dig-editor">
+		<pre data-part="lines" aria-hidden="true"></pre>
+		<textarea id={`${id}-programa`} class="dig-mono" rows={Math.min(24, Math.max(10, source.split('\n').length + 3))} spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" set:text={source} />
+	</div>
+	<div class="dig-botones">
+		<button type="button" data-run="run">{say('cpu.run')}</button>
+		<button type="button" data-run="step">{say('cpu.step')}</button>
+		<button type="button" data-run="cycle">{say('cpu.cycle')}</button>
+		<button type="button" data-run="reset">{say('cpu.reset')}</button>
+	</div>
+	<p class="dig-mensaje" data-part="message" role="status" aria-live="polite"></p>
+	<div class="dig-estado-cpu" data-part="state" hidden>
+		<table>
+			<caption>{say('cpu.registers')}</caption>
+			<thead>
+				<tr><th scope="col">{say('cpu.name')}</th><th scope="col">{say('cpu.hex')}</th><th scope="col">{say('cpu.decimal')}</th></tr>
+			</thead>
+			<tbody data-part="registers"></tbody>
+		</table>
+		<div class="dig-memoria" tabindex="0" role="group" aria-label={say('cpu.memory')}>
+			<table>
+				<caption>{say('cpu.memory')}</caption>
+				<thead>
+					<tr><th scope="col">{say('cpu.address')}</th><th scope="col">{say('cpu.label')}</th><th scope="col">{say('cpu.hex')}</th><th scope="col">{say('cpu.meaning')}</th></tr>
+				</thead>
+				<tbody data-part="memory"></tbody>
+			</table>
+		</div>
+	</div>
+</csp-simulator>
+
+<script>
+	import { Simulator } from '../simulator.js';
+
+	if (!customElements.get('csp-simulator')) customElements.define('csp-simulator', Simulator);
+</script>

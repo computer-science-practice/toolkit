@@ -1,0 +1,285 @@
+/* Respuestas de los ejercicios de circuitos (digital/components) y el simulador del procesador. */
+.dig-respuesta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem 0.75rem;
+	align-items: center;
+	margin-top: 1rem;
+}
+
+csp-assembly.dig-respuesta {
+	display: block;
+}
+
+.dig-mono {
+	font-family: var(--__sl-font-mono);
+}
+
+.dig-campo {
+	max-width: 100%;
+	padding: 0.4rem 0.75rem;
+	font-size: var(--sl-text-base);
+	color: var(--sl-color-white);
+	background: var(--sl-color-black);
+	border: 1px solid var(--sl-color-gray-4);
+	border-radius: 0.5rem;
+}
+
+.dig-campo:focus-visible,
+.dig-tabla input:focus-visible,
+.dig-simulador :is(textarea, select, button):focus-visible {
+	outline: 2px solid var(--sl-color-text-accent);
+	outline-offset: 1px;
+}
+
+.dig-leido,
+.dig-ayuda {
+	flex-basis: 100%;
+	margin: 0;
+	font-size: var(--sl-text-sm);
+	color: var(--sl-color-gray-2);
+}
+
+.dig-formula {
+	font-size: var(--sl-text-base);
+	color: var(--sl-color-white);
+}
+
+.logic-not {
+	border-top: 1.5px solid currentColor;
+	padding-top: 1px;
+	margin-inline: 1px;
+	display: inline-block;
+	line-height: 1.15;
+}
+
+.dig-ayuda summary {
+	cursor: pointer;
+}
+
+.dig-ayuda p {
+	margin: 0.25rem 0 0;
+}
+
+.dig-tabla {
+	max-width: 100%;
+	overflow-x: auto;
+}
+
+.dig-tabla table {
+	border-collapse: collapse;
+}
+
+.dig-tabla :is(th, td) {
+	padding: 0.25rem 0.6rem;
+	border: 1px solid var(--sl-color-gray-5);
+	text-align: center;
+	color: var(--sl-color-white);
+}
+
+.dig-tabla th {
+	background: var(--sl-color-gray-6);
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.dig-tabla td.dig-hueco {
+	padding: 0.15rem;
+}
+
+.dig-tabla input {
+	min-width: 2.25rem;
+	padding: 0.2rem 0.35rem;
+	font-size: var(--sl-text-base);
+	text-align: center;
+	color: var(--sl-color-white);
+	background: var(--sl-color-black);
+	border: 1px solid var(--sl-color-gray-4);
+	border-radius: 0.3rem;
+}
+
+.dig-tabla .dig-bit input {
+	width: 2.25rem;
+}
+
+/* La casilla mal se distingue por el color y por el borde doble; la que está bien, por la marca. */
+.dig-tabla [data-result='wrong'] input {
+	border: 3px double var(--sl-color-red);
+}
+
+.dig-tabla [data-result='right'] input {
+	border-color: var(--sl-color-green);
+	background-image: linear-gradient(var(--sl-color-green), var(--sl-color-green));
+	background-size: 100% 3px;
+	background-position: bottom;
+	background-repeat: no-repeat;
+}
+
+/* Un cronograma: cada casilla de un bit dibuja su nivel, arriba o abajo. */
+.dig-tabla-onda [data-level='1'] {
+	box-shadow: inset 0 3px 0 var(--sl-color-text-accent);
+}
+
+.dig-tabla-onda [data-level='0'] {
+	box-shadow: inset 0 -3px 0 var(--sl-color-text-accent);
+}
+
+.dig-simulador {
+	display: block;
+	margin-block: 1rem;
+}
+
+.dig-simulador label {
+	font-weight: 600;
+}
+
+.dig-ejemplos {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	align-items: center;
+	margin-bottom: 0.75rem;
+}
+
+.dig-ejemplos select {
+	max-width: 100%;
+	padding: 0.35rem 0.6rem;
+	font: inherit;
+	color: var(--sl-color-white);
+	background: var(--sl-color-black);
+	border: 1px solid var(--sl-color-gray-4);
+	border-radius: 0.5rem;
+}
+
+.dig-editor {
+	position: relative;
+	display: flex;
+	margin-top: 0.25rem;
+	border: 1px solid var(--sl-color-gray-4);
+	border-radius: 0.5rem;
+	overflow: hidden;
+	font-size: var(--sl-text-sm);
+	line-height: 1.6;
+}
+
+/* Los números de línea no estiran el recuadro: la altura la pone el texto. */
+.dig-editor pre {
+	position: absolute;
+	inset: 0 auto 0 0;
+	width: 2.75rem;
+	margin: 0;
+	padding: 0.5rem 0.6rem;
+	overflow: hidden;
+	text-align: end;
+	font-family: var(--__sl-font-mono);
+	font-size: inherit;
+	line-height: inherit;
+	color: var(--sl-color-gray-2);
+	background: var(--sl-color-gray-6);
+	user-select: none;
+}
+
+.dig-editor textarea {
+	flex: 1;
+	margin-inline-start: 2.75rem;
+	min-width: 0;
+	padding: 0.5rem 0.75rem;
+	font-size: inherit;
+	line-height: inherit;
+	tab-size: 8;
+	white-space: pre;
+	color: var(--sl-color-white);
+	background: var(--sl-color-black);
+	border: 0;
+	resize: vertical;
+}
+
+.dig-botones {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-top: 0.6rem;
+}
+
+.dig-botones button {
+	padding: 0.35rem 0.8rem;
+	font: inherit;
+	font-size: var(--sl-text-sm);
+	color: var(--sl-color-white);
+	background: transparent;
+	border: 1px solid var(--sl-color-gray-4);
+	border-radius: 0.5rem;
+	cursor: pointer;
+}
+
+.dig-botones button:hover {
+	border-color: var(--sl-color-text-accent);
+}
+
+.dig-mensaje {
+	margin: 0.6rem 0 0;
+	min-height: 1.5em;
+	color: var(--sl-color-gray-2);
+}
+
+.dig-mensaje[data-result='wrong'] {
+	color: var(--sl-color-red);
+}
+
+:root[data-theme='light'] .dig-mensaje[data-result='wrong'] {
+	color: var(--sl-color-red-high);
+}
+
+.dig-estado-cpu {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1rem 1.5rem;
+	align-items: flex-start;
+	margin-top: 0.5rem;
+}
+
+.dig-estado-cpu[hidden] {
+	display: none;
+}
+
+.dig-estado-cpu table {
+	border-collapse: collapse;
+	font-size: var(--sl-text-sm);
+}
+
+.dig-estado-cpu caption {
+	text-align: start;
+	font-weight: 600;
+	padding-bottom: 0.25rem;
+	color: var(--sl-color-white);
+}
+
+.dig-estado-cpu :is(th, td) {
+	padding: 0.15rem 0.6rem;
+	border: 1px solid var(--sl-color-gray-5);
+	text-align: start;
+	color: var(--sl-color-white);
+}
+
+.dig-estado-cpu tbody :is(th, td) {
+	white-space: nowrap;
+	font-family: var(--__sl-font-mono);
+	font-weight: 400;
+}
+
+.dig-memoria {
+	position: relative;
+	max-width: 100%;
+	max-height: 22rem;
+	overflow: auto;
+}
+
+/* Lo que acaba de cambiar y la instrucción que toca. */
+.dig-estado-cpu [data-changed] > * {
+	background: var(--sl-color-accent-low);
+	font-weight: 700;
+}
+
+.dig-estado-cpu [aria-current] > th {
+	box-shadow: inset 4px 0 0 var(--sl-color-text-accent);
+}

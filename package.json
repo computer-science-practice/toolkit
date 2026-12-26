@@ -42,6 +42,8 @@
     "./sql/*": "./src/sql/*",
     "./writing": "./src/writing/schema.js",
     "./writing/*": "./src/writing/*",
+    "./digital": "./src/digital/schema.js",
+    "./digital/*": "./src/digital/*",
     "./calculator": "./src/calculator/engine.js"
   },
   "files": [

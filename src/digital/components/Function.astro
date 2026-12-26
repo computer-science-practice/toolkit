@@ -1,0 +1,86 @@
+---
+// Escribir una función lógica: ver `functionExercise` en `digital/schema.js`. Mientras se escribe, se enseña cómo se ha
+// entendido, con la negación como una raya encima.
+import '../../styles/digital-exercises.css';
+import { parse } from '../logic.js';
+import { pickTexts } from '../texts.js';
+
+interface Props {
+	exercise: any;
+	id: string;
+	path: string;
+}
+
+const { exercise, id, path } = Astro.props;
+const t = (key: string) => Astro.locals.t(key as any) as string;
+try {
+	parse(exercise.solucion, exercise.variables);
+} catch (error) {
+	throw new Error(`${path}: la solución no se entiende (${(error as Error).message}).`);
+}
+const data = { variables: exercise.variables, solution: exercise.solucion, form: exercise.forma, free: exercise.indiferentes };
+---
+
+<csp-function
+	class="dig-respuesta not-content"
+	data-csp-answer
+	data-exercise={JSON.stringify(data)}
+	data-texts={pickTexts(t, ['unknown', 'symbol', 'parenthesis', 'operand', 'different', 'sum', 'canonical', 'minimal'].map((key) => `function.${key}`))}
+>
+	<label for={`${id}-funcion`} class="dig-mono">{exercise.nombre} =</label>
+	<input class="dig-campo dig-mono" id={`${id}-funcion`} type="text" size="28" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby={`${id}-ayuda`} />
+	<p class="dig-leido" hidden>{t('csp.digital.function.read')} <span class="dig-formula"></span></p>
+	<details class="dig-ayuda" id={`${id}-ayuda`}>
+		<summary>{t('csp.digital.function.how')}</summary>
+		<p>{t('csp.digital.function.help')}</p>
+	</details>
+</csp-function>
+
+<script>
+	import { checkFunction, html, LogicError, parse, rowValues } from '../logic.js';
+	import { checkOnEnter, textsOf } from '../texts.js';
+
+	class FunctionAnswer extends HTMLElement {
+		exercise = JSON.parse(this.dataset.exercise ?? '{}');
+		field = this.querySelector('input') as HTMLInputElement;
+		read = this.querySelector('.dig-leido') as HTMLElement;
+		text = textsOf(this);
+
+		connectedCallback() {
+			checkOnEnter(this.field);
+			this.field.addEventListener('input', () => this.preview());
+			this.preview();
+		}
+
+		/** Cómo se ha entendido lo escrito; nada, mientras esté a medias. */
+		preview() {
+			try {
+				(this.read.querySelector('.dig-formula') as HTMLElement).innerHTML = html(parse(this.field.value, this.exercise.variables));
+				this.read.hidden = false;
+			} catch {
+				this.read.hidden = true;
+			}
+		}
+
+		check() {
+			if (!this.field.value.trim()) return null;
+			const { variables } = this.exercise;
+			try {
+				const { correct, reason, row, got } = checkFunction(this.field.value, this.exercise);
+				const values = rowValues(variables, row ?? 0);
+				const message = reason && this.text(`function.${reason}`, { row: variables.map((name: string) => `${name} = ${values[name]}`).join(', '), got: got ?? 0 });
+				return { correct, score: correct ? 1 : reason === 'different' ? 0 : 0.5, message };
+			} catch (error) {
+				if (!(error instanceof LogicError)) throw error;
+				return { correct: false, score: 0, message: this.text(`function.${error.code}`, { detail: error.detail, variables: variables.join(', ') }) };
+			}
+		}
+
+		reveal() {
+			this.field.value = this.exercise.solution;
+			this.preview();
+		}
+	}
+
+	if (!customElements.get('csp-function')) customElements.define('csp-function', FunctionAnswer);
+</script>

@@ -493,6 +493,27 @@ ejercicios: defineCollection({ loader: exercisesLoader(), schema: exerciseSchema
 Los campos están en `src/sql/schema.js`. Lo corrige `src/sql/run.js`, que usan también los generadores: `problema()`
 comprueba que la solución vale y que se rechazan las respuestas equivocadas.
 
+## Circuitos y computadores
+
+Con `digital: true` en `defineSubject`, para una asignatura de circuitos digitales y de cómo funciona un computador. Todo está en
+`src/digital/`:
+
+- Tipos de ejercicio, que se añaden en `src/content.config.ts` con `exerciseSchema(digitalExercises)`, de
+  `@computer-science-practice/toolkit/digital`. Los campos están en `src/digital/schema.js`:
+  - `numero`: escribir un número en base 2, 8, 10 o 16; con `cifras`, justo con esas.
+  - `funcion`: escribir una función lógica. Vale cualquier expresión equivalente o, según `forma`, solo una suma de productos,
+    la suma de mintérminos o una suma mínima. Si falla, dice con qué valores.
+  - `tabla`: completar los huecos de una tabla (de verdad, de estados, de registros, un mapa de Karnaugh…). Con `onda`, las filas de
+    bits se ven como un cronograma.
+  - `ensamblador`: escribir un programa para Brote, que se ejecuta con varios datos. No sale en los exámenes ni en la práctica rápida.
+- **Brote** (`cpu.js`), el procesador inventado: 16 instrucciones, cuatro registros y 256 palabras. Se ejecuta por ciclos, por
+  instrucciones o entero en `<Simulator ejemplos={[{ nombre, codigo }]} />` (`digital/components/Simulator.astro`).
+- Figuras, con el mismo `<Diagrama>` y el mismo `figura: { diagrama: … }` que las demás: `circuito`, `karnaugh`, `cronograma` y `grafo`
+  (de estados), explicadas en `src/digital/figures/schema.js`, y `asm`, que se escribe como un diagrama de actividades.
+
+La sección `simulador` es una página, como `tablas`: sale en el menú si la asignatura tiene `simulador.mdx`. Con `sectionNames` una
+asignatura cambia en el menú el nombre de una sección.
+
 ## Escribir textos
 
 Con `writing: true` en `defineSubject`, para una asignatura que enseña a escribir:

@@ -1,0 +1,147 @@
+---
+// Completar una tabla: ver `tableExercise` en `digital/schema.js` y qué vale en cada casilla en `digital/table.js`.
+import '../../styles/digital-exercises.css';
+import { answersOf, isGap } from '../table.js';
+import { pickTexts } from '../texts.js';
+
+interface Props {
+	exercise: any;
+	lang: 'es' | 'en';
+	inline: (text: string) => string;
+}
+
+const { exercise, lang, inline } = Astro.props;
+const t = (key: string) => Astro.locals.t(key as any) as string;
+const say = (value: any): string => (typeof value === 'string' ? value : value[lang]);
+const columns: string[] = exercise.columnas.map(say);
+const rows: string[][] = exercise.filas.map((row: any[]) => row.map(say));
+const kind = (column: number): string => (Array.isArray(exercise.casillas) ? (exercise.casillas[column] ?? 'bit') : exercise.casillas);
+const plain = (text: string) => text.replace(/[*_`$]/g, '');
+const label = (row: number, column: number) => t(exercise.titulos ? 'csp.digital.table.titled' : 'csp.digital.table.cell').replace('{column}', plain(columns[column])).replace('{row}', exercise.titulos ? plain(rows[row][0]) : String(row + 1));
+// El hueco, tan ancho como la solución más larga de su columna.
+const size = columns.map((_, j) => Math.max(1, ...rows.filter((row) => isGap(row[j])).map((row) => Math.max(...answersOf(row[j]).map((a) => a.length)))));
+---
+
+<csp-table class="dig-respuesta not-content" data-csp-answer data-texts={pickTexts(t, ['table.wrong', 'table.empty'])}>
+	<div class="dig-tabla" tabindex="0" role="group" aria-label={t('csp.digital.table.scroll')}>
+		<table class:list={[exercise.onda && 'dig-tabla-onda']}>
+			<thead>
+				<tr>{columns.map((name) => <th scope="col" set:html={inline(name)} />)}</tr>
+			</thead>
+			<tbody>
+				{
+					rows.map((row, i) => (
+						<tr>
+							{row.map((cell, j) => {
+								if (isGap(cell))
+									return (
+										<td class:list={['dig-hueco', kind(j) === 'bit' && 'dig-bit']}>
+											<input
+												type="text"
+												class="dig-mono"
+												data-cell={cell}
+												data-kind={kind(j)}
+												size={kind(j) === 'bit' ? 1 : size[j] + 1}
+												maxlength={kind(j) === 'bit' ? 1 : undefined}
+												inputmode={kind(j) === 'bit' ? 'numeric' : undefined}
+												aria-label={label(i, j)}
+												autocomplete="off"
+												autocapitalize="off"
+												spellcheck="false"
+											/>
+										</td>
+									);
+								if (j === 0 && exercise.titulos) return <th scope="row" set:html={inline(cell)} />;
+								return <td data-level={exercise.onda && /^[01]$/.test(cell) ? cell : undefined} set:html={inline(cell)} />;
+							})}
+						</tr>
+					))
+				}
+			</tbody>
+		</table>
+	</div>
+</csp-table>
+
+<script>
+	import { answersOf, checkCell } from '../table.js';
+	import { textsOf } from '../texts.js';
+
+	class TableAnswer extends HTMLElement {
+		text = textsOf(this);
+		cells = [...this.querySelectorAll<HTMLInputElement>('input[data-cell]')];
+
+		connectedCallback() {
+			this.addEventListener('focusin', (event) => {
+				if (event.target instanceof HTMLInputElement) event.target.select();
+			});
+			this.addEventListener('input', (event) => {
+				const cell = event.target as HTMLInputElement;
+				this.mark(cell, '');
+				this.level(cell);
+				// En las casillas de un bit, al escribirlo se pasa a la siguiente.
+				if (cell.dataset.kind === 'bit' && /[01xX-]/.test(cell.value)) this.cells[this.cells.indexOf(cell) + 1]?.focus();
+			});
+			this.addEventListener('keydown', (event) => this.move(event));
+			for (const cell of this.cells) this.level(cell);
+		}
+
+		/** Las flechas mueven entre casillas de la misma columna o de la misma fila. */
+		move(event: KeyboardEvent) {
+			const cell = event.target as HTMLInputElement;
+			const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], Enter: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[event.key];
+			if (!step || !this.cells.includes(cell)) return;
+			if (step[1] && cell.dataset.kind !== 'bit' && cell.selectionStart !== (step[1] < 0 ? 0 : cell.value.length)) return;
+			const td = cell.closest('td') as HTMLTableCellElement;
+			let row = td.parentElement as HTMLTableRowElement;
+			let column = td.cellIndex;
+			for (;;) {
+				if (step[0]) row = (step[0] < 0 ? row.previousElementSibling : row.nextElementSibling) as HTMLTableRowElement;
+				else column += step[1];
+				const next = row?.cells[column];
+				if (!next) return;
+				const input = next.querySelector('input');
+				if (!input) continue;
+				event.preventDefault();
+				return input.focus();
+			}
+		}
+
+		/** En un cronograma, la casilla dibuja su nivel. */
+		level(cell: HTMLInputElement) {
+			const td = cell.closest('td') as HTMLElement;
+			if (/^[01]$/.test(cell.value)) td.dataset.level = cell.value;
+			else delete td.dataset.level;
+		}
+
+		mark(cell: HTMLInputElement, result: string) {
+			(cell.closest('td') as HTMLElement).dataset.result = result;
+			if (result === 'wrong') cell.setAttribute('aria-invalid', 'true');
+			else cell.removeAttribute('aria-invalid');
+		}
+
+		check() {
+			if (this.cells.every((cell) => !cell.value.trim())) return null;
+			let [right, empty] = [0, 0];
+			for (const cell of this.cells) {
+				const ok = checkCell(cell.value, cell.dataset.cell ?? '', cell.dataset.kind);
+				this.mark(cell, ok ? 'right' : cell.value.trim() ? 'wrong' : '');
+				if (ok) right++;
+				else if (!cell.value.trim()) empty++;
+			}
+			const wrong = this.cells.length - right - empty;
+			const message = [wrong && this.text('table.wrong', { wrong }), empty && this.text('table.empty', { empty })].filter(Boolean).join(' ');
+			return { correct: right === this.cells.length, score: right / this.cells.length, message };
+		}
+
+		reveal() {
+			for (const cell of this.cells) {
+				const [answer] = answersOf(cell.dataset.cell ?? '');
+				cell.value = answer === '*' ? 'X' : answer;
+				this.mark(cell, '');
+				this.level(cell);
+			}
+		}
+	}
+
+	if (!customElements.get('csp-table')) customElements.define('csp-table', TableAnswer);
+</script>

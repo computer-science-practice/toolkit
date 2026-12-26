@@ -1,0 +1,53 @@
+---
+// Escribir un número en una base: ver `numberExercise` en `digital/schema.js` y cómo se corrige en `digital/numbers.js`.
+import '../../styles/digital-exercises.css';
+import { pickTexts } from '../texts.js';
+
+interface Props {
+	exercise: any;
+	lang: 'es' | 'en';
+	id: string;
+}
+
+const { exercise, lang, id } = Astro.props;
+const t = (key: string) => Astro.locals.t(key as any) as string;
+---
+
+<csp-number
+	class="dig-respuesta not-content"
+	data-csp-answer
+	data-exercise={JSON.stringify({ base: exercise.base, solution: exercise.solucion, digits: exercise.cifras })}
+	data-texts={pickTexts(t, ['number.format', 'number.digits'])}
+>
+	<label for={`${id}-numero`}>{t('csp.digital.answer')}</label>
+	<input class="dig-campo dig-mono" id={`${id}-numero`} type="text" size={Math.max(12, exercise.solucion.length + 4)} autocomplete="off" autocapitalize="off" spellcheck="false" inputmode={exercise.base === 2 ? 'numeric' : undefined} />
+	{exercise.unidad && <span>{exercise.unidad[lang]}</span>}
+</csp-number>
+
+<script>
+	import { checkNumber } from '../numbers.js';
+	import { checkOnEnter, textsOf } from '../texts.js';
+
+	class NumberAnswer extends HTMLElement {
+		exercise = JSON.parse(this.dataset.exercise ?? '{}');
+		field = this.querySelector('input') as HTMLInputElement;
+		text = textsOf(this);
+
+		connectedCallback() {
+			checkOnEnter(this.field);
+		}
+
+		check() {
+			if (!this.field.value.trim()) return null;
+			const { correct, reason, count } = checkNumber(this.field.value, this.exercise);
+			const message = reason === 'format' || reason === 'digits' ? this.text(`number.${reason}`, { base: this.exercise.base, digits: this.exercise.digits, count: count ?? 0 }) : undefined;
+			return { correct, score: correct ? 1 : 0, message };
+		}
+
+		reveal() {
+			this.field.value = this.exercise.solution.replace('.', document.documentElement.lang === 'en' ? '.' : ',');
+		}
+	}
+
+	if (!customElements.get('csp-number')) customElements.define('csp-number', NumberAnswer);
+</script>

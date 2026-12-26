@@ -1,0 +1,69 @@
+---
+// Escribir un programa para el procesador inventado: ver `assemblyExercise` en `digital/schema.js`. Se prueba con el
+// simulador y se corrige con `checkProgram`, que lo ejecuta con los datos de cada caso.
+import { checkProgram } from '../cpu.js';
+import { pickTexts } from '../texts.js';
+import Simulator from './Simulator.astro';
+
+interface Props {
+	exercise: any;
+	lang: 'es' | 'en';
+	id: string;
+	path: string;
+}
+
+const { exercise, lang, id, path } = Astro.props;
+const t = (key: string) => Astro.locals.t(key as any) as string;
+const result = checkProgram(exercise.solucion[lang], exercise.casos, { max: exercise.maximo });
+if (!result.correct) throw new Error(`${path}: la solución en "${lang}" no pasa sus propias pruebas (${JSON.stringify(result)}).`);
+---
+
+<csp-assembly
+	class="dig-respuesta"
+	data-csp-answer
+	data-exercise={JSON.stringify({ start: exercise.inicio[lang].trimEnd(), solution: exercise.solucion[lang].trimEnd(), cases: exercise.casos, max: exercise.maximo })}
+	data-texts={pickTexts(t, ['cpu.result', 'cpu.result.plain', 'cpu.stuck', 'cpu.long'])}
+>
+	<Simulator codigo={exercise.inicio[lang]} id={id} />
+</csp-assembly>
+
+<script>
+	import { AssemblyError, checkProgram } from '../cpu.js';
+	import type { Simulator } from '../simulator.js';
+	import { textsOf } from '../texts.js';
+
+	class AssemblyAnswer extends HTMLElement {
+		exercise = JSON.parse(this.dataset.exercise ?? '{}');
+		text = textsOf(this);
+
+		get simulator() {
+			return this.querySelector('csp-simulator') as unknown as Simulator;
+		}
+
+		check() {
+			const source = this.simulator.editor.value;
+			if (!source.trim() || source.trimEnd() === this.exercise.start) return null;
+			const { cases, max } = this.exercise;
+			try {
+				const { correct, score, reason, case: at = 0, name = '', got = [], wanted = [], count = 0 } = checkProgram(source, cases, { max });
+				let message;
+				if (reason === 'endless') message = this.text('cpu.stuck');
+				else if (reason === 'long') message = this.text('cpu.long', { count, max });
+				else if (reason) {
+					const data = Object.entries(cases[at].datos ?? {}).map(([key, value]) => `${key} = ${[value].flat().join(', ')}`);
+					message = this.text(data.length ? 'cpu.result' : 'cpu.result.plain', { data: data.join('; '), name, got: got.join(', '), wanted: wanted.join(', ') });
+				}
+				return { correct, score, message };
+			} catch (error) {
+				if (!(error instanceof AssemblyError)) throw error;
+				return { correct: false, score: 0, message: this.simulator.explain(error) };
+			}
+		}
+
+		reveal() {
+			this.simulator.write(this.exercise.solution);
+		}
+	}
+
+	if (!customElements.get('csp-assembly')) customElements.define('csp-assembly', AssemblyAnswer);
+</script>

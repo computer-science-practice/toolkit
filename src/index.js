@@ -14,6 +14,8 @@ import programmingEs from './programming/i18n/es.json' with { type: 'json' };
 import { mathIntegration } from './math/index.js';
 import sqlEn from './sql/i18n/en.json' with { type: 'json' };
 import sqlEs from './sql/i18n/es.json' with { type: 'json' };
+import digitalEn from './digital/i18n/en.json' with { type: 'json' };
+import digitalEs from './digital/i18n/es.json' with { type: 'json' };
 import writingEn from './writing/i18n/en.json' with { type: 'json' };
 import writingEs from './writing/i18n/es.json' with { type: 'json' };
 import { pageItem, sectionItems } from './sidebar.js';
@@ -49,6 +51,19 @@ const PROGRAMMING = {
 /** Lo que añade la opción `sql`. */
 const SQL_TYPE = '@computer-science-practice/toolkit/sql/Sql.astro';
 
+const DIGITAL_PATH = '@computer-science-practice/toolkit/digital';
+/** Lo que añade la opción `digital`. */
+const DIGITAL = {
+	exerciseTypes: {
+		numero: `${DIGITAL_PATH}/components/Number.astro`,
+		funcion: `${DIGITAL_PATH}/components/Function.astro`,
+		tabla: `${DIGITAL_PATH}/components/Table.astro`,
+		ensamblador: `${DIGITAL_PATH}/components/Assembly.astro`,
+	},
+	// Escribir un programa lleva demasiado tiempo para un examen o para la práctica rápida.
+	slow: ['ensamblador'],
+};
+
 const WRITING_PATH = '@computer-science-practice/toolkit/writing';
 
 /**
@@ -77,6 +92,11 @@ const WRITING_PATH = '@computer-science-practice/toolkit/writing';
  * @property {boolean} [writing] El tipo de ejercicio `redactar`: escribir un texto, revisarlo con unos criterios y copiarlo
  *   para que lo corrija una IA. No sale en los exámenes ni en la práctica rápida. También pone las figuras `{ texto: … }` y
  *   su estilo, que usa el componente `writing/Texto.astro`.
+ * @property {boolean} [digital] Asignatura de circuitos y computadores: los tipos de ejercicio `numero`, `funcion`, `tabla` y
+ *   `ensamblador` (que no sale en los exámenes ni en la práctica rápida) y el simulador del procesador inventado
+ *   (`digital/components/Simulator.astro`). Las figuras son diagramas (`figures/uml/figure.js` o `figures/redes/figure.js`).
+ * @property {Record<string, { es: string; en: string }>} [sectionNames] Otro nombre en el menú para una sección (p. ej. `{ tablas:
+ *   { es: 'Tablas', en: 'Tables' } }`).
  * @property {import('./sidebar.js').SubjectPart[]} [parts] Bloques en que se agrupan los temas en
  *   el menú (p. ej. "Lógica de enunciados" y "Lógica de predicados"). Las páginas `tema-<n>` de cada sección se reparten por
  *   bloques sin cambiar sus direcciones; las secciones sin temas no cambian.
@@ -89,7 +109,7 @@ const WRITING_PATH = '@computer-science-practice/toolkit/writing';
  * Configuración completa de una asignatura: la usa su `astro.config.mjs`.
  * @param {SubjectOptions} options
  */
-export function defineSubject({ slug, name, description, headerControls, exerciseTypes = {}, notInExams = [], figures, calculator = false, programming = false, sql = false, writing = false, parts = [], starlight: free = {}, astro = {} }) {
+export function defineSubject({ slug, name, description, headerControls, exerciseTypes = {}, notInExams = [], figures, calculator = false, programming = false, sql = false, writing = false, digital = false, sectionNames = {}, parts = [], starlight: free = {}, astro = {} }) {
 	if (programming) {
 		exerciseTypes = { ...PROGRAMMING.exerciseTypes, ...exerciseTypes };
 		notInExams = [...PROGRAMMING.notInExams, ...notInExams];
@@ -104,6 +124,10 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 		exerciseTypes = { redactar: `${WRITING_PATH}/Writing.astro`, ...exerciseTypes };
 		notInExams = ['redactar', ...notInExams];
 		figures ??= `${WRITING_PATH}/figure.js`;
+	}
+	if (digital) {
+		exerciseTypes = { ...DIGITAL.exerciseTypes, ...exerciseTypes };
+		notInExams = [...DIGITAL.slow, ...notInExams];
 	}
 	if (!SLUG_PATTERN.test(slug)) {
 		throw new Error(`slug "${slug}" no válido: minúsculas, sin tildes y con guiones.`);
@@ -126,7 +150,7 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 	const icon = existsSync(resolve(publicDir, 'favicon.svg')) ? 'favicon.svg' : undefined;
 	const touchIcon = existsSync(resolve(publicDir, 'apple-touch-icon.png'));
 
-	const subject = { slug, name, description, icon, hasHeaderControls: Boolean(headerControls), calculator, notInExams, notInQuick: writing ? ['redactar'] : [], sections: SECTIONS, parts, teamAnchor: TEAM_ANCHOR, repository: `https://github.com/${GITHUB_ORG}/${slug}` };
+	const subject = { slug, name, description, icon, hasHeaderControls: Boolean(headerControls), calculator, notInExams, notInQuick: [...(writing ? ['redactar'] : []), ...(digital ? DIGITAL.slow : [])], sections: SECTIONS, parts, teamAnchor: TEAM_ANCHOR, repository: `https://github.com/${GITHUB_ORG}/${slug}` };
 
 	return defineConfig({
 		...astro,
@@ -153,12 +177,13 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 					'@computer-science-practice/toolkit/styles/concepts.css',
 					'@computer-science-practice/toolkit/styles/math.css',
 					...(writing ? ['@computer-science-practice/toolkit/styles/writing.css'] : []),
+					...(digital ? ['@computer-science-practice/toolkit/styles/uml.css', '@computer-science-practice/toolkit/styles/digital.css'] : []),
 					...(free.customCss ?? []),
 				],
 				defaultLocale: 'root',
 				locales: LOCALES,
 				sidebar: SECTIONS.flatMap((section) => {
-					const names = { label: es[`csp.section.${section}`], translations: { en: en[`csp.section.${section}`] } };
+					const names = { label: sectionNames[section]?.es ?? es[`csp.section.${section}`], translations: { en: sectionNames[section]?.en ?? en[`csp.section.${section}`] } };
 					const docs = resolve(projectRoot(astro.root), 'src/content/docs');
 					if (PAGE_SECTIONS.includes(section)) return pageItem(section, names, docs);
 					// Plegados: al entrar solo se abre el grupo de la página actual.
@@ -173,7 +198,7 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 					Footer: '@computer-science-practice/toolkit/components/Footer.astro',
 					MobileMenuFooter: '@computer-science-practice/toolkit/components/MobileMenuFooter.astro',
 				},
-				plugins: [...(free.plugins ?? []), translations({ programming, sql, writing })],
+				plugins: [...(free.plugins ?? []), translations({ programming, sql, writing, digital })],
 			}),
 			subjectManifest(),
 			conceptPages(),
@@ -220,15 +245,15 @@ function straightQuotes() {
 	};
 }
 
-/** Textos de la interfaz del toolkit, disponibles en los componentes con `Astro.locals.t`. @param {{ programming: boolean; sql: boolean; writing: boolean }} options */
-function translations({ programming, sql, writing }) {
+/** Textos de la interfaz del toolkit, disponibles en los componentes con `Astro.locals.t`. @param {{ programming: boolean; sql: boolean; writing: boolean; digital: boolean }} options */
+function translations({ programming, sql, writing, digital }) {
 	return {
 		name: '@computer-science-practice/toolkit',
 		hooks: {
 			'i18n:setup'(/** @type {any} */ { injectTranslations }) {
 				injectTranslations({
-					es: { ...es, ...(programming ? programmingEs : {}), ...(sql ? sqlEs : {}), ...(writing ? writingEs : {}) },
-					en: { ...en, ...(programming ? programmingEn : {}), ...(sql ? sqlEn : {}), ...(writing ? writingEn : {}) },
+					es: { ...es, ...(programming ? programmingEs : {}), ...(sql ? sqlEs : {}), ...(writing ? writingEs : {}), ...(digital ? digitalEs : {}) },
+					en: { ...en, ...(programming ? programmingEn : {}), ...(sql ? sqlEn : {}), ...(writing ? writingEn : {}), ...(digital ? digitalEn : {}) },
 				});
 			},
 			'config:setup'() {},
