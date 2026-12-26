@@ -62,3 +62,11 @@
 	fill: var(--sl-color-gray-2);
 	font-size: 13px;
 }
+
+/* Textos que pueden caer sobre una línea (los de secuencia): el borde los separa del fondo. */
+.uml-halo {
+	paint-order: stroke;
+	stroke: var(--sl-color-bg);
+	stroke-width: 4px;
+	stroke-linejoin: round;
+}

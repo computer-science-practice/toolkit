@@ -189,12 +189,58 @@ test('un nodo fuera de los carriles o sin texto es un error', () => {
 	assert.throws(() => drawDiagram({ ...booking, flujos: [['inicio', 'nada']] }, 'es'), /nada/);
 });
 
+const sale = {
+	tipo: 'secuencia',
+	participantes: { ana: { nombre: 'Ana', actor: true }, taquilla: ':Taquilla|:BoxOffice', sala: ':Sala|:Room', entrada: ':Entrada|:Ticket' },
+	mensajes: [
+		{ de: 'ana', a: 'taquilla', texto: 'comprar(2)|buy(2)' },
+		{ de: 'taquilla', a: 'sala', texto: 'hay(2)|has(2)' },
+		{ de: 'sala', a: 'sala', texto: 'contar()|count()' },
+		{ de: 'sala', a: 'taquilla', texto: 'libre|free', tipo: 'respuesta' },
+		{
+			marco: 'alt',
+			partes: [
+				{ guarda: 'libre|free', mensajes: [{ marco: 'loop', partes: [{ guarda: '2 veces|2 times', mensajes: [{ de: 'taquilla', a: 'entrada', texto: 'precio|price', tipo: 'crear' }] }] }, { de: 'taquilla', a: 'ana', texto: 'entradas|tickets', tipo: 'respuesta' }] },
+				{ guarda: 'si no|else', mensajes: [{ de: 'taquilla', a: 'ana', texto: 'aviso|warning', tipo: 'respuesta' }] },
+			],
+		},
+	],
+};
+
+test('un diagrama de secuencia cuenta los mensajes en orden y los marcos', () => {
+	assert.equal(
+		drawDiagram(sale, 'es').text,
+		'Participantes: Ana, :Taquilla, :Sala y :Entrada. Ana llama a :Taquilla: comprar(2). :Taquilla llama a :Sala: hay(2). :Sala se llama a sí mismo: contar(). :Sala responde a :Taquilla: libre. Si [libre]. Se repite [2 veces]. :Taquilla crea :Entrada con precio. Fin del marco. :Taquilla responde a Ana: entradas. Si no. :Taquilla responde a Ana: aviso. Fin del marco.',
+	);
+	assert.match(drawDiagram(sale, 'en').text, /Otherwise\. :BoxOffice answers Ana: warning/);
+});
+
+test('el dibujo de secuencia pone una barra por activación, los marcos y las respuestas discontinuas', () => {
+	const { svg } = drawDiagram(sale, 'es');
+	// Una cabecera por objeto y una barra por activación: Ana, la taquilla, la sala y la sala otra vez.
+	assert.equal(svg.match(/<rect class="uml-head"/g)?.length, 3 + 4);
+	assert.equal(svg.match(/<rect class="uml-line"/g)?.length, 2);
+	// Cuatro líneas de vida, tres respuestas, una creación y la separación de las dos partes.
+	assert.equal(svg.match(/stroke-dasharray/g)?.length, 4 + 3 + 1 + 1);
+});
+
+test('una secuencia incoherente es un error', () => {
+	const con = (/** @type {any[]} */ mensajes) => () => drawDiagram({ ...sale, mensajes }, 'es');
+	const first = sale.mensajes[0];
+	assert.throws(con([{ de: 'ana', a: 'nadie', texto: 'x' }]), /nadie/);
+	assert.throws(con([first, { de: 'sala', a: 'taquilla', texto: 'hola' }]), /sin que nadie le haya llamado/);
+	assert.throws(con([first, { de: 'taquilla', a: 'sala', tipo: 'respuesta' }]), /no le había llamado/);
+	assert.throws(con([first, { de: 'taquilla', a: 'entrada', tipo: 'destruir' }, { de: 'taquilla', a: 'entrada', texto: 'x' }]), /ya se ha destruido/);
+	assert.throws(con([first, { marco: 'alt', partes: [{ mensajes: [first] }] }]), /al menos dos partes/);
+});
+
 test('el esquema acepta los tres tipos nuevos y rechaza lo que no existe', () => {
 	assert.ok(diagramSchema.safeParse(library).success);
 	assert.ok(diagramSchema.safeParse(booking).success);
 	assert.ok(!diagramSchema.safeParse({ ...library, relaciones: [{ de: 'pedir', a: 'entrar', tipo: 'usa' }] }).success);
 	assert.ok(!diagramSchema.safeParse({ ...booking, nodos: { a: { tipo: 'nota', en: [0, 0] } } }).success);
 	assert.ok(!diagramSchema.safeParse({ ...booking, tipo: 'secuencia' }).success);
+	assert.ok(diagramSchema.safeParse(sale).success);
 });
 
 test('la figura de un ejercicio envuelve el diagrama y avisa si no es un diagrama', () => {

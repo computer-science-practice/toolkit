@@ -101,5 +101,28 @@ const activitySchema = z.strictObject({
 	flujos: z.array(flowSchema),
 });
 
+// `tipo: secuencia`: los participantes, de izquierda a derecha, y los mensajes, en orden. Un mensaje es, sin
+// `tipo`, una llamada; si no, una `respuesta` (discontinua), `crear` (el participante nace ahí) o `destruir`.
+// Las barras de activación salen solas. Un marco agrupa mensajes: `opt`, `loop` (una parte) o `alt` (varias).
+//
+//   tipo: secuencia
+//   participantes:
+//     cliente: { nombre: Cliente|Customer, actor: true }
+//     taquilla: ":Taquilla|:BoxOffice"
+//   mensajes:
+//     - { de: cliente, a: taquilla, texto: comprar(2)|buy(2) }
+//     - marco: alt
+//       partes:
+//         - { guarda: hay sitio|seats left, mensajes: [{ de: taquilla, a: cliente, texto: entradas|tickets, tipo: respuesta }] }
+//         - { guarda: si no|else, mensajes: [{ de: taquilla, a: cliente, texto: aviso|warning, tipo: respuesta }] }
+const messageSchema = z.strictObject({ de: z.string(), a: z.string(), texto: z.string().optional(), tipo: z.enum(['respuesta', 'crear', 'destruir']).optional() });
+/** @type {z.ZodType<any>} */
+const stepSchema = z.lazy(() => z.union([messageSchema, z.strictObject({ marco: z.enum(['alt', 'opt', 'loop']), partes: z.array(z.strictObject({ guarda: z.string().optional(), mensajes: z.array(stepSchema).min(1) })).min(1) })]));
+const sequenceSchema = z.strictObject({
+	tipo: z.literal('secuencia'),
+	participantes: z.record(z.string(), z.union([z.string(), z.strictObject({ nombre: z.string(), actor: z.boolean().optional() })])),
+	mensajes: z.array(stepSchema).min(1),
+});
+
 // Las figuras de redes (`figures/redes/schema.js`) caben en la misma colección.
-export const diagramSchema = z.union([classSchema, useCaseSchema, activitySchema, networkFigureSchema, businessFigureSchema]);
+export const diagramSchema = z.union([classSchema, useCaseSchema, activitySchema, sequenceSchema, networkFigureSchema, businessFigureSchema]);

@@ -288,8 +288,8 @@ Todas llevan `descripcion`, para quien no las ve. Las opciones están al princip
 
 Diagramas de UML, también dibujados al compilar, desde un YAML con los textos en los dos idiomas
 (`"español|inglés"`). Cada tipo de diagrama va en su archivo de `src/figures/uml/`: los de clases y
-de objetos (`classes.js`), los de casos de uso (`usecases.js`) y los de actividades y de estados
-(`activities.js`), con lo común en `canvas.js`. Se importan de
+de objetos (`classes.js`), los de casos de uso (`usecases.js`), los de actividades y de estados
+(`activities.js`) y los de secuencia (`sequence.js`), con lo común en `canvas.js`. Se importan de
 `@computer-science-practice/toolkit/figures/uml` (en un script del navegador, del archivo suelto,
 p. ej. `figures/uml/classes.js`, para no cargar el esquema):
 
@@ -336,6 +336,11 @@ Con `tipo`, otros diagramas:
   `guarda` y buscan el camino solos; los que vuelven arriba (los bucles) van por un lado, la derecha
   o, con `por: izquierda`, la izquierda.
 - `tipo: estados`: el mismo dibujo con estados, y los flujos con su `evento`.
+- `tipo: secuencia`: los `participantes` (objetos o, con `actor: true`, un monigote) y los `mensajes` en orden:
+  llamadas y, con `tipo`, `respuesta`, `crear` (el participante nace a esa altura) y `destruir`. Los marcos
+  `alt`, `opt` y `loop` agrupan mensajes y pueden ir uno dentro de otro. Las columnas se separan según los
+  textos y las barras de activación salen solas; un mensaje de alguien a quien nadie ha llamado, o una
+  respuesta a quien no había preguntado, detienen la compilación.
 
 Todo está explicado en `src/figures/uml/schema.js`.
 
