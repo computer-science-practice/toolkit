@@ -1,7 +1,10 @@
 // @ts-check
 // Textos de ejemplo (un correo, un acta, un párrafo): se ven en un recuadro, con sus saltos de línea. Admiten
-// **negrita** y *cursiva*. Los usan `Texto.astro`, las figuras de los ejercicios y el ejercicio de escribir.
-import { escapeHtml } from '../concepts/inline.js';
+// **negrita** y *cursiva*. Los usan `Texto.astro`, las figuras de los ejercicios y el ejercicio de escribir. También se carga
+// en el navegador: no puede importar nada que solo sirva al compilar.
+
+const ESCAPES = /** @type {Record<string, string>} */ ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' });
+const escapeHtml = (/** @type {string} */ value) => value.replace(/[&<>"]/g, (character) => ESCAPES[character]);
 
 /** Palabras de un texto: lo que hay entre espacios, si lleva alguna letra o cifra. @param {string} value */
 export const countWords = (value) => value.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
