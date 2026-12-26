@@ -237,6 +237,14 @@ test('el dibujo de secuencia pone una barra por activación, los marcos y las re
 	assert.equal(svg.match(/stroke-dasharray/g)?.length, 4 + 3 + 1 + 1);
 });
 
+test('la barra de quien llama acaba después que la del llamado, aunque no haya respuesta', () => {
+	const cadena = { tipo: 'secuencia', participantes: { a: { nombre: ':A' }, b: { nombre: ':B' }, c: { nombre: ':C' } }, mensajes: [{ de: 'a', a: 'b', texto: 'uno()' }, { de: 'b', a: 'c', texto: 'dos()' }] };
+	const { svg } = drawDiagram(cadena, 'es');
+	const ends = [...svg.matchAll(/<rect class="uml-head" x="([\d.]+)" y="([\d.]+)" width="10" height="([\d.]+)"/g)].map((m) => Number(m[2]) + Number(m[3]));
+	assert.equal(ends.length, 3);
+	assert.ok(ends[0] > ends[1] && ends[1] > ends[2]);
+});
+
 test('una secuencia incoherente es un error', () => {
 	const con = (/** @type {any[]} */ mensajes) => () => drawDiagram({ ...sale, mensajes }, 'es');
 	const first = sale.mensajes[0];

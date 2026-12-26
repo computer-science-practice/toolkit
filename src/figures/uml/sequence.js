@@ -181,7 +181,8 @@ export function drawSequence(diagram, lang) {
 				if (kind === 'destruir') c.over.push(`<path class="uml-line" d="M${to.x - 8} ${at - 8}l16 16M${to.x + 8} ${at - 8}l-16 16"/>`);
 				c.label(text, (x1 + x2) / 2, at - 7, 'middle', LABEL);
 			});
-			for (const b of stack) close(b, at + (b === stack[stack.length - 1] ? 12 : 0));
+			// La barra de quien llama acaba después que la de aquel a quien llama.
+			stack.forEach((b, i) => close(b, at + 12 + (stack.length - 1 - i) * 5));
 		}
 	}
 	y += 14;
