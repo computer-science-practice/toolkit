@@ -1,5 +1,5 @@
-# Cuando cambia el código de toolkit, avisa a la portada y a cada asignatura (repositorios con
-# la etiqueta `asignatura`) para que actualicen su versión de toolkit con "Actualizar toolkit".
+# Cuando cambia el código de toolkit, avisa a la portada, a Itinerarios y a cada asignatura
+# (repositorios con la etiqueta `asignatura`) para que actualicen su versión de toolkit con "Actualizar toolkit".
 # Usa el secreto PAGES_TOKEN de la organización, que necesita Contents: Read and write.
 name: Avisar a la portada y a las asignaturas
 
@@ -23,7 +23,7 @@ jobs:
         run: |
           subjects=$(gh api --paginate "orgs/$ORG/repos?per_page=100" \
             --jq '.[] | select(.topics | index("asignatura")) | .name')
-          for repo in "$ORG.github.io" $subjects; do
+          for repo in "$ORG.github.io" itinerarios $subjects; do
             echo "Aviso a $repo"
             gh api --method POST "repos/$ORG/$repo/dispatches" \
               -f event_type=toolkit-actualizado -f "client_payload[sha]=$GITHUB_SHA"

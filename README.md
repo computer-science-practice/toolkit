@@ -599,7 +599,7 @@ se calcula con "=" o Intro.
 Cada asignatura (y la portada) fija en su `package-lock.json` una versión concreta de toolkit,
 para que un cambio aquí no la rompa sin aviso. No hace falta actualizarla a mano: al subir a
 `main` un cambio en `src/` o `package.json`, el flujo "Avisar a la portada y a las asignaturas"
-avisa a la portada y a cada repositorio con la etiqueta `asignatura`. Cada uno ejecuta
+avisa a la portada, a `itinerarios` y a cada repositorio con la etiqueta `asignatura`. Cada uno ejecuta
 "Actualizar toolkit": pone el lockfile en la última versión, pasa las pruebas y compila; si todo
 va bien, sube el commit, y ese push despliega la web. Si algo falla, no sube nada y el fallo
 queda en su pestaña Actions.
