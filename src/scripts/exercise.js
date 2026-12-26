@@ -2,12 +2,13 @@
 // Tarjeta de ejercicio (<csp-exercise>): comprobar, pistas una a una y solución.
 //
 // La respuesta es el elemento con `data-csp-answer`, que según el tipo ofrece:
-//   check()  → null si aún no hay respuesta; si no, { correct, score } con score de 0 a 1;
+//   check()  → null si aún no hay respuesta; si no, { correct, score } con score de 0 a 1 y, si quiere
+//              decir qué falla, su propio `message`;
 //   reveal() → muestra la respuesta correcta.
 // Cada comprobación lanza `csp:exercise` (con burbuja) con { correct, score, revealed }; el
 // examen la usa para poner la nota.
 
-/** @typedef {{ check(): { correct: boolean; score: number } | null; reveal(): void }} Answer */
+/** @typedef {{ check(): { correct: boolean; score: number; message?: string } | null; reveal(): void }} Answer */
 
 class Exercise extends HTMLElement {
 	/** @type {Record<string, string>} */
@@ -37,9 +38,9 @@ class Exercise extends HTMLElement {
 	check() {
 		const result = this.answer.check();
 		if (!result) return this.say(this.messages.empty, 'empty');
-		this.say(result.correct ? this.messages.correct : this.messages.incorrect, result.correct ? 'correct' : 'incorrect');
+		this.say(result.correct ? this.messages.correct : (result.message ?? this.messages.incorrect), result.correct ? 'correct' : 'incorrect');
 		if (result.correct) this.showExplanation();
-		this.report({ ...result, revealed: this.revealed });
+		this.report({ correct: result.correct, score: result.score, revealed: this.revealed });
 	}
 
 	/** @param {HTMLButtonElement} button */
@@ -73,6 +74,7 @@ class Exercise extends HTMLElement {
 		else if (score > 0) {
 			this.say(this.messages.partial.replace('{percent}', String(Math.round(score * 100))), 'partial');
 		} else this.say(this.messages.graded, 'incorrect');
+		if (result?.message && !result.correct) this.say(`${this.querySelector('.csp-exercise-feedback')?.textContent} ${result.message}`, score > 0 ? 'partial' : 'incorrect');
 		this.showExplanation();
 		/** @type {HTMLElement} */ (/** @type {unknown} */ (this.answer)).inert = true;
 		return score;
