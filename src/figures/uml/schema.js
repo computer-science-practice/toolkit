@@ -8,6 +8,7 @@
 //   relaciones:
 //     - { de: cliente, a: bici, m: ['1', '0..*'], nombre: tiene ▸|owns ▸ }
 import { z } from 'astro/zod';
+import { digitalFigureSchema } from '../../digital/figures/schema.js';
 import { networkFigureSchema } from '../redes/schema.js';
 import { businessFigureSchema } from '../empresa/schema.js';
 
@@ -91,14 +92,17 @@ const useCaseSchema = z.strictObject({
 //     - [inicio, fechas]
 //     - { de: hay, a: fechas, guarda: no hay sitio|not available }   ← `evento` en uno de estados;
 //                                                                     `por: izquierda`, el bucle por ese lado
+//
+// `tipo: asm`: una máquina de estados algorítmica. Sus nodos son, sin `tipo`, operaciones (una caja con lo que se hace en ese
+// estado, en varias líneas con \n); si no, `pregunta`. La `guarda` de lo que sale de una pregunta es su respuesta: 0 o 1.
 const flowSchema = z.union([
 	z.tuple([z.string(), z.string()]),
 	z.strictObject({ de: z.string(), a: z.string(), guarda: z.string().optional(), evento: z.string().optional(), por: z.enum(['izquierda', 'derecha']).optional() }),
 ]);
 const activitySchema = z.strictObject({
-	tipo: z.enum(['actividades', 'estados']),
+	tipo: z.enum(['actividades', 'estados', 'asm']),
 	carriles: z.array(z.union([z.string(), z.strictObject({ nombre: z.string(), columnas: z.number().int().min(1).optional() })])).optional(),
-	nodos: z.record(z.string(), z.strictObject({ tipo: z.enum(['accion', 'estado', 'inicio', 'fin', 'fin-flujo', 'decision', 'paralelo']).optional(), texto: z.string().optional(), en: place })),
+	nodos: z.record(z.string(), z.strictObject({ tipo: z.enum(['accion', 'estado', 'inicio', 'fin', 'fin-flujo', 'decision', 'paralelo', 'operacion', 'pregunta']).optional(), texto: z.string().optional(), en: place })),
 	flujos: z.array(flowSchema),
 });
 
@@ -125,5 +129,5 @@ const sequenceSchema = z.strictObject({
 	mensajes: z.array(stepSchema).min(1),
 });
 
-// Las figuras de redes (`figures/redes/schema.js`) caben en la misma colección.
-export const diagramSchema = z.union([classSchema, useCaseSchema, activitySchema, sequenceSchema, networkFigureSchema, businessFigureSchema]);
+// Las figuras de redes (`figures/redes/schema.js`), de empresa y de circuitos (`digital/figures/schema.js`) caben en la misma colección.
+export const diagramSchema = z.union([classSchema, useCaseSchema, activitySchema, sequenceSchema, networkFigureSchema, businessFigureSchema, digitalFigureSchema]);

@@ -1,0 +1,147 @@
+/* Figuras de circuitos (digital/figures): puertas y bloques, mapas de Karnaugh, cronogramas y grafos de estados. Los
+   colores salen de la paleta, así que valen para el modo claro y el oscuro. Van con styles/uml.css. */
+.dig-puerta,
+.dig-bloque,
+.dig-estado {
+	fill: var(--sl-color-accent-low);
+	stroke: var(--sl-color-gray-2);
+	stroke-width: 1.5;
+	stroke-linejoin: round;
+}
+
+.dig-cable,
+.dig-bus,
+.dig-flecha,
+.dig-trazo,
+.dig-onda {
+	fill: none;
+	stroke: var(--sl-color-gray-3);
+	stroke-width: 1.5;
+	stroke-linejoin: round;
+}
+
+.dig-bus {
+	stroke-width: 3;
+}
+
+.dig-trazo {
+	stroke: var(--sl-color-gray-2);
+}
+
+.dig-onda {
+	stroke: var(--sl-color-accent-high);
+	stroke-width: 2;
+}
+
+.dig-union {
+	fill: var(--sl-color-gray-3);
+}
+
+.dig-valor-bus {
+	fill: var(--sl-color-accent-low);
+	stroke: var(--sl-color-accent-high);
+	stroke-width: 1.5;
+}
+
+.dig-duda {
+	fill: var(--sl-color-gray-6);
+	stroke: var(--sl-color-gray-4);
+	stroke-dasharray: 3 3;
+}
+
+.dig-marca,
+.dig-rejilla {
+	fill: none;
+	stroke: var(--sl-color-gray-5);
+	stroke-width: 1;
+}
+
+.dig-marca {
+	stroke-dasharray: 2 4;
+	stroke: var(--sl-color-gray-4);
+}
+
+.dig-rejilla {
+	stroke: var(--sl-color-gray-4);
+}
+
+.dig-nombre,
+.dig-valor,
+.dig-senal,
+.dig-pin {
+	fill: var(--sl-color-white);
+	font-size: 14px;
+}
+
+.dig-valor {
+	font-size: 15px;
+}
+
+.dig-senal {
+	font-size: 13px;
+}
+
+.dig-pin {
+	font-size: 12px;
+}
+
+.dig-variable {
+	fill: var(--sl-color-white);
+	font-size: 13px;
+	font-style: italic;
+}
+
+.dig-nota {
+	fill: var(--sl-color-gray-2);
+	font-size: 12px;
+}
+
+/* Los grupos de un mapa se distinguen por el color y también por el trazo. */
+.dig-grupo {
+	fill: none;
+	stroke-width: 2;
+}
+
+.dig-relleno {
+	stroke: none;
+	fill-opacity: 0.12;
+}
+
+.dig-grupo-1 {
+	stroke: var(--sl-color-accent-high);
+}
+
+.dig-grupo-2 {
+	stroke: var(--sl-color-blue-high, #7aa5ff);
+	stroke-dasharray: 7 4;
+}
+
+.dig-grupo-3 {
+	stroke: var(--sl-color-green-high, #6fbf73);
+	stroke-dasharray: 2 4;
+}
+
+.dig-grupo-4 {
+	stroke: var(--sl-color-orange-high, #e0a04a);
+	stroke-dasharray: 10 3 2 3;
+}
+
+.dig-relleno.dig-grupo-1 {
+	fill: var(--sl-color-accent-high);
+}
+
+.dig-relleno.dig-grupo-2 {
+	fill: var(--sl-color-blue-high, #7aa5ff);
+}
+
+.dig-relleno.dig-grupo-3 {
+	fill: var(--sl-color-green-high, #6fbf73);
+}
+
+.dig-relleno.dig-grupo-4 {
+	fill: var(--sl-color-orange-high, #e0a04a);
+}
+
+.dig-relleno.dig-grupo {
+	stroke: none;
+}

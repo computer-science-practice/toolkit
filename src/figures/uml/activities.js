@@ -25,6 +25,7 @@ const SIZE = { inicio: 20, fin: 26, 'fin-flujo': 22, decision: 34 };
  */
 export function drawActivities(diagram, lang) {
 	const states = diagram.tipo === 'estados';
+	const asm = diagram.tipo === 'asm';
 	const say = (/** @type {string | undefined} */ text) => (text ? pick(text, lang) : '');
 	const c = canvas();
 
@@ -32,16 +33,17 @@ export function drawActivities(diagram, lang) {
 	const nodes = new Map();
 	const taken = new Set();
 	for (const [id, n] of Object.entries(diagram.nodos)) {
-		const kind = n.tipo ?? (states ? 'estado' : 'accion');
+		const kind = n.tipo ?? (states ? 'estado' : asm ? 'operacion' : 'accion');
 		const text = say(n.texto);
 		let lines = /** @type {string[]} */ ([]);
 		let w;
 		let h;
-		if (kind === 'accion' || kind === 'estado') {
+		if (kind === 'accion' || kind === 'estado' || kind === 'operacion' || kind === 'pregunta') {
 			if (!text) throw new Error(`Diagrama de ${diagram.tipo}: "${id}" no tiene texto.`);
 			lines = wrap(text, 150);
 			w = Math.max(64, ...lines.map((l) => textWidth(l) + 28));
 			h = lines.length * 18 + 20;
+			if (kind === 'pregunta') w += 24;
 		} else if (kind === 'paralelo') [w, h] = [60, 6];
 		else w = h = SIZE[/** @type {'inicio'} */ (kind)];
 		const key = n.en.join(',');
@@ -137,8 +139,8 @@ export function drawActivities(diagram, lang) {
 			const sx = s.kind === 'paralelo' ? clamp(t.cx, s) : s.cx;
 			const tx = t.kind === 'paralelo' ? clamp(sx, t) : t.cx;
 			if (sx === tx) points = [[sx, sb], [tx, t.y]];
-			else if (s.kind === 'decision') points = [side(s, Math.sign(tx - sx)), [tx, s.cy], [tx, t.y]];
-			else if (t.kind === 'decision') points = [[sx, sb], [sx, t.cy], side(t, Math.sign(sx - tx))];
+			else if (s.kind === 'decision' || s.kind === 'pregunta') points = [side(s, Math.sign(tx - sx)), [tx, s.cy], [tx, t.y]];
+			else if (t.kind === 'decision' || t.kind === 'pregunta') points = [[sx, sb], [sx, t.cy], side(t, Math.sign(sx - tx))];
 			else points = [[sx, sb], [sx, ymid], [tx, ymid], [tx, t.y]];
 		} else if (t.at[1] === s.at[1]) {
 			const d = Math.sign(t.cx - s.cx);
@@ -159,6 +161,12 @@ export function drawActivities(diagram, lang) {
 		// La guarda, junto a la salida; el evento, en el tramo más largo.
 		if (f.guard) {
 			const [a, b] = points;
+			// En un diagrama ASM, lo que sale de una pregunta lleva su respuesta (0 o 1), sin corchetes.
+			if (asm) {
+				if (a[0] === b[0]) c.label(f.guard, a[0] + 6, a[1] + 15);
+				else c.label(f.guard, a[0] + Math.sign(b[0] - a[0]) * 8, a[1] - 6, b[0] > a[0] ? 'start' : 'end');
+				continue;
+			}
 			if (a[0] === b[0]) c.label(`[${f.guard}]`, a[0] + 6, a[1] + 16);
 			else c.label(`[${f.guard}]`, a[0] + Math.sign(b[0] - a[0]) * 6, f.below ? a[1] + 17 : a[1] - 7, b[0] > a[0] ? 'start' : 'end');
 		}
@@ -171,8 +179,12 @@ export function drawActivities(diagram, lang) {
 	}
 
 	for (const n of all) {
-		if (n.kind === 'accion' || n.kind === 'estado') {
-			c.over.push(`<rect class="uml-head" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${n.kind === 'accion' ? 14 : 8}"/>`);
+		if (n.kind === 'pregunta') {
+			const [l, r, t, b] = [n.x, n.x + n.w, n.y, n.y + n.h];
+			c.over.push(`<polygon class="uml-box" points="${l},${n.cy} ${l + 12},${t} ${r - 12},${t} ${r},${n.cy} ${r - 12},${b} ${l + 12},${b}"/>`);
+			n.lines.forEach((/** @type {string} */ line, /** @type {number} */ i) => c.label(line, n.cx, n.cy + 5 + (i - (n.lines.length - 1) / 2) * 18, 'middle', 'uml-attribute', 14));
+		} else if (n.kind === 'accion' || n.kind === 'estado' || n.kind === 'operacion') {
+			c.over.push(`<rect class="uml-head" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${n.kind === 'accion' ? 14 : n.kind === 'operacion' ? 0 : 8}"/>`);
 			n.lines.forEach((/** @type {string} */ l, /** @type {number} */ i) => c.label(l, n.cx, n.cy + 5 + (i - (n.lines.length - 1) / 2) * 18, 'middle', 'uml-attribute', 14));
 		} else if (n.kind === 'inicio') c.over.push(`<circle class="uml-composicion" cx="${n.cx}" cy="${n.cy}" r="10"/>`);
 		else if (n.kind === 'fin') c.over.push(`<circle class="uml-box" cx="${n.cx}" cy="${n.cy}" r="13"/><circle class="uml-composicion" cx="${n.cx}" cy="${n.cy}" r="8"/>`);
@@ -236,7 +248,7 @@ function describe(diagram, lang, nodes, flows, lanes) {
 		const list = out(n);
 		if (!list.length) continue;
 		const where = lane(n) ? ` (${lane(n)})` : '';
-		const targets = list.map((f) => `${f.guard ? `${t.when} [${f.guard}], ` : ''}${f.event ? `${t.on} ${f.event}, ` : ''}${t.goes} ${lower(f.t)}`);
+		const targets = list.map((f) => `${f.guard ? (diagram.tipo === 'asm' ? `${t.when} ${f.guard}, ` : `${t.when} [${f.guard}], `) : ''}${f.event ? `${t.on} ${f.event}, ` : ''}${t.goes} ${lower(f.t)}`);
 		parts.push(`${names.get(n)}${where}: ${targets.join('; ')}`);
 	}
 	return `${parts.join('. ')}.`;
