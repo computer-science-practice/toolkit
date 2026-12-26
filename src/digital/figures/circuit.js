@@ -237,6 +237,12 @@ function bestOrder(nets) {
 	return order;
 }
 
+/** La punta de una flecha en `to`, que viene de `from`. @param {any} to @param {any} from */
+function arrow([x, y], [fx, fy]) {
+	const [dx, dy] = [Math.sign(x - fx), Math.sign(y - fy)];
+	return `<path class="dig-union" d="M${f1(x)} ${f1(y)}L${f1(x - dx * 8 - dy * 4)} ${f1(y - dy * 8 - dx * 4)}L${f1(x - dx * 8 + dy * 4)} ${f1(y - dy * 8 + dx * 4)}Z"/>`;
+}
+
 /** @param {any} diagram @param {'es' | 'en'} lang */
 export function drawCircuit(diagram, lang) {
 	const say = (/** @type {string | undefined} */ t) => (t ? pick(String(t), lang) : '');
@@ -268,6 +274,8 @@ export function drawCircuit(diagram, lang) {
 	/** @type {Map<string, any>} */
 	const nets = new Map();
 	const taken = new Set();
+	/** Cables que van derechos de una pieza a otra de su misma columna. @type {any[]} */
+	const straight = [];
 	for (const raw of auto?.wires ?? diagram.cables ?? []) {
 		const w = typeof raw === 'string' ? { de: raw.split('>')[0].trim(), a: raw.split('>')[1].trim() } : raw;
 		const from = find(w.de, true);
@@ -276,6 +284,11 @@ export function drawCircuit(diagram, lang) {
 		const goal = `${to.p.id}.${to.pin.id}`;
 		if (taken.has(goal)) throw new Error(`Circuito: a "${goal}" llegan dos cables.`);
 		taken.add(goal);
+		if (from.col === to.col && 'bt'.includes(from.pin.side) && 'bt'.includes(to.pin.side)) {
+			straight.push({ ...w, from, to });
+			continue;
+		}
+		to.arrow = w.flecha;
 		const net = nets.get(key) ?? { from, targets: [], bits: 1, text: say(from.p.etiqueta), sy: from.p.cy + from.pin.y, passages: [] };
 		net.targets.push(to);
 		if (w.bits) net.bits = w.bits;
@@ -387,6 +400,7 @@ export function drawCircuit(diagram, lang) {
 			for (let i = 1; i < points.length; i++) segments.push([points[i - 1], points[i]]);
 			c.over.push(`<polyline class="${cls}" points="${points.map((q) => q.map(f1).join(',')).join(' ')}"/>`);
 			for (const [x, y] of points) c.grow(x, y);
+			if (t.arrow) c.over.push(arrow(points.at(-1), points.at(-2)));
 		}
 		// Un punto donde el cable se reparte: donde se juntan tres o más tramos.
 		const seen = new Set();
@@ -409,6 +423,19 @@ export function drawCircuit(diagram, lang) {
 			at += 14 + textWidth(String(net.bits), { size: 11 });
 		}
 		if (net.text) c.label(net.text, at, net.sy - 5, 'start', 'dig-senal', 12);
+	}
+
+	for (const w of straight) {
+		const [a, b] = [w.from, w.to].map(({ p, pin }) => [p.cx + pin.x, p.cy + pin.y]);
+		const middle = (a[1] + b[1]) / 2;
+		const points = Math.abs(a[0] - b[0]) < 0.5 ? [a, b] : [a, [a[0], middle], [b[0], middle], b];
+		c.over.push(`<polyline class="${w.bits > 1 ? 'dig-bus' : 'dig-cable'}" points="${points.map((q) => q.map(f1).join(',')).join(' ')}"/>`);
+		if (w.flecha) c.over.push(arrow(b, points.at(-2)));
+		if (w.bits > 1) {
+			c.over.push(`<path class="dig-trazo" d="M${f1(a[0] - 5)} ${f1(middle + 3)}l10 -6"/>`);
+			c.label(String(w.bits), a[0] - 8, middle + 4, 'end', 'dig-nota', 11);
+		}
+		if (w.texto) c.label(say(w.texto), a[0] + 7, middle + 4, 'start', 'dig-senal', 12);
 	}
 
 	for (const p of all) {

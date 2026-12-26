@@ -24,6 +24,7 @@ const place = z.tuple([z.number(), z.number()]);
 //     g: { tipo: and, entradas: 3, negadas: [2], en: [3, 0] }        ← pines 1, 2, 3 y q
 //   cables: [{ de: x, a: r1.e, bits: 8 }, r1.s > m.i0, { de: m.q, a: g.1, texto: suma }]
 //
+// Con `flecha: true`, el cable acaba en punta. Entre dos piezas de una misma columna, de un pin de abajo a uno de arriba, va derecho.
 // Un pin es `id:Texto`, y `id:Texto=señal` pone fuera el nombre de la señal que le llega, sin cable.
 const pins = z.array(z.string()).optional();
 const circuitSchema = z.strictObject({
@@ -55,7 +56,7 @@ const circuitSchema = z.strictObject({
 			}),
 		)
 		.optional(),
-	cables: z.array(z.union([z.string().regex(/^\S+ > \S+$/), z.strictObject({ de: z.string(), a: z.string(), bits: z.number().int().positive().optional(), texto: z.string().optional() })])).optional(),
+	cables: z.array(z.union([z.string().regex(/^\S+ > \S+$/), z.strictObject({ de: z.string(), a: z.string(), bits: z.number().int().positive().optional(), texto: z.string().optional(), flecha: z.boolean().optional() })])).optional(),
 }).refine((c) => (c.funciones ? c.variables && !c.piezas : c.piezas && c.descripcion), 'Un circuito lleva `funciones` y `variables`, o `piezas`, `cables` y `descripcion`.');
 
 // `tipo: karnaugh`: de 2 a 4 variables. Las casillas, por su número de fila en la tabla de verdad.
