@@ -81,7 +81,7 @@ export function parseUnit(text) {
 	const dim = D();
 	/** @type {Record<string, number>} */
 	const tags = {};
-	const tokens = text.match(/[A-Za-zµΩ°%]+|\^?\(?[-−+]?\d+\)?|[·*/()\s]|./gu) ?? [];
+	const tokens = plainPowers(text).match(/[A-Za-zµΩ°%]+|\^?\(?[-−+]?\d+\)?|[·*/()\s]|./gu) ?? [];
 	let sign = 1;
 	let inside = 0;
 	let group = 1;
@@ -206,7 +206,7 @@ export function checkQuantity(text, { answer, tolerance = 0.01, asked }) {
 	if (a.dim.some((d, i) => d !== b.dim[i]) || clash(a.tag, b.tag)) return { correct: false, reason: wanted.unit ? 'dimension' : 'extra' };
 	if (near(given.value, wanted.value)) {
 		if (asked) {
-			const unit = parseUnit(plainPowers(asked));
+			const unit = parseUnit(asked);
 			if (unit && given.unit && Math.abs(given.unit.factor / unit.factor - 1) > 1e-9) return { correct: false, reason: 'asked', detail: asked };
 		}
 		return { correct: true };

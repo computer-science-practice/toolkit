@@ -67,3 +67,9 @@ test('qué falla', () => {
 	assert.equal(check('1,33', '1,33').correct, true);
 	assert.throws(() => check('1 V', '1 voltio'), /no se entiende/);
 });
+
+test('una unidad se puede escribir con superíndices', () => {
+	assert.deepEqual(parseUnit('m²'), parseUnit('m^2'));
+	assert.deepEqual(parseUnit('N·m²/C²'), parseUnit('N·m^2/C^2'));
+	assert.deepEqual(parseUnit('s⁻¹'), parseUnit('s^-1'));
+});
