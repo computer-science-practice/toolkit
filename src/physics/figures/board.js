@@ -125,7 +125,7 @@ export function board(lang) {
 			const [left, top] = [Math.floor(x0 - MARGIN), Math.floor(y0 - MARGIN)];
 			const width = Math.ceil(x1 + MARGIN) - left;
 			const height = Math.ceil(y1 + MARGIN) - top;
-			const svg = `<svg class="fis" role="img" aria-label="${escape(text)}" width="${width}" height="${height}" viewBox="${left} ${top} ${width} ${height}" xmlns="http://www.w3.org/2000/svg">${layers.under.join('')}${layers.main.join('')}${layers.over.join('')}</svg>`;
+			const svg = `<svg class="fis" role="img" aria-label="${escape(text)}" width="${width}" height="${height}" style="--ancho:${width}px" viewBox="${left} ${top} ${width} ${height}" xmlns="http://www.w3.org/2000/svg">${layers.under.join('')}${layers.main.join('')}${layers.over.join('')}</svg>`;
 			return { svg, text, width, height };
 		},
 	};

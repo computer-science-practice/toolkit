@@ -7,6 +7,13 @@
 	--fis-d: #7048e8;
 }
 
+/* En una pantalla estrecha se encoge un poco antes de tener que desplazarla: hasta aquí los textos se leen bien. */
+.figura svg.fis {
+	min-width: calc(var(--ancho) * 0.78);
+	max-width: 100%;
+	height: auto;
+}
+
 [data-theme='dark'] .fis {
 	--fis-b: #74c0fc;
 	--fis-c: #faa2c1;
