@@ -278,11 +278,16 @@ starlight: { customCss: ['@computer-science-practice/toolkit/styles/figures.css'
 - Pseudocódigo, solo en los ejercicios (`figura: { codigo: { es: …, en: … } }`).
 - De estadística (`Datos.astro` o `figura: { datos: … }`): barras, histograma, diagrama de caja, árbol de
   probabilidad y diagrama de Venn.
+- Grafos, solo en los ejercicios (`figura: { grafo: … }`, o varios juntos con `figura: { grafos: [ … ] }`): vértices en
+  posiciones fijas, aristas con peso o con flecha, vértices y aristas marcados, una etiqueta fuera de cada vértice y el valor de
+  la heurística dentro. Necesitan `styles/grafos.css`. En la teoría, la asignatura guarda sus figuras y las dibuja con
+  `dibujarGrafo` (`@computer-science-practice/toolkit/figures/grafos`).
 - En el espacio (`Escena.astro` o `figura: { escena: … }`): planos, rectas, vectores y polígonos,
   vistos desde un ángulo fijo.
 
-Todas llevan `descripcion`, para quien no las ve. Las opciones están al principio de
-`src/figures/graph.js`, de `src/figures/scene.js` y de `src/figures/data.js`.
+Todas llevan `descripcion`, para quien no las ve (en los grafos, la lista de vértices y aristas se añade sola). Las
+opciones están al principio de `src/figures/graph.js`, de `src/figures/scene.js`, de `src/figures/data.js` y de
+`src/figures/grafos/dibujo.js`.
 
 ### Diagramas UML
 

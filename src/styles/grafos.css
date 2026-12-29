@@ -1,0 +1,75 @@
+/* Dibujos de grafos (figures/grafos/dibujo.js): en la teoría y en los ejercicios. */
+.grafo {
+	margin: 1.5rem 0;
+}
+.grafos {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1rem 2.5rem;
+	align-items: flex-end;
+	margin-block: 1.5rem;
+}
+.grafos .grafo {
+	margin: 0;
+}
+.grafo svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+.grafo .arista {
+	fill: none;
+	stroke: var(--sl-color-gray-3);
+	stroke-width: 1.75;
+}
+.grafo .arista.resaltada {
+	stroke: var(--sl-color-text-accent);
+	stroke-width: 5;
+}
+.grafo .punta path {
+	fill: var(--sl-color-gray-3);
+}
+.grafo .punta.resaltada path {
+	fill: var(--sl-color-text-accent);
+}
+.grafo circle {
+	fill: var(--sl-color-bg);
+	stroke: var(--sl-color-gray-2);
+	stroke-width: 1.75;
+}
+.grafo .marcado circle {
+	fill: var(--sl-color-text-accent);
+	stroke: var(--sl-color-text-accent);
+}
+.grafo text {
+	fill: var(--sl-color-white);
+	font-family: var(--sl-font-system);
+	font-size: 14px;
+	text-anchor: middle;
+	dominant-baseline: central;
+}
+.grafo .heuristica {
+	font-size: 11px;
+	fill: var(--sl-color-gray-2);
+}
+.grafo .marcado text:not(.etiqueta) {
+	fill: var(--sl-color-bg);
+	font-weight: 600;
+}
+.grafo .peso,
+.grafo .etiqueta {
+	font-size: 13px;
+	font-weight: 600;
+	paint-order: stroke;
+	stroke: var(--sl-color-bg);
+	stroke-width: 6px;
+	stroke-linejoin: round;
+}
+.grafo .etiqueta {
+	fill: var(--sl-color-text-accent);
+}
+.grafo figcaption {
+	margin-top: 0.5rem;
+	font-size: var(--sl-text-sm);
+	color: var(--sl-color-gray-2);
+}

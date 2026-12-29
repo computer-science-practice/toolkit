@@ -34,6 +34,8 @@
     "./figures/redes/*": "./src/figures/redes/*",
     "./figures/empresa": "./src/figures/empresa/index.js",
     "./figures/empresa/*": "./src/figures/empresa/*",
+    "./figures/grafos": "./src/figures/grafos/dibujo.js",
+    "./figures/grafos/*": "./src/figures/grafos/*",
     "./figures/objects": "./src/figures/objects.js",
     "./math": "./src/math/index.js",
     "./math/*": "./src/math/*",
