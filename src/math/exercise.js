@@ -17,7 +17,7 @@
 //     parametrica: ["1 + 2t", "-t", "t"]         # todas las soluciones, con los parámetros de `variables`
 //   variables: [x]        # si la respuesta es una expresión con variables, y en `ecuaciones` y `parametrica`
 //   naturales: [n]        # las variables que solo toman valores naturales: una sucesión, `(-1)^n/n!`
-//   complejo: true        # `i` es la unidad imaginaria (ver complex.js); con las formas `binomica` y `polar`
+//   complejo: true        # `i` es la unidad imaginaria, o `j` si la respuesta la usa (ver complex.js); con las formas `binomica` y `polar`
 //   angulo: true          # un `valor` que es un ángulo: en radianes o en grados (60°), salvo vueltas enteras
 //   condicion: ortonormal # lo que además cumple la `base`: ortogonal u ortonormal
 //   diagonaliza: [["2", "1"], ["1", "2"]]   # con `matriz`: vale cualquiera que diagonalice a esta

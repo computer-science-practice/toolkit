@@ -30,6 +30,8 @@ const cellLabel = (row: number, column: number) =>
 /** Lo que se ve al pedir la solución, escrito como lo escribiría el alumno. */
 const solution = solutionText(exercise);
 /** Las respuestas que son una lista llevan el botón del separador. */
+/** La unidad imaginaria se enseña como en la respuesta: `i`, o `j` en electricidad. */
+const unit = /(?<!\p{L})j(?!\p{L})/u.test(JSON.stringify(exercise.respuesta)) ? 'j' : 'i';
 const separator = !['valor', 'limite', 'matriz'].includes(variant);
 
 const symbols = [
@@ -49,7 +51,7 @@ const symbols = [
 			]
 		: []),
 	...(variant === 'limite' ? [{ insert: 'inf', label: 'infinity', show: '∞' }] : []),
-	...(exercise.complejo ? [{ insert: 'i', label: 'imaginary', show: 'i' }] : []),
+	...(exercise.complejo ? [{ insert: unit, label: 'imaginary', show: unit }] : []),
 	...(exercise.complejo || exercise.angulo ? [{ insert: '°', label: 'degree', show: '°' }] : []),
 	...(exercise.forma === 'polar' ? [{ insert: '_', label: 'polar', show: 'r_θ' }] : []),
 	...(variant === 'ecuaciones' ? [{ insert: ' = ', label: 'equals', show: '=' }] : []),
@@ -92,7 +94,9 @@ const data = { respuesta, variables, naturales, forma, decimales, constante, com
 /** La ayuda depende de la variante y, con números complejos o ángulos, de cómo se escriben. */
 const help = exercise.angulo ? 'angulo' : exercise.forma === 'polar' ? 'polar' : exercise.complejo ? `complejo.${variant}` : variant === 'base' && exercise.respuesta.base.length === 1 ? 'vector' : variant;
 const helpText = [
-	t(`csp.mathAnswer.help.${help}`).replace('{variables}', exercise.variables.join(', ')),
+	t(`csp.mathAnswer.help.${help}`)
+		.replace('{variables}', exercise.variables.join(', '))
+		.replace(/(?<!\p{L})i(?!\p{L})/gu, unit),
 	exercise.decimales && t('csp.mathAnswer.help.decimales').replace('{decimales}', String(exercise.decimales)),
 ]
 	.filter(Boolean)

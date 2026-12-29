@@ -23,6 +23,15 @@ test('complejos: se comparan por su valor', () => {
 	assert.equal(check({ respuesta: { valor: '2' } }, '2i'), 'unknown', 'sin complejo, i no es nada');
 });
 
+test('complejos: la j de la electricidad es la misma unidad', () => {
+	const exercise = { respuesta: { valor: '30 - 40j' }, complejo: true };
+	assert.equal(exerciseProblem(exercise), null);
+	all(exercise, 'correct', ['30 - 40j', '30-j40', '30 - 40i', '-40j + 30', '10(3 - 4j)', '30 + 40/j']);
+	all(exercise, 'incorrect', ['30 + 40j', '-70', '50']);
+	assert.equal(check({ respuesta: { valor: '30 - 40j' }, complejo: true, forma: 'binomica' }, '10(3 - 4j)'), 'binomica');
+	assert.equal(check({ respuesta: { valor: '2' } }, '2j'), 'unknown', 'sin complejo, j no es nada');
+});
+
 test('complejos: forma binómica', () => {
 	const exercise = { respuesta: { valor: '1 + raiz(3)i' }, complejo: true, forma: 'binomica' };
 	all(exercise, 'correct', ['1 + raiz(3) i', 'raiz(3)i + 1', '1+i raiz(3)', '1 + 1raiz(3)i']);

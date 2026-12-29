@@ -1,6 +1,6 @@
 // @ts-check
 // Números complejos en las respuestas matemáticas (ejercicios con `complejo: true`): la letra `i` es
-// la unidad imaginaria, los ángulos se escriben en radianes o en grados con `°`, y además de
+// la unidad imaginaria (también la `j`, como en electricidad), los ángulos se escriben en radianes o en grados con `°`, y además de
 // `2 e^(i pi/3)` y `2(cos(60°) + i sen(60°))` se lee la forma polar abreviada `2_60°`.
 //
 // Se calcula sobre el árbol del motor de la calculadora. Lo que en los complejos tiene varios
@@ -71,9 +71,9 @@ export function evaluateComplex(node, values = {}) {
 			return r < 0 ? impossible() : fromPolar(r, toReal(run(node.argument)));
 		}
 		case 'var':
-			if (node.name === 'i') return { re: 0, im: 1 };
-			if (!(node.name in values)) throw new Error(`Falta el valor de la variable "${node.name}".`);
-			return values[node.name];
+			if (node.name in values) return values[node.name];
+			if (isI(node)) return { re: 0, im: 1 };
+			throw new Error(`Falta el valor de la variable "${node.name}".`);
 		case 'neg': {
 			const z = run(node.arg);
 			return { re: -z.re, im: -z.im };
@@ -110,7 +110,7 @@ export const closeComplex = (/** @type {Complex} */ a, /** @type {Complex} */ b)
 /** La expresión contiene la unidad imaginaria (o es una forma polar). */
 function hasI(/** @type {any} */ node) {
 	if (!node || typeof node !== 'object') return false;
-	if (node.type === 'polar' || (node.type === 'var' && node.name === 'i')) return true;
+	if (node.type === 'polar' || isI(node)) return true;
 	return [node.arg, node.left, node.right, ...(node.args ?? [])].some(hasI);
 }
 
@@ -133,7 +133,7 @@ function factors(/** @type {Node} */ node) {
 	return node.type === 'bin' && node.op === '*' ? [...factors(node.left), ...factors(node.right)] : [node];
 }
 
-const isI = (/** @type {Node} */ node) => node.type === 'var' && node.name === 'i';
+const isI = (/** @type {Node} */ node) => node.type === 'var' && (node.name === 'i' || node.name === 'j');
 
 /** Un número entero o una fracción de enteros, sin signo: dos en la misma suma están sin sumar. */
 const isRational = (/** @type {Node} */ node) =>

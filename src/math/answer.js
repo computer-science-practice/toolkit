@@ -29,7 +29,7 @@
 // - `parametrica`: todas las soluciones, con uno o más parámetros (las `variables`): `(1 + 2t; -t; t)`.
 // - `matriz` con `diagonaliza`: cualquier matriz que diagonalice a la del enunciado.
 //
-// Con `complejo: true`, la letra `i` es la unidad imaginaria (ver complex.js). Con `angulo: true`,
+// Con `complejo: true`, la letra `i` es la unidad imaginaria, y también la `j`, como en electricidad (ver complex.js). Con `angulo: true`,
 // el valor es un ángulo: en radianes o en grados con `°`, y vale sumarle vueltas enteras.
 
 import { CalculatorError, evaluateTree, parse } from '../calculator/engine.js';
@@ -78,9 +78,9 @@ export class AnswerError extends Error {
  */
 export function read(text, variables = [], { complex = false, degrees = complex } = {}) {
 	try {
-		const options = { variables: complex ? [...variables, 'i'] : variables, degrees, bars: true, memory: false, autoClose: false };
-		// `e^(i 4pi/3)`: la `i` delante de un número también multiplica.
-		if (complex) text = text.replace(/(?<!\p{L})i\s*(?=\d)/gu, 'i*');
+		const options = { variables: complex ? [...variables, 'i', ...(variables.includes('j') ? [] : ['j'])] : variables, degrees, bars: true, memory: false, autoClose: false };
+		// `e^(i 4pi/3)`: la `i` (o la `j`) delante de un número también multiplica.
+		if (complex) text = text.replace(/(?<!\p{L})([ij])\s*(?=\d)/gu, '$1*');
 		const polar = complex ? /^([^_]+)_([^_]+)$/.exec(text) : null;
 		if (polar) {
 			const argument = polar[2].trim().replace(/^\{(.*)\}$/, '$1');
