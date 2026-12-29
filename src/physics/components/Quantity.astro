@@ -1,6 +1,7 @@
 ---
 // Escribir una cantidad con su unidad (`magnitud`) o varias (`circuito`): ver `physics/schema.js` y cómo se corrige en
 // `physics/units.js`.
+import { plainMathText } from '../../math/index.js';
 import '../../styles/physics-exercises.css';
 
 interface Props {
@@ -12,10 +13,12 @@ interface Props {
 
 const { exercise, lang, id, inline } = Astro.props;
 const t = (key: string) => Astro.locals.t(`csp.physics.${key}` as any) as string;
+/** El nombre de una casilla para quien no la ve: una fórmula de KaTeX no cuenta como etiqueta. `$\vec F_x =$` → `F_x`. */
+const spoken = (label: string) => plainMathText(label).replace(/\\(vec|text|mathrm)\b|[{}\\]|=\s*$/g, '').trim();
 const several = exercise.tipo === 'circuito';
 const cells = several
-	? exercise.casillas.map((c: any) => ({ ...c, label: inline(c.nombre[lang]) }))
-	: [{ ...exercise, label: exercise.etiqueta ? inline(exercise.etiqueta[lang]) : t('answer') }];
+	? exercise.casillas.map((c: any) => ({ ...c, label: inline(c.nombre[lang]), name: spoken(c.nombre[lang]) }))
+	: [{ ...exercise, label: exercise.etiqueta ? inline(exercise.etiqueta[lang]) : t('answer'), name: exercise.etiqueta && spoken(exercise.etiqueta[lang]) }];
 const keys = ['number', 'unit-unknown', 'missing', 'extra', 'dimension', 'asked', 'sign', 'prefix', 'close'].map((k) => `error.${k}`);
 const texts = Object.fromEntries([...keys, 'cell.empty', 'cell.wrong', 'count'].map((key) => [key, t(key)]));
 const SYMBOLS = ['Ω', 'µ', '°', '·10^'];
@@ -30,6 +33,7 @@ const SYMBOLS = ['Ω', 'µ', '°', '·10^'];
 					<input
 						id={`${id}-c${i}`}
 						type="text"
+						aria-label={cell.name}
 						size={several ? 12 : 18}
 						data-answer={JSON.stringify({ answer: cell.respuesta, tolerance: cell.tolerancia, asked: cell.pide })}
 						aria-describedby={several ? `${id}-c${i}-aviso` : undefined}
