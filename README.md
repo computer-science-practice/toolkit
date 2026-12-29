@@ -573,6 +573,11 @@ Con `writing: true` en `defineSubject`, para una asignatura que enseña a escrib
 Sección común, después de las tablas: un enlace en el menú que sale si la asignatura tiene `plantillas.mdx` (y
 `en/plantillas.mdx`). Es para documentos descargables, que van en `public/`.
 
+## Python
+
+Sección común, después de las plantillas: un enlace en el menú, "Python si ya sabes programar", que sale si la asignatura tiene
+`python.mdx` (y `en/python.mdx`).
+
 ## Proyectos
 
 Sección común, después del examen final: un enlace en el menú que sale si la asignatura tiene
