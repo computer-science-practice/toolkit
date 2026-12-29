@@ -1,0 +1,85 @@
+/* Figuras de inteligencia artificial (ai/figures): árboles, tableros, redes neuronales y redes de conceptos. Van con
+   styles/uml.css y styles/physics.css, de la que toman el lienzo. */
+.fis .ia-nombre { font-weight: 600; }
+.fis .ia-nota { fill: var(--fis-b); font-weight: 600; }
+.fis .ia-sesgo { fill: var(--fis-c); font-weight: 600; }
+.fis .ia-peso { font-weight: 600; }
+
+.fis .ia-peso.fis-halo {
+	stroke-width: 6px;
+}
+
+.ia-rama {
+	fill: none;
+	stroke: var(--sl-color-gray-3);
+	stroke-width: 1.5;
+	stroke-linecap: round;
+}
+
+.ia-fuerte {
+	stroke: var(--sl-color-text-accent);
+	stroke-width: 4;
+}
+
+.ia-podada { stroke-dasharray: 5 5; }
+
+.ia-corte {
+	fill: none;
+	stroke: var(--fis-c);
+	stroke-width: 3;
+	stroke-linecap: round;
+}
+
+.fis .fis-forma.ia-marcado {
+	fill: var(--sl-color-text-accent);
+	stroke: var(--sl-color-text-accent);
+}
+
+.fis text.ia-dentro {
+	fill: var(--sl-color-bg);
+	stroke: none;
+}
+
+/* Lo apagado sigue teniendo contraste para leerse. */
+.fis .fis-forma.ia-gris { stroke: var(--sl-color-gray-4); stroke-dasharray: 4 4; }
+.fis text.ia-gris { fill: var(--sl-color-gray-2); font-weight: 400; }
+.ia-rama.ia-gris { stroke: var(--sl-color-gray-4); }
+.fis .ia-ejemplar { stroke-dasharray: 5 3; }
+
+.ia-casilla {
+	fill: var(--sl-color-bg);
+	stroke: var(--sl-color-gray-3);
+	stroke-width: 1;
+}
+
+.ia-casilla-oscura { fill: var(--sl-color-gray-6); }
+[data-theme='light'] .ia-casilla-oscura { fill: var(--sl-color-gray-5); }
+.ia-casilla-marca { fill: var(--sl-color-accent-low); }
+
+.ia-muro {
+	fill: var(--sl-color-gray-3);
+	stroke: var(--sl-color-gray-3);
+}
+
+.ia-ficha {
+	fill: var(--sl-color-accent-low);
+	stroke: var(--sl-color-gray-2);
+	stroke-width: 1.25;
+}
+
+.ia-camino {
+	fill: none;
+	stroke: var(--fis-c);
+	stroke-width: 3;
+	stroke-linejoin: round;
+	stroke-linecap: round;
+	stroke-opacity: 0.75;
+}
+
+.ia-celda {
+	fill: var(--sl-color-bg);
+	stroke: var(--sl-color-gray-4);
+	stroke-width: 1;
+}
+
+.ia-cabecera { fill: var(--sl-color-accent-low); }

@@ -1,6 +1,7 @@
 // @ts-check
 // Un diagrama de UML de cualquier tipo: elige el dibujo por su `tipo` (sin él, de clases). Las figuras de
-// redes (`figures/redes`), las de empresa (`figures/empresa`), las de circuitos (`digital/figures`) y las de física (`physics/figures`) van por el mismo camino.
+// redes (`figures/redes`), las de empresa (`figures/empresa`), las de circuitos (`digital/figures`), las de física (`physics/figures`) y las de inteligencia artificial (`ai/figures`) van por el mismo camino.
+import { AI_TYPES, drawAiFigure } from '../../ai/figures/index.js';
 import { DIGITAL_TYPES, drawDigitalFigure } from '../../digital/figures/index.js';
 import { drawPhysicsFigure, PHYSICS_TYPES } from '../../physics/figures/index.js';
 import { drawActivities } from './activities.js';
@@ -18,6 +19,7 @@ import { BUSINESS_TYPES, drawBusinessFigure } from '../empresa/index.js';
 export function drawDiagram(diagram, lang) {
 	if (DIGITAL_TYPES.includes(diagram.tipo)) return drawDigitalFigure(diagram, lang);
 	if (PHYSICS_TYPES.includes(diagram.tipo)) return drawPhysicsFigure(diagram, lang);
+	if (AI_TYPES.includes(diagram.tipo)) return drawAiFigure(diagram, lang);
 	if (NETWORK_TYPES.includes(diagram.tipo)) return drawNetworkFigure(diagram, lang);
 	if (BUSINESS_TYPES.includes(diagram.tipo)) return drawBusinessFigure(diagram, lang);
 	if (diagram.tipo === 'casos-de-uso') return drawUseCases(diagram, lang);
