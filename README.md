@@ -519,6 +519,22 @@ Con `digital: true` en `defineSubject`, para una asignatura de circuitos digital
 La sección `simulador` es una página, como `tablas`: sale en el menú si la asignatura tiene `simulador.mdx`. Con `sectionNames` una
 asignatura cambia en el menú el nombre de una sección.
 
+## Física
+
+Con `physics: true` en `defineSubject`, para una asignatura de física. Todo está en `src/physics/`:
+
+- Tipos de ejercicio, que se añaden en `src/content.config.ts` con `exerciseSchema(physicsExercises)`, de
+  `@computer-science-practice/toolkit/physics`. Los campos están en `src/physics/schema.js`:
+  - `magnitud`: escribir un número con su unidad, juntos (`3,2 mA`). Vale cualquier forma equivalente, con un 1 % de diferencia
+    por el redondeo (`tolerancia` lo cambia); con `pide`, solo en esa unidad. Si falla, dice si falta la unidad, si es de otra
+    magnitud, si el signo está cambiado o si falla una potencia de diez.
+  - `circuito`: lo mismo con varias casillas, para resolver un circuito dibujado en su `figura`.
+- `units.js` lee y compara las cantidades. Una unidad nueva se añade en `UNITS`, con su factor y sus dimensiones.
+- Figuras, con el mismo `<Diagrama>` y el mismo `figura: { diagrama: … }` que las demás, explicadas en
+  `src/physics/figures/schema.js`: `electrico` (circuitos con los símbolos europeos), `campo` (cargas, imanes, cables, bobinas y
+  placas, con las líneas de campo calculadas), `rayos`, `fibra`, `rendijas`, `espectro`, `niveles`, `bandas`, `cristal`, `union`
+  y `mosfet`. Casi todas escriben solas su descripción. También valen las gráficas y las escenas.
+
 ## Escribir textos
 
 Con `writing: true` en `defineSubject`, para una asignatura que enseña a escribir:

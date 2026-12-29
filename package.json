@@ -46,6 +46,8 @@
     "./writing/*": "./src/writing/*",
     "./digital": "./src/digital/schema.js",
     "./digital/*": "./src/digital/*",
+    "./physics": "./src/physics/schema.js",
+    "./physics/*": "./src/physics/*",
     "./calculator": "./src/calculator/engine.js"
   },
   "files": [

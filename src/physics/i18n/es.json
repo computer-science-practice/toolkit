@@ -1,0 +1,21 @@
+{
+  "csp.physics.answer": "Tu respuesta",
+  "csp.physics.symbols": "Insertar un símbolo",
+  "csp.physics.insert": "Insertar {symbol}",
+  "csp.physics.how": "Cómo se escribe",
+  "csp.physics.help.number": "El número y la unidad, juntos: 3,2 mA. Las potencias de diez, con ^: 3,2·10^-3 A.",
+  "csp.physics.help.unit": "Vale cualquier forma equivalente: 3,2 mA, 0,0032 A o 3200 uA (la u hace de µ). Para Ω también vale ohm, y para los grados, 30°, 30 grados o los radianes. Las unidades compuestas, con · y /: N·m^2/C^2.",
+  "csp.physics.help.round": "Se admite una diferencia del 1 % por el redondeo: con tres cifras significativas basta.",
+  "csp.physics.error.number": "No se entiende \"{detail}\". Escribe el número y, detrás, la unidad: 3,2 mA.",
+  "csp.physics.error.unit-unknown": "No se reconoce la unidad \"{detail}\". Fíjate en las mayúsculas y las minúsculas.",
+  "csp.physics.error.missing": "Falta la unidad.",
+  "csp.physics.error.extra": "El resultado de este ejercicio no lleva esa unidad.",
+  "csp.physics.error.dimension": "Esa unidad es de otra magnitud.",
+  "csp.physics.error.asked": "El valor está bien, pero el enunciado lo pide en {detail}.",
+  "csp.physics.error.sign": "El número está bien, pero el signo está cambiado.",
+  "csp.physics.error.prefix": "Las cifras están bien, pero falla una potencia de diez: revisa los prefijos y los cambios de unidades.",
+  "csp.physics.error.close": "Te has quedado muy cerca: no redondees hasta el final.",
+  "csp.physics.cell.empty": "Sin rellenar.",
+  "csp.physics.cell.wrong": "No es correcto.",
+  "csp.physics.count": "Bien {right} de {total}. Mira el aviso de cada casilla."
+}

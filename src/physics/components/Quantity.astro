@@ -1,0 +1,119 @@
+---
+// Escribir una cantidad con su unidad (`magnitud`) o varias (`circuito`): ver `physics/schema.js` y cómo se corrige en
+// `physics/units.js`.
+import '../../styles/physics-exercises.css';
+
+interface Props {
+	exercise: any;
+	lang: 'es' | 'en';
+	id: string;
+	inline: (text: string) => string;
+}
+
+const { exercise, lang, id, inline } = Astro.props;
+const t = (key: string) => Astro.locals.t(`csp.physics.${key}` as any) as string;
+const several = exercise.tipo === 'circuito';
+const cells = several
+	? exercise.casillas.map((c: any) => ({ ...c, label: inline(c.nombre[lang]) }))
+	: [{ ...exercise, label: exercise.etiqueta ? inline(exercise.etiqueta[lang]) : t('answer') }];
+const keys = ['number', 'unit-unknown', 'missing', 'extra', 'dimension', 'asked', 'sign', 'prefix', 'close'].map((k) => `error.${k}`);
+const texts = Object.fromEntries([...keys, 'cell.empty', 'cell.wrong', 'count'].map((key) => [key, t(key)]));
+const SYMBOLS = ['Ω', 'µ', '°', '·10^'];
+---
+
+<csp-quantity class="fis-respuesta not-content" data-csp-answer data-texts={JSON.stringify(texts)}>
+	<div class:list={['fis-casillas', several && 'fis-varias']}>
+		{
+			cells.map((cell: any, i: number) => (
+				<div class="fis-casilla">
+					<label for={`${id}-c${i}`} set:html={cell.label} />
+					<input
+						id={`${id}-c${i}`}
+						type="text"
+						size={several ? 12 : 18}
+						data-answer={JSON.stringify({ answer: cell.respuesta, tolerance: cell.tolerancia, asked: cell.pide })}
+						aria-describedby={several ? `${id}-c${i}-aviso` : undefined}
+						autocomplete="off"
+						autocapitalize="off"
+						spellcheck="false"
+					/>
+					{several && <span class="fis-aviso" id={`${id}-c${i}-aviso`} />}
+				</div>
+			))
+		}
+	</div>
+	<div class="fis-simbolos" role="group" aria-label={t('symbols')}>
+		{SYMBOLS.map((symbol) => <button type="button" data-insert={symbol} aria-label={t('insert').replace('{symbol}', symbol)}>{symbol}</button>)}
+	</div>
+	<details class="fis-ayuda">
+		<summary>{t('how')}</summary>
+		<ul>
+			{['number', 'unit', 'round'].map((key) => <li>{t(`help.${key}`)}</li>)}
+		</ul>
+	</details>
+</csp-quantity>
+
+<script>
+	import { checkQuantity } from '../units.js';
+	import { checkOnEnter, textsOf } from '../../digital/texts.js';
+
+	class QuantityAnswer extends HTMLElement {
+		text = textsOf(this);
+		fields = [...this.querySelectorAll<HTMLInputElement>('input')];
+		last = this.fields[0];
+
+		connectedCallback() {
+			for (const field of this.fields) {
+				checkOnEnter(field);
+				field.addEventListener('focus', () => (this.last = field));
+				field.addEventListener('input', () => this.mark(field, ''));
+			}
+			this.addEventListener('click', (event) => {
+				const symbol = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-insert]')?.dataset.insert;
+				if (!symbol) return;
+				const field = this.last;
+				field.setRangeText(symbol, field.selectionStart ?? field.value.length, field.selectionEnd ?? field.value.length, 'end');
+				field.focus();
+				field.dispatchEvent(new Event('input', { bubbles: true }));
+			});
+		}
+
+		mark(field: HTMLInputElement, result: string, message = '') {
+			const cell = field.parentElement as HTMLElement;
+			if (result) cell.dataset.result = result;
+			else delete cell.dataset.result;
+			if (result === 'wrong') field.setAttribute('aria-invalid', 'true');
+			else field.removeAttribute('aria-invalid');
+			const note = cell.querySelector('.fis-aviso');
+			if (note) note.textContent = message;
+		}
+
+		check() {
+			if (this.fields.every((field) => !field.value.trim())) return null;
+			let right = 0;
+			let message: string | undefined;
+			for (const field of this.fields) {
+				if (!field.value.trim()) {
+					this.mark(field, 'empty', this.text('cell.empty'));
+					continue;
+				}
+				const { correct, reason, detail } = checkQuantity(field.value, JSON.parse(field.dataset.answer ?? '{}'));
+				if (correct) right++;
+				message = reason && this.text(`error.${reason}`, { detail: detail ?? '' });
+				this.mark(field, correct ? 'right' : 'wrong', correct ? '' : (message ?? this.text('cell.wrong')));
+			}
+			const total = this.fields.length;
+			if (total > 1) message = this.text('count', { right, total });
+			return { correct: right === total, score: right / total, message };
+		}
+
+		reveal() {
+			for (const field of this.fields) {
+				field.value = JSON.parse(field.dataset.answer ?? '{}').answer;
+				this.mark(field, '');
+			}
+		}
+	}
+
+	if (!customElements.get('csp-quantity')) customElements.define('csp-quantity', QuantityAnswer);
+</script>

@@ -1,0 +1,21 @@
+{
+  "csp.physics.answer": "Your answer",
+  "csp.physics.symbols": "Insert a symbol",
+  "csp.physics.insert": "Insert {symbol}",
+  "csp.physics.how": "How to write it",
+  "csp.physics.help.number": "The number and the unit together: 3.2 mA or 3,2 mA. Powers of ten, with ^: 3,2·10^-3 A.",
+  "csp.physics.help.unit": "Any equivalent form is accepted: 3,2 mA, 0,0032 A or 3200 uA (u stands for µ). For Ω you can also write ohm, and for degrees, 30°, 30 degrees or radians. Compound units, with · and /: N·m^2/C^2.",
+  "csp.physics.help.round": "A 1% difference is allowed for rounding: three significant figures are enough.",
+  "csp.physics.error.number": "\"{detail}\" cannot be read. Write the number and then the unit: 3,2 mA.",
+  "csp.physics.error.unit-unknown": "The unit \"{detail}\" is not recognised. Check upper and lower case.",
+  "csp.physics.error.missing": "The unit is missing.",
+  "csp.physics.error.extra": "The result of this exercise does not have that unit.",
+  "csp.physics.error.dimension": "That unit belongs to a different quantity.",
+  "csp.physics.error.asked": "The value is right, but the question asks for it in {detail}.",
+  "csp.physics.error.sign": "The number is right, but the sign is wrong.",
+  "csp.physics.error.prefix": "The digits are right, but a power of ten is off: check the prefixes and the unit conversions.",
+  "csp.physics.error.close": "Very close: do not round until the end.",
+  "csp.physics.cell.empty": "Not filled in.",
+  "csp.physics.cell.wrong": "Not correct.",
+  "csp.physics.count": "{right} of {total} right. See the note on each box."
+}
