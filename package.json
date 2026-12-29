@@ -48,6 +48,8 @@
     "./digital/*": "./src/digital/*",
     "./physics": "./src/physics/schema.js",
     "./physics/*": "./src/physics/*",
+    "./ai": "./src/ai/schema.js",
+    "./ai/*": "./src/ai/*",
     "./calculator": "./src/calculator/engine.js"
   },
   "files": [

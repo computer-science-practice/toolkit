@@ -1,0 +1,112 @@
+---
+// Escribir uno o varios números: ver `valuesExercise` en `ai/schema.js` y cómo se corrige en `ai/numbers.js`.
+import { plainMathText } from '../../math/index.js';
+import { pickTexts } from '../../digital/texts.js';
+import '../../styles/physics-exercises.css';
+
+interface Props {
+	exercise: any;
+	lang: 'es' | 'en';
+	id: string;
+	inline: (text: string) => string;
+}
+
+const { exercise, lang, id, inline } = Astro.props;
+const t = (key: string) => Astro.locals.t(key as any) as string;
+/** El nombre de una casilla para quien no la ve: una fórmula de KaTeX no cuenta como etiqueta. */
+const spoken = (label: string) => plainMathText(label).replace(/\\(vec|text|mathrm|operatorname)\b|[{}\\]|=\s*$/g, '').trim();
+const several = exercise.casillas.length > 1;
+const cells = exercise.casillas.map((c: any) => ({ ...c, label: c.nombre ? inline(c.nombre[lang]) : t('csp.ai.answer'), name: c.nombre && spoken(c.nombre[lang]) }));
+const show = (value: number) => String(value).replace('.', ',');
+---
+
+<csp-values
+	class="fis-respuesta not-content"
+	data-csp-answer
+	data-texts={pickTexts(t, ['error.format', 'error.close', 'error.sign', 'error.percent', 'error.complement', 'cell.empty', 'cell.wrong', 'count'], 'ai')}
+>
+	<div class:list={['fis-casillas', several && 'fis-varias']}>
+		{
+			cells.map((cell: any, i: number) => (
+				<div class="fis-casilla">
+					<label for={`${id}-c${i}`} set:html={cell.label} />
+					<input
+						id={`${id}-c${i}`}
+						type="text"
+						aria-label={cell.name}
+						size={12}
+						data-answer={show(cell.respuesta)}
+						data-tolerance={cell.tolerancia}
+						aria-describedby={several ? `${id}-c${i}-aviso` : undefined}
+						autocomplete="off"
+						autocapitalize="off"
+						spellcheck="false"
+					/>
+					{several && <span class="fis-aviso" id={`${id}-c${i}-aviso`} />}
+				</div>
+			))
+		}
+	</div>
+	<details class="fis-ayuda">
+		<summary>{t('csp.ai.how')}</summary>
+		<ul>
+			<li>{t('csp.ai.help.number')}</li>
+			<li>{t('csp.ai.help.round')}</li>
+		</ul>
+	</details>
+</csp-values>
+
+<script>
+	import { checkValue, readValue } from '../numbers.js';
+	import { checkOnEnter, textsOf } from '../../digital/texts.js';
+
+	class ValuesAnswer extends HTMLElement {
+		text = textsOf(this);
+		fields = [...this.querySelectorAll<HTMLInputElement>('input')];
+
+		connectedCallback() {
+			for (const field of this.fields) {
+				checkOnEnter(field);
+				field.addEventListener('input', () => this.mark(field, ''));
+			}
+		}
+
+		mark(field: HTMLInputElement, result: string, message = '') {
+			const cell = field.parentElement as HTMLElement;
+			if (result) cell.dataset.result = result;
+			else delete cell.dataset.result;
+			if (result === 'wrong') field.setAttribute('aria-invalid', 'true');
+			else field.removeAttribute('aria-invalid');
+			const note = cell.querySelector('.fis-aviso');
+			if (note) note.textContent = message;
+		}
+
+		check() {
+			if (this.fields.every((field) => !field.value.trim())) return null;
+			let right = 0;
+			let message: string | undefined;
+			for (const field of this.fields) {
+				if (!field.value.trim()) {
+					this.mark(field, 'empty', this.text('cell.empty'));
+					continue;
+				}
+				const { correct, reason } = checkValue(field.value, readValue(field.dataset.answer ?? '') as number, Number(field.dataset.tolerance));
+				if (correct) right++;
+				message = reason && this.text(`error.${reason}`);
+				this.mark(field, correct ? 'right' : 'wrong', correct ? '' : (message ?? this.text('cell.wrong')));
+			}
+			const total = this.fields.length;
+			if (total > 1) message = this.text('count', { right, total });
+			return { correct: right === total, score: right / total, message };
+		}
+
+		reveal() {
+			for (const field of this.fields) {
+				field.value = field.dataset.answer ?? '';
+				this.mark(field, '');
+			}
+		}
+	}
+
+	if (!customElements.get('csp-values')) customElements.define('csp-values', ValuesAnswer);
+</script>

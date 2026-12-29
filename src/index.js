@@ -14,6 +14,8 @@ import programmingEs from './programming/i18n/es.json' with { type: 'json' };
 import { mathIntegration } from './math/index.js';
 import sqlEn from './sql/i18n/en.json' with { type: 'json' };
 import sqlEs from './sql/i18n/es.json' with { type: 'json' };
+import aiEn from './ai/i18n/en.json' with { type: 'json' };
+import aiEs from './ai/i18n/es.json' with { type: 'json' };
 import digitalEn from './digital/i18n/en.json' with { type: 'json' };
 import digitalEs from './digital/i18n/es.json' with { type: 'json' };
 import physicsEn from './physics/i18n/en.json' with { type: 'json' };
@@ -76,6 +78,17 @@ const PHYSICS = {
 	figures: `${PHYSICS_PATH}/figures/figure.js`,
 };
 
+const AI_PATH = '@computer-science-practice/toolkit/ai';
+/** Lo que añade la opción `ai`. */
+const AI = {
+	exerciseTypes: {
+		tabla: `${DIGITAL_PATH}/components/Table.astro`,
+		calculo: `${AI_PATH}/components/Values.astro`,
+		'arbol-juego': `${AI_PATH}/components/GameTree.astro`,
+	},
+	figures: `${AI_PATH}/figures/figure.js`,
+};
+
 const WRITING_PATH = '@computer-science-practice/toolkit/writing';
 
 /**
@@ -109,6 +122,8 @@ const WRITING_PATH = '@computer-science-practice/toolkit/writing';
  *   (`digital/components/Simulator.astro`). Las figuras son diagramas (`figures/uml/figure.js` o `figures/redes/figure.js`).
  * @property {boolean} [physics] Asignatura de física: los tipos de ejercicio `magnitud` (un número con su unidad) y `circuito`
  *   (varios a la vez), y las figuras de circuitos eléctricos, campos, rayos, ondas y semiconductores, además de las gráficas.
+ * @property {boolean} [ai] Asignatura de inteligencia artificial: los tipos de ejercicio `tabla` (seguir un algoritmo), `calculo` (uno o
+ *   varios números) y `arbol-juego` (minimax y poda alfa-beta), y las figuras de árboles, tableros, redes y mapas.
  * @property {Record<string, { es: string; en: string }>} [sectionNames] Otro nombre en el menú para una sección (p. ej. `{ tablas:
  *   { es: 'Tablas', en: 'Tables' } }`).
  * @property {import('./sidebar.js').SubjectPart[]} [parts] Bloques en que se agrupan los temas en
@@ -123,7 +138,7 @@ const WRITING_PATH = '@computer-science-practice/toolkit/writing';
  * Configuración completa de una asignatura: la usa su `astro.config.mjs`.
  * @param {SubjectOptions} options
  */
-export function defineSubject({ slug, name, description, headerControls, exerciseTypes = {}, notInExams = [], figures, calculator = false, programming = false, sql = false, writing = false, digital = false, physics = false, sectionNames = {}, parts = [], starlight: free = {}, astro = {} }) {
+export function defineSubject({ slug, name, description, headerControls, exerciseTypes = {}, notInExams = [], figures, calculator = false, programming = false, sql = false, writing = false, digital = false, physics = false, ai = false, sectionNames = {}, parts = [], starlight: free = {}, astro = {} }) {
 	if (programming) {
 		exerciseTypes = { ...PROGRAMMING.exerciseTypes, ...exerciseTypes };
 		notInExams = [...PROGRAMMING.notInExams, ...notInExams];
@@ -146,6 +161,10 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 	if (physics) {
 		exerciseTypes = { ...PHYSICS.exerciseTypes, ...exerciseTypes };
 		figures ??= PHYSICS.figures;
+	}
+	if (ai) {
+		exerciseTypes = { ...AI.exerciseTypes, ...exerciseTypes };
+		figures ??= AI.figures;
 	}
 	if (!SLUG_PATTERN.test(slug)) {
 		throw new Error(`slug "${slug}" no válido: minúsculas, sin tildes y con guiones.`);
@@ -197,6 +216,7 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 					...(writing ? ['@computer-science-practice/toolkit/styles/writing.css'] : []),
 					...(digital ? ['@computer-science-practice/toolkit/styles/uml.css', '@computer-science-practice/toolkit/styles/digital.css'] : []),
 					...(physics ? ['@computer-science-practice/toolkit/styles/uml.css', '@computer-science-practice/toolkit/styles/figures.css', '@computer-science-practice/toolkit/styles/physics.css'] : []),
+					...(ai ? ['uml', 'figures', 'grafos', 'physics', 'ai'].map((sheet) => `@computer-science-practice/toolkit/styles/${sheet}.css`) : []),
 					...(free.customCss ?? []),
 				],
 				defaultLocale: 'root',
@@ -217,7 +237,7 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 					Footer: '@computer-science-practice/toolkit/components/Footer.astro',
 					MobileMenuFooter: '@computer-science-practice/toolkit/components/MobileMenuFooter.astro',
 				},
-				plugins: [...(free.plugins ?? []), translations({ programming, sql, writing, digital, physics })],
+				plugins: [...(free.plugins ?? []), translations({ programming, sql, writing, digital, physics, ai })],
 			}),
 			subjectManifest(),
 			conceptPages(),
@@ -264,15 +284,15 @@ function straightQuotes() {
 	};
 }
 
-/** Textos de la interfaz del toolkit, disponibles en los componentes con `Astro.locals.t`. @param {{ programming: boolean; sql: boolean; writing: boolean; digital: boolean; physics: boolean }} options */
-function translations({ programming, sql, writing, digital, physics }) {
+/** Textos de la interfaz del toolkit, disponibles en los componentes con `Astro.locals.t`. @param {{ programming: boolean; sql: boolean; writing: boolean; digital: boolean; physics: boolean; ai: boolean }} options */
+function translations({ programming, sql, writing, digital, physics, ai }) {
 	return {
 		name: '@computer-science-practice/toolkit',
 		hooks: {
 			'i18n:setup'(/** @type {any} */ { injectTranslations }) {
 				injectTranslations({
-					es: { ...es, ...(programming ? programmingEs : {}), ...(sql ? sqlEs : {}), ...(writing ? writingEs : {}), ...(digital ? digitalEs : {}), ...(physics ? physicsEs : {}) },
-					en: { ...en, ...(programming ? programmingEn : {}), ...(sql ? sqlEn : {}), ...(writing ? writingEn : {}), ...(digital ? digitalEn : {}), ...(physics ? physicsEn : {}) },
+					es: { ...es, ...(programming ? programmingEs : {}), ...(sql ? sqlEs : {}), ...(writing ? writingEs : {}), ...(digital || ai ? digitalEs : {}), ...(physics ? physicsEs : {}), ...(ai ? aiEs : {}) },
+					en: { ...en, ...(programming ? programmingEn : {}), ...(sql ? sqlEn : {}), ...(writing ? writingEn : {}), ...(digital || ai ? digitalEn : {}), ...(physics ? physicsEn : {}), ...(ai ? aiEn : {}) },
 				});
 			},
 			'config:setup'() {},

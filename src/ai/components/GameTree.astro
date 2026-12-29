@@ -1,0 +1,165 @@
+---
+// Un árbol de juego para completar: ver `gameExercise` en `ai/schema.js`. El dibujo es el de la figura `arbol`, y encima van las
+// casillas de los valores (`pide: valores`) o un botón en cada rama (`pide: podas`).
+import '../../styles/ai-exercises.css';
+import { pickTexts } from '../../digital/texts.js';
+import { alphaBeta, minimax, walk } from '../game.js';
+import { show } from '../figures/canvas.js';
+import { drawTree, layout } from '../figures/tree.js';
+
+interface Props {
+	exercise: any;
+	lang: 'es' | 'en';
+}
+
+const { exercise, lang } = Astro.props;
+const t = (key: string) => Astro.locals.t(key as any) as string;
+const { arbol: root, pide } = exercise;
+const cuts = pide === 'podas';
+const options = { gap: cuts ? 20 : 16, row: 82, room: cuts };
+const { svg } = drawTree({ raiz: root, separacion: options.gap, alto: options.row }, lang, { blank: true, room: options.room });
+const [left, top, width, height] = (/viewBox="([^"]+)"/.exec(svg)?.[1] ?? '0 0 0 0').split(' ').map(Number);
+const places = layout(root, lang, options);
+const nodes = walk(root);
+const values = minimax(root) as Record<string, number>;
+const cut = cuts ? alphaBeta(root).cut : [];
+const nameOf = (path: string) => {
+	const { node } = nodes.find((n) => n.path === path)!;
+	return node.n ?? (node.h ? (path === '' ? t('csp.ai.game.root') : t('csp.ai.game.node').replace('{path}', path.split('.').map((i) => Number(i) + 1).join('.'))) : t('csp.ai.game.leaf').replace('{value}', show(node.v as number)));
+};
+const parent = (path: string) => (path.includes('.') ? path.slice(0, path.lastIndexOf('.')) : '');
+const inner = nodes.filter(({ node, path }) => node.h && (!cuts || path === ''));
+const middle = (path: string) => {
+	const [a, b] = [places[parent(path)], places[path]];
+	return [(a.x + b.x) / 2 - left, (a.y + a.h + b.y - b.h) / 2 - top];
+};
+---
+
+<csp-game-tree
+	class="ia-juego not-content"
+	data-csp-answer
+	data-cuts={cuts ? JSON.stringify(cut) : undefined}
+	data-texts={pickTexts(t, ['game.wrong', 'game.empty', 'game.extra', 'game.missing', 'game.cutsRight'], 'ai')}
+>
+	<p class="ia-ayuda">{t(cuts ? 'csp.ai.game.help.cuts' : 'csp.ai.game.help.values')}</p>
+	<div class="ia-juego-marco" tabindex="0" role="group" aria-label={t('csp.ai.game.tree')}>
+		<div class="ia-juego-lienzo" style={`width:${width}px;height:${height}px`}>
+			<Fragment set:html={svg} />
+			{
+				cuts &&
+					nodes
+						.filter(({ path }) => path !== '')
+						.map(({ path }) => (
+							<button type="button" class="ia-tijeras" data-branch={path} aria-pressed="false" aria-label={t('csp.ai.game.branch').replace('{from}', nameOf(parent(path))).replace('{to}', nameOf(path))} style={`left:${middle(path)[0]}px;top:${middle(path)[1]}px`}>
+								<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+									<path d="M4.6 5.4 13.5 13M4.6 10.6 13.5 3" />
+									<circle cx="3.3" cy="4.2" r="1.8" />
+									<circle cx="3.3" cy="11.8" r="1.8" />
+								</svg>
+							</button>
+						))
+			}
+			{
+				inner.map(({ node, path }) => (
+					<input
+						type="text"
+						size="4"
+						data-node={path}
+						data-answer={show(values[path])}
+						aria-label={t('csp.ai.game.value').replace('{node}', nameOf(path))}
+						autocomplete="off"
+						spellcheck="false"
+						style={`left:${places[path].x - left}px;top:${places[path].y - top + (node.t === 'max' ? 6 : node.t === 'min' ? -6 : 0)}px`}
+					/>
+				))
+			}
+		</div>
+	</div>
+</csp-game-tree>
+
+<script>
+	import { below } from '../game.js';
+	import { checkValue, readValue } from '../numbers.js';
+	import { checkOnEnter, textsOf } from '../../digital/texts.js';
+
+	class GameTree extends HTMLElement {
+		text = textsOf(this);
+		fields = [...this.querySelectorAll<HTMLInputElement>('input')];
+		buttons = [...this.querySelectorAll<HTMLButtonElement>('[data-branch]')];
+		cuts: string[] | null = this.dataset.cuts ? JSON.parse(this.dataset.cuts) : null;
+
+		connectedCallback() {
+			for (const field of this.fields) {
+				checkOnEnter(field);
+				field.addEventListener('input', () => this.mark(field, ''));
+			}
+			for (const button of this.buttons)
+				button.addEventListener('click', () => {
+					button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'));
+					this.refresh();
+				});
+		}
+
+		/** Las ramas marcadas; las de debajo de una marcada se apagan. */
+		get pressed() {
+			return this.buttons.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.branch as string);
+		}
+
+		refresh() {
+			const pressed = this.pressed;
+			for (const button of this.buttons) {
+				this.mark(button, '');
+				button.toggleAttribute('data-off', below(button.dataset.branch as string, pressed.filter((p) => p !== button.dataset.branch)));
+			}
+		}
+
+		mark(element: HTMLElement, result: string) {
+			if (result) element.dataset.result = result;
+			else delete element.dataset.result;
+			if (element instanceof HTMLInputElement) {
+				if (result === 'wrong') element.setAttribute('aria-invalid', 'true');
+				else element.removeAttribute('aria-invalid');
+			}
+		}
+
+		check() {
+			const pressed = this.pressed;
+			if (this.fields.every((field) => !field.value.trim()) && !pressed.length) return null;
+			let [right, empty] = [0, 0];
+			for (const field of this.fields) {
+				const ok = checkValue(field.value, readValue(field.dataset.answer ?? '') as number).correct;
+				this.mark(field, ok ? 'right' : field.value.trim() ? 'wrong' : '');
+				if (ok) right++;
+				else if (!field.value.trim()) empty++;
+			}
+			const total = this.fields.length;
+			if (!this.cuts) {
+				const wrong = total - right - empty;
+				return { correct: right === total, score: right / total, message: [wrong && this.text('game.wrong', { wrong }), empty && this.text('game.empty', { empty })].filter(Boolean).join(' ') };
+			}
+			const cuts = this.cuts;
+			// Una rama que cuelga de otra ya quitada no cuenta: ni bien ni mal.
+			const extra = pressed.filter((path) => !below(path, cuts));
+			const missing = cuts.filter((path) => !below(path, pressed));
+			for (const button of this.buttons) {
+				const path = button.dataset.branch as string;
+				this.mark(button, extra.includes(path) ? 'wrong' : pressed.includes(path) && cuts.includes(path) ? 'right' : '');
+			}
+			const good = !extra.length && !missing.length;
+			const score = (right / total) * 0.3 + 0.7 * Math.max(0, 1 - (extra.length + missing.length) / Math.max(1, cuts.length));
+			const message = [extra.length && this.text('game.extra', { count: extra.length }), missing.length && !extra.length && this.text('game.missing', { count: missing.length }), good && right < total && this.text('game.cutsRight')].filter(Boolean).join(' ');
+			return { correct: good && right === total, score: good && right === total ? 1 : Math.min(score, 0.9), message };
+		}
+
+		reveal() {
+			for (const field of this.fields) {
+				field.value = field.dataset.answer ?? '';
+				this.mark(field, '');
+			}
+			for (const button of this.buttons) button.setAttribute('aria-pressed', String((this.cuts ?? []).includes(button.dataset.branch as string)));
+			this.refresh();
+		}
+	}
+
+	if (!customElements.get('csp-game-tree')) customElements.define('csp-game-tree', GameTree);
+</script>

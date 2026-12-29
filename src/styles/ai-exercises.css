@@ -1,0 +1,171 @@
+/* El árbol de juego para completar y los algoritmos por pasos (ai/components). */
+.ia-juego,
+.ia-recorrido {
+	display: block;
+	margin-block: 1rem;
+}
+
+.ia-ayuda {
+	margin: 0 0 0.5rem;
+	font-size: var(--sl-text-sm);
+	color: var(--sl-color-gray-2);
+}
+
+.ia-juego-marco {
+	max-width: 100%;
+	overflow-x: auto;
+}
+
+.ia-juego-lienzo {
+	position: relative;
+}
+
+/* A su tamaño: las casillas van encima, en su sitio. */
+.ia-juego-lienzo svg.fis {
+	position: absolute;
+	inset: 0;
+	max-width: none;
+	min-width: 0;
+}
+
+.ia-juego-lienzo input {
+	position: absolute;
+	width: 2.6rem;
+	padding: 0.1rem 0;
+	transform: translate(-50%, -50%);
+	font-size: 0.95rem;
+	text-align: center;
+	color: var(--sl-color-white);
+	background: var(--sl-color-black);
+	border: 1px solid var(--sl-color-gray-3);
+	border-radius: 0.3rem;
+}
+
+.ia-tijeras {
+	position: absolute;
+	display: grid;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	transform: translate(-50%, -50%);
+	color: var(--sl-color-gray-2);
+	background: var(--sl-color-black);
+	border: 1px solid var(--sl-color-gray-4);
+	border-radius: 50%;
+	cursor: pointer;
+}
+
+.ia-tijeras svg {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.5;
+	stroke-linecap: round;
+}
+
+.ia-tijeras[aria-pressed='true'] {
+	color: var(--sl-color-black);
+	background: var(--sl-color-text-accent);
+	border-color: var(--sl-color-text-accent);
+}
+
+.ia-tijeras[data-off] { opacity: 0.45; }
+
+.ia-juego-lienzo :is(input, button):focus-visible,
+.ia-paso-barra button:focus-visible {
+	outline: 2px solid var(--sl-color-text-accent);
+	outline-offset: 2px;
+}
+
+.ia-juego-lienzo [data-result='wrong'] {
+	border: 3px double var(--sl-color-red);
+}
+
+.ia-juego-lienzo [data-result='right'] {
+	border-color: var(--sl-color-green);
+	box-shadow: 0 0 0 2px var(--sl-color-green);
+}
+
+.ia-recorrido section {
+	padding: 0.9rem 1rem;
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 0.6rem;
+}
+
+.ia-paso-barra {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	align-items: center;
+	margin-bottom: 0.75rem;
+}
+
+.ia-paso-barra[hidden],
+.ia-paso[hidden] {
+	display: none;
+}
+
+.ia-paso-barra button {
+	padding: 0.35rem 0.8rem;
+	font: inherit;
+	font-size: var(--sl-text-sm);
+	color: var(--sl-color-white);
+	background: transparent;
+	border: 1px solid var(--sl-color-gray-3);
+	border-radius: 0.5rem;
+	cursor: pointer;
+}
+
+.ia-paso-barra button:hover { border-color: var(--sl-color-text-accent); }
+
+.ia-paso-barra button[aria-disabled='true'] {
+	color: var(--sl-color-gray-2);
+	border-style: dashed;
+	border-color: var(--sl-color-gray-4);
+	cursor: default;
+}
+
+.ia-paso-barra button[data-go='next']:not([aria-disabled='true']) {
+	color: var(--sl-color-black);
+	background: var(--sl-color-text-accent);
+	border-color: var(--sl-color-text-accent);
+}
+
+.ia-paso-numero {
+	margin-inline-start: auto;
+	font-size: var(--sl-text-sm);
+	color: var(--sl-color-gray-2);
+}
+
+.ia-paso-cuerpo {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1rem 1.5rem;
+	align-items: flex-start;
+}
+
+.ia-paso-pasos { flex: 1 1 17rem; min-width: 0; }
+.ia-paso .figura { overflow-x: auto; }
+.ia-paso .grafo, .ia-paso figure { margin: 0; }
+.ia-paso p { margin: 0.6rem 0 0; min-height: 3.2em; line-height: 1.6; }
+
+.ia-paso-tabla {
+	flex: 1 1 15rem;
+	min-width: 0;
+	max-width: 100%;
+	overflow-x: auto;
+}
+
+.ia-paso-tabla table { border-collapse: collapse; font-size: var(--sl-text-sm); }
+
+.ia-paso-tabla :is(th, td) {
+	padding: 0.25rem 0.6rem;
+	text-align: start;
+	color: var(--sl-color-white);
+	border: 1px solid var(--sl-color-gray-5);
+}
+
+.ia-paso-tabla th { background: var(--sl-color-gray-6); }
+/* Las filas que aún no tocan ocupan su sitio, para que la página no salte. */
+.ia-paso-tabla .ia-por-venir td { visibility: hidden; }
+.ia-paso-tabla [data-now] td { background: var(--sl-color-accent-low); }

@@ -1,0 +1,118 @@
+---
+// Un algoritmo por pasos, con botones de anterior y siguiente: el dibujo de cada paso junto a la tabla, que crece fila a fila. Se
+// escribe como una figura más (`tipo: recorrido`, ver `ai/figures/schema.js`) en src/content/diagramas/<tema>/<nombre>.yaml:
+//
+//   <Recorrido nombre="tema-3/anchura" />
+//
+// Nada avanza solo. Todos los pasos están en la página: sin JavaScript se ven seguidos.
+import { getEntry } from 'astro:content';
+import { dibujarGrafica } from '../../figures/graph.js';
+import { renderMathText } from '../../math/index.js';
+import { drawDiagram } from '../../figures/uml/index.js';
+import { show } from '../figures/canvas.js';
+import '../../styles/ai-exercises.css';
+
+interface Props {
+	nombre: string;
+}
+
+const { nombre } = Astro.props;
+const lang = Astro.currentLocale === 'en' ? 'en' : 'es';
+const t = (key: string) => Astro.locals.t(key as any) as string;
+// @ts-ignore: la colección la declara la asignatura.
+const entry = await getEntry('diagramas', nombre);
+if (!entry || entry.data.tipo !== 'recorrido') throw new Error(`<Recorrido>: "${nombre}" no es un recorrido de src/content/diagramas/.`);
+const say = (value: string | number) => (typeof value === 'number' ? show(value) : (value.split('|')[lang === 'en' ? 1 : 0] ?? value.split('|')[0]));
+const inLang = (value: any): any => (typeof value === 'string' && value.includes('|') ? say(value) : Array.isArray(value) ? value.map(inLang) : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, inLang(v)])) : value);
+const { pasos, columnas } = entry.data;
+const steps = pasos.map((step: any) => ({
+	html: step.figura && (step.figura.grafica ? dibujarGrafica(inLang(step.figura.grafica), lang) : drawDiagram(step.figura, lang).svg),
+	row: step.fila?.map(say),
+	text: renderMathText(say(step.texto)),
+}));
+const total = steps.length;
+const title = entry.data.descripcion ? say(entry.data.descripcion) : t('csp.ai.walk.title');
+---
+
+<csp-walk class="ia-recorrido not-content" data-step={t('csp.ai.walk.step')}>
+	<section aria-label={title}>
+		<div class="ia-paso-barra" hidden>
+			<button type="button" data-go="first">{t('csp.ai.walk.first')}</button>
+			<button type="button" data-go="previous">{t('csp.ai.walk.previous')}</button>
+			<button type="button" data-go="next">{t('csp.ai.walk.next')}</button>
+			<span class="ia-paso-numero" aria-live="polite"></span>
+		</div>
+		<div class="ia-paso-cuerpo">
+			<div class="ia-paso-pasos">
+				{
+					steps.map(({ html, text }: any, i: number) => (
+						<div class="ia-paso" data-index={i}>
+							{html && <div class="figura" tabindex="0" role="group" aria-label={t('csp.ai.walk.step').replace('{step}', String(i + 1)).replace('{total}', String(total))} set:html={html} />}
+							<p>
+								<strong>{i + 1}.</strong> <Fragment set:html={text} />
+							</p>
+						</div>
+					))
+				}
+			</div>
+			{
+				columnas && (
+					<div class="ia-paso-tabla" tabindex="0" role="group" aria-label={title}>
+						<table>
+							<thead>
+								<tr>
+									{columnas.map((name: string) => (
+										<th scope="col" set:html={renderMathText(say(name))} />
+									))}
+								</tr>
+							</thead>
+							<tbody>
+								{steps.map(({ row }: any, i: number) => row && (
+									<tr data-row={i}>
+										{row.map((value: string) => (
+											<td set:html={renderMathText(value)} />
+										))}
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</div>
+				)
+			}
+		</div>
+	</section>
+</csp-walk>
+
+<script>
+	class Walk extends HTMLElement {
+		steps = [...this.querySelectorAll<HTMLElement>('.ia-paso')];
+		rows = [...this.querySelectorAll<HTMLElement>('[data-row]')];
+		at = 0;
+
+		connectedCallback() {
+			(this.querySelector('.ia-paso-barra') as HTMLElement).hidden = false;
+			this.toggleAttribute('data-ready', true);
+			this.addEventListener('click', (event) => {
+				const go = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-go]')?.dataset.go;
+				if (!go) return;
+				this.show(go === 'first' ? 0 : this.at + (go === 'next' ? 1 : -1));
+			});
+			this.show(0);
+		}
+
+		show(step: number) {
+			this.at = Math.max(0, Math.min(this.steps.length - 1, step));
+			this.steps.forEach((element, i) => (element.hidden = i !== this.at));
+			for (const row of this.rows) {
+				const i = Number(row.dataset.row);
+				row.classList.toggle('ia-por-venir', i > this.at);
+				row.toggleAttribute('data-now', i === this.at);
+			}
+			// `aria-disabled` y no `disabled`: así no se pierde el foco al llegar al final.
+			for (const button of this.querySelectorAll<HTMLButtonElement>('[data-go]')) button.setAttribute('aria-disabled', String(button.dataset.go === 'next' ? this.at === this.steps.length - 1 : this.at === 0));
+			(this.querySelector('.ia-paso-numero') as HTMLElement).textContent = (this.dataset.step ?? '').replace('{step}', String(this.at + 1)).replace('{total}', String(this.steps.length));
+		}
+	}
+
+	if (!customElements.get('csp-walk')) customElements.define('csp-walk', Walk);
+</script>

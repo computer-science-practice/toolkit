@@ -535,6 +535,25 @@ Con `physics: true` en `defineSubject`, para una asignatura de física. Todo est
   placas, con las líneas de campo calculadas), `rayos`, `fibra`, `rendijas`, `espectro`, `niveles`, `bandas`, `cristal`, `union`
   y `mosfet`. Casi todas escriben solas su descripción. También valen las gráficas y las escenas.
 
+## Inteligencia artificial
+
+Con `ai: true` en `defineSubject`, para una asignatura de inteligencia artificial. Todo está en `src/ai/`:
+
+- Tipos de ejercicio, que se añaden en `src/content.config.ts` con `exerciseSchema(aiExercises)`, de
+  `@computer-science-practice/toolkit/ai`. Los campos están en `src/ai/schema.js`:
+  - `tabla`: la de los circuitos, para seguir un algoritmo paso a paso. Cada columna dice cómo se corrige: además de texto y
+    números, `num` (un número con un 1 % de margen), `lista` (en orden, como la cola de una búsqueda) y `conjunto` (sin orden).
+  - `calculo`: uno o varios números. Un entero tiene que ser exacto; lo demás lleva un 1 % de margen y se puede escribir con
+    coma, con punto, como fracción o como tanto por ciento.
+  - `arbol-juego`: escribir los valores de minimax (`pide: valores`) o marcar lo que quita la poda alfa-beta (`pide: podas`). La
+    solución la calcula el programa, y una rama se corta también cuando alfa y beta son iguales.
+- Figuras, que se escriben como un diagrama más (un YAML en `src/content/diagramas/`) y están explicadas en
+  `src/ai/figures/schema.js`: `arbol` (de búsqueda, de juego o de decisión), `tablero`, `neuronal`, `conceptos` (redes
+  semánticas y bayesianas) y `mapa` (un grafo con pesos y heurística).
+- Algoritmos por pasos, con botones de anterior y siguiente: `<Recorrido nombre="tema-3/anchura" />`, de
+  `@computer-science-practice/toolkit/ai/components/Recorrido.astro`, con un diagrama de tipo `recorrido`. Sin JavaScript, los
+  pasos se ven seguidos.
+
 ## Escribir textos
 
 Con `writing: true` en `defineSubject`, para una asignatura que enseña a escribir:
