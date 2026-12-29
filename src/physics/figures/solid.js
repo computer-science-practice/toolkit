@@ -14,7 +14,7 @@ export function drawLevels(d, lang) {
 	const [low, high] = [Math.min(...values), Math.max(...values)];
 	const height = d.alto ?? 210;
 	const Y = (/** @type {number} */ e) => (d.iguales ? height * (1 - [...values].sort((p, q) => p - q).indexOf(e) / (values.length - 1)) : height * (1 - (e - low) / (high - low)));
-	const width = Math.max(150, 40 + 62 * (d.transiciones?.length ?? 0));
+	const width = Math.max(150, 40 + 74 * (d.transiciones?.length ?? 0));
 	const names = new Map();
 	for (const n of d.niveles) {
 		const y = Y(n.energia);
@@ -28,7 +28,7 @@ export function drawLevels(d, lang) {
 	(d.transiciones ?? []).forEach((/** @type {any} */ t, /** @type {number} */ i) => {
 		const [from, to] = [names.get(t.de), names.get(t.a)];
 		if (from === undefined || to === undefined) throw new Error(`Niveles: no existe el nivel "${t.de}" o "${t.a}".`);
-		const x = 40 + 62 * i;
+		const x = 40 + 74 * i;
 		b.arrow([x, Y(from)], [x, Y(to)], from > to ? 'a' : 'b');
 		if (t.nombre) {
 			// En el hueco más alto de los que cruza la flecha, para no pisar un nivel intermedio.
