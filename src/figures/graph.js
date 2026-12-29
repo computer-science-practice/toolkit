@@ -30,6 +30,7 @@
 //   (`derecha`) o en el centro (`medio`); la menor (`inferior`) o la mayor (`superior`) altura del trozo, o
 //   trapecios (`trapecio`).
 // - `pie`: texto bajo la gráfica, con fórmulas entre dólares.
+// - `alto`: alto de los ejes en unidades del SVG, si las dos magnitudes no se pueden comparar (voltios y segundos).
 // - `ancho`: ancho del dibujo en unidades del SVG (480 por defecto); `compacta`: sin margen
 //   alrededor (para las opciones de un test).
 import { evaluateTree, parse } from '../calculator/engine.js';
@@ -77,7 +78,7 @@ export function dibujarGrafica(props, lang) {
 		descripcion, x: [x0, x1], y: [y0, y1], paso = [1, 1], marcas = [1, 1],
 		curvas = [], puntos = [], verticales = [], horizontales = [], areas = [], sumas = [], segmentos = [],
 		vectores = [], angulos = [], poligonos = [], igual = false, ejes: [nombreX, nombreY] = ['x', 'y'],
-		radianes = false, pie, ancho: anchoPedido = 480, compacta = false, numeros = true,
+		radianes = false, pie, ancho: anchoPedido = 480, alto: altoPedido, compacta = false, numeros = true,
 	} = props;
 	if (!descripcion) throw new Error('La gráfica necesita una descripción.');
 	const where = `la gráfica "${descripcion}"`;
@@ -110,7 +111,7 @@ export function dibujarGrafica(props, lang) {
 	const ancho = igual ? Math.min(anchoPedido, (520 * (x1 - x0)) / (y1 - y0) + izquierda + margen) : anchoPedido;
 	const unidad = (ancho - izquierda - margen) / (x1 - x0);
 	const alturaNatural = (y1 - y0) * unidad;
-	const alto = (igual ? alturaNatural : Math.min(Math.max(alturaNatural, compacta ? 240 : 180), 520)) + 2 * margen;
+	const alto = (igual ? alturaNatural : altoPedido ?? Math.min(Math.max(alturaNatural, compacta ? 240 : 180), 520)) + 2 * margen;
 	const ux = unidad;
 	const uy = (alto - 2 * margen) / (y1 - y0);
 	const px = (/** @type {number} */ x) => izquierda + (x - x0) * ux;
