@@ -36,9 +36,12 @@ export const functionExercise = z
 	})
 	.strict();
 
+const cellKind = z.enum(['bit', 'bin', 'hex', 'dec', 'texto', 'num', 'lista', 'conjunto']);
+
 /**
  * Completar una tabla. Una casilla es un texto; `?1`, un hueco con su solución (ver `table.js`). `casillas` dice qué se
- * escribe: `bit` (una sola cifra), `bin`, `hex`, `dec` o `texto`; con una lista, una por columna. `onda` dibuja las filas de
+ * escribe: `bit` (una sola cifra), `bin`, `hex`, `dec`, `texto`, `num` (un número, con un 1 % de margen si no es entero), `lista` (nombres en
+ * orden) o `conjunto` (en cualquier orden); con una lista, una por columna. `onda` dibuja las filas de
  * bits como un cronograma. `titulos`: la primera columna es la cabecera de cada fila.
  */
 export const tableExercise = z
@@ -47,7 +50,7 @@ export const tableExercise = z
 		...exerciseFields,
 		columnas: z.array(z.union([z.string(), text])).min(1),
 		filas: z.array(z.array(z.union([z.string(), text])).min(1)).min(1),
-		casillas: z.union([z.enum(['bit', 'bin', 'hex', 'dec', 'texto']), z.array(z.enum(['bit', 'bin', 'hex', 'dec', 'texto']))]).default('bit'),
+		casillas: z.union([cellKind, z.array(cellKind)]).default('bit'),
 		titulos: z.boolean().default(false),
 		onda: z.boolean().default(false),
 	})

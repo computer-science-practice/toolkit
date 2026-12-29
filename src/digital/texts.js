@@ -7,8 +7,8 @@ export function textsOf(element) {
 	return (key, details = {}) => (texts[key] ?? key).replace(/\{(\w+)\}/g, (/** @type {string} */ _, /** @type {string} */ name) => String(details[name] ?? ''));
 }
 
-/** Los textos de unas claves, para `data-texts`. @param {(key: any) => any} t @param {string[]} keys */
-export const pickTexts = (t, keys) => JSON.stringify(Object.fromEntries(keys.map((key) => [key, t(`csp.digital.${key}`)])));
+/** Los textos de unas claves, para `data-texts`. @param {(key: any) => any} t @param {string[]} keys @param {string} [area] */
+export const pickTexts = (t, keys, area = 'digital') => JSON.stringify(Object.fromEntries(keys.map((key) => [key, t(`csp.${area}.${key}`)])));
 
 /** Intro comprueba, si el botón está a la vista (en un examen no se corrige hasta entregar). @param {HTMLElement} field */
 export function checkOnEnter(field) {
