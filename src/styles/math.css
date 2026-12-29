@@ -2,6 +2,11 @@
 @import 'katex/dist/katex.min.css';
 
 /* Las fórmulas en bloque largas se desplazan de lado en pantallas estrechas en vez de salirse. */
+/* Starlight no deja que un SVG sea más ancho que su contenedor, y el de la flecha de un vector mide 0: no se vería. */
+.katex svg {
+	max-width: none;
+}
+
 .katex-display {
 	overflow-x: auto;
 	overflow-y: hidden;
