@@ -28,7 +28,7 @@ export function rich(text) {
 			const pieces = part.split(/((?<![\p{L}\d])[\p{L}](?![\p{L}\d]))/u);
 			pieces.forEach((piece, j) => {
 				if (!piece) return;
-				const italic = j % 2 && !(/\($/.test(pieces[j - 1] ?? '') && /^\)/.test(pieces[j + 1] ?? '')) && !(piece === 'X' && /ray/.test(text)) && !/[ΩyoaeuYOA°]/.test(piece) && !/\d\s*$/.test(pieces[j - 1] ?? '');
+				const italic = j % 2 && !(/\($/.test(pieces[j - 1] ?? '') && /^\)/.test(pieces[j + 1] ?? '')) && !(piece === 'X' && /ray/.test(text)) && (!/[ΩyoaeuYOA°]/.test(piece) || (/^[A-Za-z]$/.test(piece) && (text.length === 1 || /×/.test(text)))) && !/\d\s*$/.test(pieces[j - 1] ?? '');
 				if (italic || back) html += `<tspan${move(-back)}${italic ? ' font-style="italic"' : ''}>${escape(piece)}</tspan>`;
 				else html += escape(piece);
 				back = 0;
