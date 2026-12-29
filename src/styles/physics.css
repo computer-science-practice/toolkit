@@ -1,0 +1,211 @@
+/* Figuras de física (physics/figures): circuitos eléctricos, campos, luz y semiconductores. Los colores salen de la paleta, así
+   que valen para el modo claro y el oscuro. Van con styles/uml.css. */
+.fis {
+	--fis-a: var(--sl-color-accent-high);
+	--fis-b: #1864ab;
+	--fis-c: #a61e4d;
+	--fis-d: #7048e8;
+}
+
+[data-theme='dark'] .fis {
+	--fis-b: #74c0fc;
+	--fis-c: #faa2c1;
+	--fis-d: #b197fc;
+}
+
+.fis text {
+	fill: var(--sl-color-white);
+	font-size: 14px;
+}
+
+.fis text[font-size='12'] { font-size: 12px; }
+.fis text[font-size='13'] { font-size: 13px; }
+.fis text[font-size='16'] { font-size: 16px; }
+
+/* El borde separa los textos de lo que tengan debajo. */
+.fis .fis-halo {
+	paint-order: stroke;
+	stroke: var(--sl-color-bg);
+	stroke-width: 3.5px;
+	stroke-linejoin: round;
+}
+
+.fis .fis-nombre { font-weight: 600; }
+.fis .fis-nota { fill: var(--sl-color-gray-2); }
+.fis .fis-signo { font-weight: 600; }
+.fis .fis-corriente { fill: var(--fis-b); font-weight: 600; }
+.fis .fis-tension { fill: var(--fis-c); font-weight: 600; }
+
+.fis-cable,
+.fis-linea,
+.fis-guia,
+.fis-pieza-linea,
+.fis-pieza-fina,
+.fis-pieza-gruesa,
+.fis-pieza-placa,
+.fis-campo,
+.fis-equipotencial,
+.fis-superficie,
+.fis-placa,
+.fis-espira,
+.fis-barra,
+.fis-vuelta,
+.fis-vuelta-detras,
+.fis-trayectoria,
+.fis-flecha,
+.fis-rayo,
+.fis-trazo-b,
+.fis-nivel,
+.fis-fermi,
+.fis-recuadro,
+.fis-forma-vacia,
+.fis-signo-carga {
+	fill: none;
+	stroke: var(--sl-color-gray-2);
+	stroke-width: 1.5;
+	stroke-linejoin: round;
+	stroke-linecap: round;
+}
+
+.fis-cable { stroke: var(--sl-color-gray-3); }
+.fis-pieza-linea { stroke-width: 1.75; }
+.fis-pieza-fina { stroke-width: 1.2; }
+.fis-pieza-gruesa { stroke-width: 4; stroke-linecap: butt; }
+.fis-pieza-placa { stroke-width: 2.5; stroke-linecap: butt; }
+
+.fis-forma {
+	fill: var(--sl-color-bg);
+	stroke: var(--sl-color-gray-2);
+	stroke-width: 1.75;
+	stroke-linejoin: round;
+}
+
+.fis-resalta .fis-forma,
+.fis-forma-resalta {
+	fill: var(--sl-color-accent-low);
+	stroke: var(--sl-color-accent-high);
+}
+
+.fis-pieza-llena { fill: var(--sl-color-gray-2); }
+.fis-nudo { fill: var(--sl-color-white); }
+
+.fis-terminal {
+	fill: var(--sl-color-bg);
+	stroke: var(--sl-color-white);
+	stroke-width: 1.5;
+}
+
+.fis-guia {
+	stroke: var(--sl-color-gray-3);
+	stroke-width: 1.25;
+	stroke-dasharray: 5 4;
+}
+
+.fis-recuadro {
+	stroke: var(--sl-color-gray-4);
+	stroke-dasharray: 6 5;
+}
+
+/* Campos. */
+.fis-campo {
+	stroke: var(--fis-a);
+	stroke-width: 1.4;
+	stroke-opacity: 0.85;
+}
+
+.fis-campo-punto,
+.fis-punta-campo { fill: var(--fis-a); }
+
+.fis-equipotencial { stroke: var(--fis-d); stroke-dasharray: 2 3; }
+.fis-superficie { stroke: var(--fis-c); stroke-width: 1.75; stroke-dasharray: 7 5; }
+.fis-placa { stroke-width: 4; stroke-linecap: butt; }
+.fis-espira,
+.fis-vuelta { stroke-width: 2.5; }
+.fis-vuelta-detras { stroke: var(--sl-color-gray-4); stroke-dasharray: 3 3; }
+.fis-barra { stroke-width: 6; }
+.fis-trayectoria { stroke: var(--fis-c); stroke-width: 1.75; stroke-dasharray: 6 4; }
+
+.fis-positiva,
+.fis-negativa {
+	stroke: var(--sl-color-bg);
+	stroke-width: 1.5;
+}
+
+.fis-positiva { fill: var(--fis-c); }
+.fis-negativa { fill: var(--fis-b); }
+.fis-signo-carga { stroke: var(--sl-color-bg); stroke-width: 2.25; }
+
+.fis-hilo {
+	fill: var(--sl-color-bg);
+	stroke: var(--sl-color-white);
+	stroke-width: 1.75;
+}
+
+.fis-metal {
+	fill: var(--sl-color-gray-5);
+	stroke: var(--sl-color-gray-3);
+	stroke-width: 1.25;
+}
+
+.fis-dielectrico,
+.fis-oxido {
+	fill: color-mix(in srgb, var(--fis-d) 22%, var(--sl-color-bg));
+	stroke: var(--sl-color-gray-3);
+	stroke-width: 1.25;
+}
+
+.fis-hueco { fill: var(--sl-color-bg); stroke: var(--sl-color-gray-3); }
+
+.fis-iman-norte,
+.fis-iman-sur {
+	stroke: var(--sl-color-gray-2);
+	stroke-width: 1.5;
+}
+
+.fis-iman-norte { fill: color-mix(in srgb, var(--fis-c) 38%, var(--sl-color-bg)); }
+.fis-iman-sur { fill: color-mix(in srgb, var(--fis-b) 38%, var(--sl-color-bg)); }
+
+/* Flechas. */
+.fis-flecha { stroke-width: 2.25; }
+.fis-discontinua { stroke-dasharray: 6 4; }
+.fis-flecha.fis-a { stroke: var(--fis-a); }
+.fis-flecha.fis-b { stroke: var(--fis-b); }
+.fis-flecha.fis-c { stroke: var(--fis-c); }
+.fis-flecha.fis-d { stroke: var(--fis-d); }
+.fis-flecha.fis-gris { stroke: var(--sl-color-gray-3); stroke-width: 1.25; }
+.fis-punta.fis-a { fill: var(--fis-a); }
+.fis-punta.fis-b { fill: var(--fis-b); }
+.fis-punta.fis-c { fill: var(--fis-c); }
+.fis-punta.fis-d { fill: var(--fis-d); }
+.fis-punta.fis-gris { fill: var(--sl-color-gray-3); }
+
+/* Luz. */
+.fis-medio { stroke: var(--sl-color-gray-4); stroke-width: 1; }
+.fis-medio-0 { fill: var(--sl-color-bg); }
+.fis-medio-1 { fill: color-mix(in srgb, var(--fis-b) 14%, var(--sl-color-bg)); }
+.fis-medio-2 { fill: color-mix(in srgb, var(--fis-a) 20%, var(--sl-color-bg)); }
+.fis-visible { fill: color-mix(in srgb, var(--fis-c) 60%, var(--sl-color-bg)); }
+.fis-rayo { stroke: var(--fis-c); stroke-width: 2.25; }
+.fis-rayo-debil { stroke-width: 1.5; stroke-dasharray: 6 4; }
+.fis-punta-rayo { fill: var(--fis-c); }
+.fis-pared { fill: var(--sl-color-gray-3); }
+.fis-luz { fill: var(--fis-c); }
+.fis-forma-vacia { stroke: var(--sl-color-gray-3); stroke-width: 1; }
+.fis-trazo-b { stroke: var(--fis-c); stroke-width: 1.75; }
+
+/* Semiconductores. */
+.fis-nivel { stroke: var(--sl-color-white); stroke-width: 2; }
+.fis-fermi { stroke: var(--fis-c); stroke-width: 1.75; stroke-dasharray: 8 4; }
+.fis-banda { fill: var(--sl-color-bg); stroke: var(--sl-color-gray-3); stroke-width: 1.5; }
+.fis-banda-llena { fill: color-mix(in srgb, var(--fis-b) 30%, var(--sl-color-bg)); }
+.fis-banda-media { fill: color-mix(in srgb, var(--fis-b) 15%, transparent); }
+.fis-electron { fill: var(--fis-b); }
+.fis-hueco-carga { fill: var(--sl-color-bg); stroke: var(--fis-c); stroke-width: 1.75; }
+.fis-zona-p,
+.fis-zona-n,
+.fis-zona-carga,
+.fis-canal { stroke: var(--sl-color-gray-3); stroke-width: 1.25; }
+.fis-zona-p { fill: color-mix(in srgb, var(--fis-c) 14%, var(--sl-color-bg)); }
+.fis-zona-n { fill: color-mix(in srgb, var(--fis-b) 16%, var(--sl-color-bg)); }
+.fis-zona-carga { fill: var(--sl-color-bg); stroke-dasharray: 5 4; }
+.fis-canal { fill: color-mix(in srgb, var(--fis-b) 40%, var(--sl-color-bg)); }
