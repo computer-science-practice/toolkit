@@ -77,6 +77,7 @@ const fieldSchema = z.strictObject({
 	/** Un campo uniforme: con `angulo`, flechas; con `sentido`, perpendicular al papel. */
 	uniforme: z.strictObject({ angulo: z.number().optional(), sentido: z.enum(['entra', 'sale']).optional(), region: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional(), separacion: z.number().optional(), nombre: label.optional(), rotulo: place.optional(), borde: z.boolean().optional() }).optional(),
 	placas: z.array(z.strictObject({ de: place, a: place, signo: z.enum(['+', '-']).optional(), fuera: z.number().optional(), nombre: label.optional(), lado: side.optional() })).optional(),
+	/** `hueco`: en una bola, el radio del hueco; en una caja, el grosor de la pared. */
 	conductores: z.array(z.strictObject({ centro: place.optional(), radio: z.number().optional(), hueco: z.number().optional(), de: place.optional(), a: place.optional(), dielectrico: z.boolean().optional(), nombre: label.optional(), rotulo: place.optional() })).optional(),
 	/** Superficies cerradas imaginarias (Gauss) o caminos (Ampère), con línea discontinua. */
 	superficies: z.array(z.strictObject({ centro: place.optional(), radio: z.number().optional(), de: place.optional(), a: place.optional(), nombre: label.optional(), rotulo: place.optional() })).optional(),

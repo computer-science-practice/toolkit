@@ -122,8 +122,9 @@ export function drawField(d, lang) {
 
 	for (const s of d.conductores ?? []) {
 		if (s.radio) b.circle(X(s.centro[0]), Y(s.centro[1]), s.radio * u, 'fis-metal', 'under');
-		if (s.hueco) b.circle(X(s.centro[0]), Y(s.centro[1]), s.hueco * u, 'fis-hueco', 'under');
+		if (s.radio && s.hueco) b.circle(X(s.centro[0]), Y(s.centro[1]), s.hueco * u, 'fis-hueco', 'under');
 		if (s.de) b.rect(X(s.de[0]), Y(s.a[1]), (s.a[0] - s.de[0]) * u, (s.a[1] - s.de[1]) * u, s.dielectrico ? 'fis-dielectrico' : 'fis-metal', 'under', s.dielectrico ? 0 : 3);
+		if (s.de && s.hueco) b.rect(X(s.de[0] + s.hueco), Y(s.a[1] - s.hueco), (s.a[0] - s.de[0] - 2 * s.hueco) * u, (s.a[1] - s.de[1] - 2 * s.hueco) * u, 'fis-hueco', 'under', 2);
 		if (s.nombre) b.text(s.nombre, ...(/** @type {[number, number]} */ (P(s.rotulo ?? s.centro ?? mid(s.de, s.a)))), 'middle', 'fis-nota', 13);
 	}
 

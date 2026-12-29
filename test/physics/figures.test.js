@@ -85,3 +85,8 @@ test('una carga sin signo tampoco lo dice con el color', () => {
 	const { svg } = draw({ tipo: 'campo', descripcion: 'd', x: [-1, 1], y: [-1, 1], cargas: [{ en: [0, 0], q: 1, sinSigno: true }] });
 	assert.doesNotMatch(svg, /fis-positiva|fis-signo-carga/);
 });
+
+test('una caja metálica puede estar hueca', () => {
+	const { svg } = draw({ tipo: 'campo', descripcion: 'd', x: [-3, 3], y: [-2, 2], conductores: [{ de: [-2, -1], a: [2, 1], hueco: 0.4 }] });
+	assert.match(svg, /<rect[^>]*fis-hueco/);
+});
