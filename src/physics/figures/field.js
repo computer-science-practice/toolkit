@@ -281,11 +281,19 @@ export function drawField(d, lang) {
 		b.arrow(p, q, 'gris', { both: true, size: 7 });
 		b.beside(s.nombre, ...(/** @type {[number, number]} */ (mid(p, q))), s.lado ?? 's', 8);
 	}
+	if (d.ejes) {
+		const o = P(d.ejes.en ?? [0, 0]);
+		const [ax, ay] = [P([box[2], 0])[0], P([0, box[3]])[1]];
+		b.arrow([X(box[0]), o[1]], [ax, o[1]], 'gris', { size: 7 });
+		b.arrow([o[0], Y(box[1])], [o[0], ay], 'gris', { size: 7 });
+		b.text('x', ax - 3, o[1] + 16);
+		b.text('y', o[0] - 11, ay + 8);
+	}
 	for (const c of charges) {
 		check(c.en, 'una carga');
 		const [x, y] = P(c.en);
 		const r = size(c) * u;
-		b.circle(x, y, r, c.q > 0 ? 'fis-positiva' : c.q < 0 ? 'fis-negativa' : 'fis-forma', 'over');
+		b.circle(x, y, r, c.sinSigno ? 'fis-forma' : c.q > 0 ? 'fis-positiva' : c.q < 0 ? 'fis-negativa' : 'fis-forma', 'over');
 		const k = Math.min(r * 0.5, 6);
 		if (c.q && !c.sinSigno) b.path(`M${f1(x - k)} ${f1(y)}h${f1(2 * k)}${c.q > 0 ? `M${f1(x)} ${f1(y - k)}v${f1(2 * k)}` : ''}`, 'fis-signo-carga', [], 'over');
 		if (c.nombre) b.beside(c.nombre, x, y, c.lado ?? 'n', r + 6, 'fis-nombre');
@@ -307,14 +315,6 @@ export function drawField(d, lang) {
 		const end = [v.en[0] + v.v[0], v.en[1] + v.v[1]];
 		b.arrow(P(v.en), P(end), v.color ?? 'a', { dashed: v.discontinuo });
 		if (v.nombre) b.beside(v.nombre, ...(/** @type {[number, number]} */ (P(end))), v.lado ?? (Math.abs(v.v[0]) >= Math.abs(v.v[1]) ? (v.v[0] > 0 ? 'e' : 'o') : v.v[1] > 0 ? 'n' : 's'), 8, 'fis-nombre');
-	}
-	if (d.ejes) {
-		const o = P(d.ejes.en ?? [0, 0]);
-		const [ax, ay] = [P([box[2], 0])[0], P([0, box[3]])[1]];
-		b.arrow([X(box[0]), o[1]], [ax, o[1]], 'gris', { size: 7 });
-		b.arrow([o[0], Y(box[1])], [o[0], ay], 'gris', { size: 7 });
-		b.text('x', ax - 3, o[1] + 16);
-		b.text('y', o[0] - 11, ay + 8);
 	}
 	for (const t of d.textos ?? []) b.beside(t.texto, ...(/** @type {[number, number]} */ (P(t.en))), t.lado ?? '', 0, 'fis-nota', 13);
 	for (const [px, py] of marks) {

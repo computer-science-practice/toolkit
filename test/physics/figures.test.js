@@ -80,3 +80,8 @@ test('las demás figuras se dibujan en los dos idiomas', () => {
 	assert.match(figure({ grafica: { descripcion: 'x', x: [0, 1], y: [0, 1] } }, { lang: 'es', where: 'x' }), /class="grafica/);
 	assert.match(figure({ diagrama: all[5] }, { lang: 'es', where: 'x' }), /class="figura"/);
 });
+
+test('una carga sin signo tampoco lo dice con el color', () => {
+	const { svg } = draw({ tipo: 'campo', descripcion: 'd', x: [-1, 1], y: [-1, 1], cargas: [{ en: [0, 0], q: 1, sinSigno: true }] });
+	assert.doesNotMatch(svg, /fis-positiva|fis-signo-carga/);
+});
