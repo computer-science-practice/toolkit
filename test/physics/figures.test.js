@@ -90,3 +90,12 @@ test('una caja metálica puede estar hueca', () => {
 	const { svg } = draw({ tipo: 'campo', descripcion: 'd', x: [-3, 3], y: [-2, 2], conductores: [{ de: [-2, -1], a: [2, 1], hueco: 0.4 }] });
 	assert.match(svg, /<rect[^>]*fis-hueco/);
 });
+
+test('el nombre de una transición no pisa un nivel intermedio', () => {
+	const niveles = [{ id: 'a', energia: 0 }, { id: 'b', energia: 1 }, { id: 'c', energia: 2 }];
+	const { svg } = draw({ tipo: 'niveles', niveles, transiciones: [{ de: 'a', a: 'c', nombre: 'bombeo|pump' }] }, 'es');
+	const y = Number(svg.match(/<text[^>]* y="([\d.]+)"[^>]*>bombeo/)?.[1]);
+	const lines = [...svg.matchAll(/class="fis-nivel"[^>]*d="M[\d.-]+[ ,]([\d.-]+)|d="M[\d.-]+[ ,]([\d.-]+)[^"]*"[^>]*class="fis-nivel"/g)].map((m) => Number(m[1] ?? m[2]));
+	assert.equal(lines.length, 3, svg);
+	for (const l of lines) assert.ok(Math.abs(y - 5 - l) > 20, `${y} ${lines}`);
+});

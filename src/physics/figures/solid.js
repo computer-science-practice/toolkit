@@ -30,7 +30,13 @@ export function drawLevels(d, lang) {
 		if (from === undefined || to === undefined) throw new Error(`Niveles: no existe el nivel "${t.de}" o "${t.a}".`);
 		const x = 40 + 62 * i;
 		b.arrow([x, Y(from)], [x, Y(to)], from > to ? 'a' : 'b');
-		if (t.nombre) b.text(t.nombre, x + 8, (Y(from) + Y(to)) / 2 + 5, 'start');
+		if (t.nombre) {
+			// En el hueco más alto de los que cruza la flecha, para no pisar un nivel intermedio.
+			const cuts = values.map(Y).filter((/** @type {number} */ y) => y >= Math.min(Y(from), Y(to)) && y <= Math.max(Y(from), Y(to))).sort((/** @type {number} */ p, /** @type {number} */ q) => p - q);
+			const gaps = cuts.slice(1).map((/** @type {number} */ y, /** @type {number} */ k) => [cuts[k], y]);
+			const [top, bottom] = gaps.reduce((/** @type {number[]} */ best, /** @type {number[]} */ g) => (g[1] - g[0] > best[1] - best[0] + 1e-6 ? g : best));
+			b.text(t.nombre, x + 8, (top + bottom) / 2 + 5, 'start');
+		}
 		told.push(es ? `una flecha de ${plain(b.say(t.de))} a ${plain(b.say(t.a))}` : `an arrow from ${plain(b.say(t.de))} to ${plain(b.say(t.a))}`);
 	});
 	const list = [...d.niveles].sort((p, q) => p.energia - q.energia).map((/** @type {any} */ n) => [n.nombre, n.valor].filter(Boolean).map((t) => plain(b.say(t))).join(' '));
