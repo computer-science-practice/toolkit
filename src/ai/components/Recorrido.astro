@@ -28,7 +28,7 @@ const { pasos, columnas } = entry.data;
 const steps = pasos.map((step: any) => ({
 	html: step.figura && (step.figura.grafica ? dibujarGrafica(inLang(step.figura.grafica), lang) : drawDiagram(step.figura, lang).svg),
 	row: step.fila?.map(say),
-	text: renderMathText(say(step.texto)),
+	text: renderMathText(say(step.texto)).replace(/`([^`]+)`/g, '<code>$1</code>'),
 }));
 const total = steps.length;
 const title = entry.data.descripcion ? say(entry.data.descripcion) : t('csp.ai.walk.title');
