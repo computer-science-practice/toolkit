@@ -1,7 +1,7 @@
 ---
 // Escribir un texto: caja con contador de palabras, lista para revisarse y "Copiar para la IA". No se corrige aquí ni se
 // envía nada: `check()` no da ningún resultado y "Ver un ejemplo" (el botón de la solución) enseña una respuesta.
-import { correctionPrompt } from './prompt.js';
+import { correctionPrompt, writtenIn } from './prompt.js';
 import { textHtml } from './text.js';
 
 interface Props {
@@ -14,6 +14,9 @@ interface Props {
 const { exercise, lang, id, inline } = Astro.props;
 const t = (key: string) => Astro.locals.t(key as any) as string;
 const { min, max } = exercise.extension;
+const written = writtenIn(exercise, lang);
+/** Con `idioma: web`, la partida y el ejemplo van en los dos idiomas. */
+const own = (value: any) => (typeof value === 'string' ? value : value[lang]);
 const messages = Object.fromEntries(['copied', 'empty'].map((key) => [key, t(`csp.writing.${key}`)]));
 const count = t('csp.writing.count').replace('{min}', String(min)).replace('{max}', String(max));
 ---
@@ -24,10 +27,10 @@ const count = t('csp.writing.count').replace('{min}', String(min)).replace('{max
 	data-count={count}
 	data-messages={JSON.stringify(messages)}
 >
-	{exercise.partida && <Fragment set:html={textHtml(exercise.partida, { title: t('csp.writing.source'), lang: exercise.idioma })} />}
+	{exercise.partida && <Fragment set:html={textHtml(own(exercise.partida), { title: t('csp.writing.source'), lang: written })} />}
 	<div class="csp-writing-box not-content">
 		<label for={`${id}-texto`}>{t('csp.writing.label')}</label>
-		<textarea id={`${id}-texto`} rows={Math.min(16, Math.max(4, Math.ceil(max / 11)))} lang={exercise.idioma} aria-describedby={`${id}-cuenta ${id}-privado`}></textarea>
+		<textarea id={`${id}-texto`} rows={Math.min(16, Math.max(4, Math.ceil(max / 11)))} lang={written} aria-describedby={`${id}-cuenta ${id}-privado`}></textarea>
 		<p id={`${id}-cuenta`} class="csp-writing-count">{count.replace('{count}', '0')}</p>
 		<p id={`${id}-privado`} class="csp-writing-note">{t('csp.writing.privacy')}</p>
 	</div>
@@ -51,7 +54,7 @@ const count = t('csp.writing.count').replace('{min}', String(min)).replace('{max
 			<textarea id={`${id}-copia`} rows="6" readonly></textarea>
 		</div>
 	</div>
-	<div class="csp-writing-example" hidden set:html={textHtml(exercise.ejemplo, { title: t('csp.writing.exampleTitle'), lang: exercise.idioma })} />
+	<div class="csp-writing-example" hidden set:html={textHtml(own(exercise.ejemplo), { title: t('csp.writing.exampleTitle'), lang: written })} />
 </csp-writing>
 
 <script>
