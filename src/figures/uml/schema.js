@@ -123,7 +123,7 @@ const activitySchema = z.strictObject({
 //       partes:
 //         - { guarda: hay sitio|seats left, mensajes: [{ de: taquilla, a: cliente, texto: entradas|tickets, tipo: respuesta }] }
 //         - { guarda: si no|else, mensajes: [{ de: taquilla, a: cliente, texto: aviso|warning, tipo: respuesta }] }
-const messageSchema = z.strictObject({ de: z.string(), a: z.string(), texto: z.string().optional(), tipo: z.enum(['respuesta', 'crear', 'destruir']).optional() });
+const messageSchema = z.strictObject({ de: z.string(), a: z.string(), texto: z.string().optional(), tipo: z.enum(['respuesta', 'asincrono', 'crear', 'destruir']).optional() });
 /** @type {z.ZodType<any>} */
 const stepSchema = z.lazy(() => z.union([messageSchema, z.strictObject({ marco: z.enum(['alt', 'opt', 'loop']), partes: z.array(z.strictObject({ guarda: z.string().optional(), mensajes: z.array(stepSchema).min(1) })).min(1) })]));
 const sequenceSchema = z.strictObject({

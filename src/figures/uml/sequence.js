@@ -14,8 +14,8 @@ const MIN_GAP = 40;
 const LABEL = 'uml-label uml-halo';
 
 const WORDS = {
-	es: { takes: 'Participantes', calls: 'llama a', itself: 'se llama a sí mismo', answers: 'responde a', creates: 'crea', destroys: 'destruye', with: 'con', opt: 'Solo si', alt: 'Si', loop: 'Se repite', orElse: 'Si no', otherwise: 'si no', end: 'Fin del marco', and: 'y' },
-	en: { takes: 'Participants', calls: 'calls', itself: 'calls itself', answers: 'answers', creates: 'creates', destroys: 'destroys', with: 'with', opt: 'Only if', alt: 'If', loop: 'Repeats', orElse: 'Otherwise', otherwise: 'else', end: 'End of the frame', and: 'and' },
+	es: { takes: 'Participantes', calls: 'llama a', itself: 'se llama a sí mismo', sends: 'envía a', answers: 'responde a', creates: 'crea', destroys: 'destruye', with: 'con', opt: 'Solo si', alt: 'Si', loop: 'Se repite', orElse: 'Si no', otherwise: 'si no', end: 'Fin del marco', and: 'y' },
+	en: { takes: 'Participants', calls: 'calls', itself: 'calls itself', sends: 'sends', answers: 'answers', creates: 'creates', destroys: 'destroys', with: 'with', opt: 'Only if', alt: 'If', loop: 'Repeats', orElse: 'Otherwise', otherwise: 'else', end: 'End of the frame', and: 'and' },
 };
 
 /**
@@ -110,6 +110,8 @@ export function drawSequence(diagram, lang) {
 	};
 	/** @type {(() => void)[]} */
 	const later = [];
+	// Con mensajes que no esperan respuesta, quien ya ha trabajado puede seguir por su cuenta más tarde.
+	const async = events.some((e) => e.kind === 'asincrono');
 	const edge = (/** @type {any} */ p, /** @type {any} */ bar, /** @type {number} */ dir) => p.x + (bar ? bar.level * 5 + (dir * BAR) / 2 : 0);
 	for (const e of events) {
 		if (e.open) {
@@ -131,10 +133,13 @@ export function drawSequence(diagram, lang) {
 			if (from.gone || to.gone) fail(`"${(from.gone ? from : to).id}" ya se ha destruido`);
 			// Quien habla tiene que estar activo; las llamadas de dentro ya han terminado.
 			if (!stack.some((b) => b.p === from)) {
-				if (stack.length && started && from !== stack[0].p && !from.actor) fail(`"${from.id}" envía "${text}" sin que nadie le haya llamado`);
+				if (stack.length && started && from !== stack[0].p && !from.actor && !(async && from.bars.length)) fail(`"${from.id}" envía "${text}" sin que nadie le haya llamado`);
 				for (const b of stack) close(b, y);
 				stack = [];
-				activate(from, y + 14);
+				// Si acaba de recibir un mensaje, sigue en la misma barra.
+				const last = from.bars[from.bars.length - 1];
+				if (async && last && last.y1 >= y + 6) stack.push(last);
+				else activate(from, y + 14);
 			}
 			started = true;
 			while (stack[stack.length - 1].p !== from) close(/** @type {any} */ (stack.pop()), y);
@@ -167,6 +172,12 @@ export function drawSequence(diagram, lang) {
 				if (!target) fail(`"${from.id}" responde a "${to.id}", que no le había llamado`);
 				while (stack[stack.length - 1] !== target) close(/** @type {any} */ (stack.pop()), at);
 				x2 = edge(to, target, -dir);
+			} else if (kind === 'asincrono') {
+				// Quien lo recibe empieza a trabajar, y quien lo envía sigue sin esperar: no queda debajo en la pila.
+				const bar = activate(to, at);
+				stack.pop();
+				bar.y1 = at + STEP * 0.7;
+				x2 = edge(to, bar, -dir);
 			} else if (kind === 'destruir') {
 				to.gone = true;
 				to.end = at;
@@ -185,9 +196,9 @@ export function drawSequence(diagram, lang) {
 			stack.forEach((b, i) => close(b, at + 12 + (stack.length - 1 - i) * 5));
 		}
 	}
-	y += 14;
+	y = Math.max(y + 14, ...(async ? list : []).flatMap((p) => p.bars.map((/** @type {any} */ b) => b.y1 + 4)));
 	for (const b of stack) close(b, y - 4);
-	/** Punta rellena (una llamada) o abierta (una respuesta o una creación). */
+	/** Punta rellena (una llamada) o abierta (una respuesta, una creación o un mensaje que no espera). */
 	function tip(/** @type {number[]} */ to, /** @type {number[]} */ d, /** @type {boolean} */ full) {
 		if (!full) return c.arrow(to, d);
 		const bx = to[0] - d[0] * 11;
@@ -247,6 +258,7 @@ export function drawSequence(diagram, lang) {
 				const { from, to, text, kind } = e;
 				if (from === to) parts.push(`${from.name} ${t.itself}: ${text}`);
 				else if (kind === 'respuesta') parts.push(`${from.name} ${t.answers} ${to.name}${text ? `: ${text}` : ''}`);
+				else if (kind === 'asincrono') parts.push(lang === 'en' ? `${from.name} ${t.sends} ${to.name} a message: ${text}` : `${from.name} ${t.sends} ${to.name} un mensaje: ${text}`);
 				else if (kind === 'crear') parts.push(`${from.name} ${t.creates} ${to.name}${text ? ` ${t.with} ${text}` : ''}`);
 				else if (kind === 'destruir') parts.push(`${from.name} ${t.destroys} ${to.name}`);
 				else parts.push(`${from.name} ${t.calls} ${to.name}: ${text}`);

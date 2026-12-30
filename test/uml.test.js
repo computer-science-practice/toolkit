@@ -245,6 +245,15 @@ test('la barra de quien llama acaba después que la del llamado, aunque no haya 
 	assert.ok(ends[0] > ends[1] && ends[1] > ends[2]);
 });
 
+test('quien recibe un mensaje sin espera puede seguir después de quien lo envía', () => {
+	const participantes = { a: 'A', b: 'B', c: 'C' };
+	const mensajes = [{ de: 'a', a: 'b', texto: 'uno', tipo: 'asincrono' }, { de: 'a', a: 'c', texto: 'dos', tipo: 'asincrono' }, { de: 'b', a: 'a', texto: 'tres', tipo: 'asincrono' }];
+	const { svg, text } = drawDiagram(diagramSchema.parse({ tipo: 'secuencia', participantes, mensajes }), 'es');
+	assert.equal(text, 'Participantes: A, B y C. A envía a B un mensaje: uno. A envía a C un mensaje: dos. B envía a A un mensaje: tres.');
+	// Solo las líneas de vida son discontinuas.
+	assert.equal(svg.match(/stroke-dasharray/g)?.length, 3);
+});
+
 test('una secuencia incoherente es un error', () => {
 	const con = (/** @type {any[]} */ mensajes) => () => drawDiagram({ ...sale, mensajes }, 'es');
 	const first = sale.mensajes[0];
