@@ -9,6 +9,7 @@
 //     - { de: cliente, a: bici, m: ['1', '0..*'], nombre: tiene ▸|owns ▸ }
 import { z } from 'astro/zod';
 import { aiFigureSchema } from '../../ai/figures/schema.js';
+import { architectureFigureSchema } from '../../architecture/figures/schema.js';
 import { digitalFigureSchema } from '../../digital/figures/schema.js';
 import { physicsFigureSchema } from '../../physics/figures/schema.js';
 import { networkFigureSchema } from '../redes/schema.js';
@@ -131,5 +132,5 @@ const sequenceSchema = z.strictObject({
 	mensajes: z.array(stepSchema).min(1),
 });
 
-// Las figuras de redes (`figures/redes/schema.js`), de empresa, de circuitos (`digital/figures/schema.js`), de física (`physics/figures/schema.js`) y de inteligencia artificial (`ai/figures/schema.js`) caben en la misma colección.
-export const diagramSchema = z.union([classSchema, useCaseSchema, activitySchema, sequenceSchema, networkFigureSchema, businessFigureSchema, digitalFigureSchema, physicsFigureSchema, aiFigureSchema]);
+// Las figuras de redes (`figures/redes/schema.js`), de empresa, de circuitos (`digital/figures/schema.js`), de física (`physics/figures/schema.js`), de inteligencia artificial (`ai/figures/schema.js`) y de arquitectura (`architecture/figures/schema.js`) caben en la misma colección.
+export const diagramSchema = z.union([classSchema, useCaseSchema, activitySchema, sequenceSchema, networkFigureSchema, businessFigureSchema, digitalFigureSchema, physicsFigureSchema, aiFigureSchema, architectureFigureSchema]);

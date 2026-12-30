@@ -1,0 +1,193 @@
+/* Figuras de arquitectura de software (architecture/figures). Van con styles/uml.css, que pone el marco de la figura. */
+.arq-pieza {
+	fill: var(--sl-color-accent-low);
+	stroke: var(--sl-color-gray-3);
+	stroke-width: 1.5;
+}
+
+.arq-modulo,
+.arq-pantalla,
+.arq-adaptador,
+.arq-paso {
+	fill: var(--sl-color-bg);
+}
+
+.arq-base,
+.arq-cola {
+	fill: var(--sl-color-gray-6);
+}
+
+.arq-usuario {
+	fill: var(--sl-color-gray-5);
+}
+
+.arq-externo {
+	fill: var(--sl-color-bg);
+	stroke-dasharray: 3 3;
+}
+
+.arq-pieza.arq-fuerte {
+	stroke: var(--sl-color-text-accent);
+	stroke-width: 3;
+}
+
+.arq-pieza.arq-rota {
+	stroke: var(--sl-color-red);
+}
+
+.arq-trazo,
+.arq-barra {
+	fill: none;
+	stroke: var(--sl-color-gray-3);
+	stroke-width: 1.5;
+}
+
+.arq-barra {
+	stroke-width: 5;
+}
+
+.arq-llamada {
+	fill: none;
+	stroke: var(--sl-color-gray-2);
+	stroke-width: 1.5;
+}
+
+.arq-mensaje {
+	stroke-dasharray: 6 4;
+}
+
+.arq-punta {
+	fill: var(--sl-color-gray-2);
+}
+
+.arq-fallo {
+	fill: none;
+	stroke: var(--sl-color-red);
+	stroke-width: 3;
+	stroke-linecap: round;
+}
+
+.arq-area {
+	fill: none;
+	stroke: var(--sl-color-gray-3);
+	stroke-width: 1.5;
+	stroke-dasharray: 2 4;
+	stroke-linecap: round;
+}
+
+.arq-proceso {
+	fill: color-mix(in srgb, var(--sl-color-gray-5) 45%, transparent);
+	stroke: var(--sl-color-gray-4);
+	stroke-width: 1.5;
+}
+
+.arq-hexagono {
+	fill: var(--sl-color-accent-low);
+	stroke: var(--sl-color-text-accent);
+	stroke-width: 2;
+	stroke-linejoin: round;
+}
+
+.arq-puerto {
+	fill: var(--sl-color-bg);
+	stroke: var(--sl-color-text-accent);
+	stroke-width: 2;
+}
+
+.arq-nombre,
+.arq-texto,
+.arq-centro {
+	fill: var(--sl-color-white);
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.arq-centro {
+	font-size: 15px;
+}
+
+.arq-texto {
+	font-size: 13px;
+	font-weight: 400;
+}
+
+.arq-nota,
+.arq-area-nombre {
+	fill: var(--sl-color-gray-2);
+	font-size: 12px;
+}
+
+.arq-area-nombre {
+	font-size: 13px;
+	font-style: italic;
+}
+
+.arq-paso.arq-bien {
+	stroke: var(--sl-color-green);
+}
+
+.arq-paso.arq-mal {
+	stroke: var(--sl-color-red);
+	stroke-width: 2.5;
+}
+
+.arq-paso.arq-parado {
+	stroke-dasharray: 4 4;
+}
+
+.arq-apagado {
+	fill: var(--sl-color-gray-3);
+}
+
+.arq-marca {
+	fill: var(--sl-color-bg);
+	stroke: var(--sl-color-gray-2);
+	stroke-width: 1.5;
+}
+
+.arq-marca.arq-bien {
+	stroke: var(--sl-color-green);
+}
+
+.arq-marca.arq-mal {
+	stroke: var(--sl-color-red);
+}
+
+.arq-marca-texto {
+	fill: var(--sl-color-white);
+	font-size: 12px;
+	font-weight: 700;
+}
+
+.arq-version-1 {
+	fill: var(--sl-color-gray-6);
+	stroke: var(--sl-color-gray-3);
+	stroke-width: 1.5;
+}
+
+.arq-version-2 {
+	fill: var(--sl-color-text-accent);
+	stroke: var(--sl-color-text-accent);
+	stroke-width: 1.5;
+}
+
+.arq-version-2.arq-parado {
+	fill: var(--sl-color-bg);
+	stroke-dasharray: 4 3;
+}
+
+.arq-version-1.arq-parado {
+	fill: var(--sl-color-bg);
+	stroke-dasharray: 4 3;
+}
+
+.arq-v1,
+.arq-v2 {
+	font-size: 13px;
+	font-weight: 600;
+	fill: var(--sl-color-white);
+}
+
+rect.arq-version-2:not(.arq-parado) + .arq-v2 {
+	fill: var(--sl-color-black);
+}
