@@ -554,6 +554,23 @@ Con `ai: true` en `defineSubject`, para una asignatura de inteligencia artificia
   `@computer-science-practice/toolkit/ai/components/Recorrido.astro`, con un diagrama de tipo `recorrido`. Sin JavaScript, los
   pasos se ven seguidos.
 
+## Arquitectura de software
+
+Con `architecture: true` en `defineSubject`, para una asignatura de arquitectura de software. Todo está en `src/architecture/`:
+
+- Tipos de ejercicio, que se añaden en `src/content.config.ts` con `exerciseSchema(architectureExercises)`, de
+  `@computer-science-practice/toolkit/architecture`. Los campos están en `src/architecture/schema.js`:
+  - `clasificar`: llevar cada elemento a su grupo (de dos a cuatro). Cada elemento explica por qué va ahí. La nota es la parte de
+    elementos bien puestos.
+  - `ordenar`: poner unos pasos en orden, con botones para subir y bajar cada uno. Se escriben en el orden correcto y la web los
+    baraja, siempre igual.
+  - `redactar`, el de escribir textos (la opción lo activa), con `corrige: razonamiento` para justificar una decisión e `idioma: web`
+    para escribir en el idioma de la página.
+- Figuras, que se escriben como un diagrama más (un YAML en `src/content/diagramas/`) y están explicadas en
+  `src/architecture/figures/schema.js`: `arquitectura` (un mapa de servicios, bases de datos, colas y quién habla con quién),
+  `hexagono` (puertos y adaptadores), `linea-publicacion` y `versiones`. El mapa se para si una línea atraviesa una pieza o si dos se
+  pisan. Las cuatro escriben solas su descripción. En los ejercicios valen también `{ java: … }` y `{ codigo: … }`.
+
 ## Escribir textos
 
 Con `writing: true` en `defineSubject`, para una asignatura que enseña a escribir:

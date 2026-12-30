@@ -1,0 +1,12 @@
+{
+  "csp.architecture.classify.help": "Choose a group for each one. A group may end up empty.",
+  "csp.architecture.classify.count": "{right} of {total} right. See the note on each one.",
+  "csp.architecture.order.help": "Use the arrows to put them in order: the first one at the top.",
+  "csp.architecture.order.up": "Move up",
+  "csp.architecture.order.down": "Move down",
+  "csp.architecture.order.moved": "It is now in position {position} of {total}.",
+  "csp.architecture.order.count": "{right} of {total} in the right place.",
+  "csp.architecture.item.right": "Right.",
+  "csp.architecture.item.wrong": "Not here.",
+  "csp.architecture.item.empty": "Not chosen."
+}

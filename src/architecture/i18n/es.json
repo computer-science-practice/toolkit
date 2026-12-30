@@ -1,0 +1,12 @@
+{
+  "csp.architecture.classify.help": "Elige un grupo para cada uno. Un grupo puede quedarse sin ninguno.",
+  "csp.architecture.classify.count": "Bien {right} de {total}. Mira el aviso de cada uno.",
+  "csp.architecture.order.help": "Usa las flechas para ponerlos en orden: arriba, el primero.",
+  "csp.architecture.order.up": "Subir",
+  "csp.architecture.order.down": "Bajar",
+  "csp.architecture.order.moved": "Ahora está en el puesto {position} de {total}.",
+  "csp.architecture.order.count": "En su sitio, {right} de {total}.",
+  "csp.architecture.item.right": "Bien.",
+  "csp.architecture.item.wrong": "No va aquí.",
+  "csp.architecture.item.empty": "Sin elegir."
+}

@@ -1,0 +1,83 @@
+---
+// Llevar cada elemento a su grupo: ver `classifyExercise` en `architecture/schema.js`. Cada elemento es una pregunta con un botón por grupo, que
+// se maneja también con el teclado. Al comprobar, cada uno dice si está bien; la solución explica todos.
+import { pickTexts } from '../../digital/texts.js';
+import '../../styles/architecture-exercises.css';
+
+interface Props {
+	exercise: any;
+	lang: 'es' | 'en';
+	id: string;
+	inline: (text: string) => string;
+}
+
+const { exercise, lang, id, inline } = Astro.props;
+const t = (key: string) => Astro.locals.t(key as any) as string;
+---
+
+<csp-classify class="arq-respuesta not-content" data-csp-answer data-texts={pickTexts(t, ['item.empty', 'item.right', 'item.wrong', 'classify.count'], 'architecture')}>
+	<p class="arq-ayuda">{t('csp.architecture.classify.help')}</p>
+	{
+		exercise.elementos.map((item: any, i: number) => (
+			<fieldset class="arq-elemento" data-group={item.grupo}>
+				<legend set:html={inline(item.texto[lang])} />
+				<div class="arq-grupos">
+					{exercise.grupos.map((group: any) => (
+						<label>
+							<input type="radio" name={`${id}-e${i}`} value={group.id} />
+							<span set:html={inline(group.nombre[lang])} />
+						</label>
+					))}
+				</div>
+				<p class="arq-aviso" />
+				<p class="arq-porque" hidden set:html={inline(item.porque[lang])} />
+			</fieldset>
+		))
+	}
+</csp-classify>
+
+<script>
+	import { textsOf } from '../../digital/texts.js';
+
+	class Classify extends HTMLElement {
+		text = textsOf(this);
+		items = [...this.querySelectorAll<HTMLElement>('.arq-elemento')];
+
+		connectedCallback() {
+			for (const item of this.items) item.addEventListener('change', () => this.mark(item, ''));
+		}
+
+		chosen(item: HTMLElement) {
+			return item.querySelector<HTMLInputElement>('input:checked')?.value;
+		}
+
+		mark(item: HTMLElement, result: string, why = false) {
+			if (result) item.dataset.result = result;
+			else delete item.dataset.result;
+			(item.querySelector('.arq-aviso') as HTMLElement).textContent = result ? this.text(`item.${result}`) : '';
+			(item.querySelector('.arq-porque') as HTMLElement).hidden = !why;
+		}
+
+		check() {
+			if (this.items.every((item) => !this.chosen(item))) return null;
+			let right = 0;
+			for (const item of this.items) {
+				const group = this.chosen(item);
+				const good = group === item.dataset.group;
+				if (good) right++;
+				this.mark(item, !group ? 'empty' : good ? 'right' : 'wrong', good);
+			}
+			const total = this.items.length;
+			return { correct: right === total, score: right / total, message: this.text('classify.count', { right, total }) };
+		}
+
+		reveal() {
+			for (const item of this.items) {
+				for (const input of item.querySelectorAll<HTMLInputElement>('input')) input.checked = input.value === item.dataset.group;
+				this.mark(item, '', true);
+			}
+		}
+	}
+
+	if (!customElements.get('csp-classify')) customElements.define('csp-classify', Classify);
+</script>

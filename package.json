@@ -50,6 +50,8 @@
     "./physics/*": "./src/physics/*",
     "./ai": "./src/ai/schema.js",
     "./ai/*": "./src/ai/*",
+    "./architecture": "./src/architecture/schema.js",
+    "./architecture/*": "./src/architecture/*",
     "./calculator": "./src/calculator/engine.js"
   },
   "files": [

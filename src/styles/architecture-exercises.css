@@ -1,0 +1,172 @@
+/* Ejercicios de clasificar y de ordenar (architecture/components). */
+.arq-respuesta {
+	display: block;
+	margin-top: 1rem;
+}
+
+.arq-ayuda {
+	margin: 0 0 0.75rem;
+	font-size: var(--sl-text-sm);
+	color: var(--sl-color-gray-3);
+}
+
+.arq-elemento {
+	margin: 0 0 0.6rem;
+	padding: 0.6rem 0.75rem;
+	border: 1px solid var(--sl-color-gray-5);
+	border-left-width: 4px;
+	border-radius: 0.5rem;
+}
+
+/* El texto va dentro del recuadro, no cortando el borde. */
+.arq-elemento legend {
+	float: left;
+	width: 100%;
+	margin-bottom: 0.45rem;
+	padding: 0;
+	color: var(--sl-color-white);
+}
+
+.arq-grupos {
+	clear: both;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+}
+
+.arq-grupos label {
+	display: inline-flex;
+	gap: 0.4rem;
+	align-items: center;
+	padding: 0.25rem 0.7rem;
+	font-size: var(--sl-text-sm);
+	border: 1px solid var(--sl-color-gray-4);
+	border-radius: 1rem;
+	cursor: pointer;
+}
+
+.arq-grupos label:has(input:checked) {
+	color: var(--sl-color-white);
+	background: var(--sl-color-accent-low);
+	border-color: var(--sl-color-text-accent);
+}
+
+.arq-grupos label:has(input:focus-visible) {
+	outline: 2px solid var(--sl-color-text-accent);
+	outline-offset: 1px;
+}
+
+.arq-grupos input {
+	margin: 0;
+	accent-color: var(--sl-color-text-accent);
+}
+
+.arq-aviso,
+.arq-porque,
+.arq-estado {
+	margin: 0.4rem 0 0;
+	font-size: var(--sl-text-sm);
+	color: var(--sl-color-gray-2);
+}
+
+.arq-aviso {
+	font-weight: 600;
+}
+
+.arq-aviso:empty,
+.arq-porque[hidden],
+.arq-estado:empty,
+.arq-paso-aviso:empty {
+	display: none;
+}
+
+.arq-elemento[data-result='right'],
+.arq-pasos li[data-result='right'] {
+	border-color: var(--sl-color-green);
+}
+
+.arq-elemento[data-result='wrong'],
+.arq-pasos li[data-result='wrong'] {
+	border-color: var(--sl-color-red);
+}
+
+.arq-pasos {
+	display: grid;
+	gap: 0.4rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	counter-reset: paso;
+}
+
+.arq-pasos li {
+	display: flex;
+	gap: 0.6rem;
+	align-items: center;
+	padding: 0.4rem 0.5rem 0.4rem 0.75rem;
+	border: 1px solid var(--sl-color-gray-5);
+	border-left-width: 4px;
+	border-radius: 0.5rem;
+	counter-increment: paso;
+}
+
+.arq-pasos li::before {
+	content: counter(paso) '.';
+	font-weight: 600;
+	color: var(--sl-color-gray-3);
+}
+
+.arq-paso-texto {
+	flex: 1;
+	min-width: 0;
+	color: var(--sl-color-white);
+}
+
+.arq-paso-aviso {
+	font-size: var(--sl-text-sm);
+	font-weight: 600;
+	color: var(--sl-color-gray-2);
+}
+
+.arq-mover {
+	display: inline-flex;
+	gap: 0.25rem;
+}
+
+.arq-mover button {
+	display: grid;
+	place-items: center;
+	width: 2.1rem;
+	height: 2.1rem;
+	padding: 0;
+	color: var(--sl-color-gray-2);
+	background: transparent;
+	border: 1px solid var(--sl-color-gray-4);
+	border-radius: 0.4rem;
+	cursor: pointer;
+}
+
+.arq-mover button:hover:not(:disabled) {
+	color: var(--sl-color-white);
+	border-color: var(--sl-color-text-accent);
+}
+
+.arq-mover button:focus-visible {
+	outline: 2px solid var(--sl-color-text-accent);
+	outline-offset: 1px;
+}
+
+.arq-mover button:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+
+.arq-mover svg {
+	width: 1rem;
+	height: 1rem;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}

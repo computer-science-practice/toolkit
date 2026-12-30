@@ -1,0 +1,116 @@
+---
+// Poner unos pasos en orden, con botones para subir y bajar cada uno: ver `orderExercise` en `architecture/schema.js` y `order.js`.
+import { pickTexts } from '../../digital/texts.js';
+import { shuffled } from '../order.js';
+import '../../styles/architecture-exercises.css';
+
+interface Props {
+	exercise: any;
+	lang: 'es' | 'en';
+	id: string;
+	inline: (text: string) => string;
+	path: string;
+}
+
+const { exercise, lang, inline, path } = Astro.props;
+const t = (key: string) => Astro.locals.t(key as any) as string;
+const order = shuffled(exercise.pasos.length, path);
+---
+
+<csp-order class="arq-respuesta not-content" data-csp-answer data-texts={pickTexts(t, ['item.right', 'item.wrong', 'order.count', 'order.moved'], 'architecture')}>
+	<p class="arq-ayuda">{t('csp.architecture.order.help')}</p>
+	<ol class="arq-pasos">
+		{
+			order.map((step: number) => (
+				<li data-step={step}>
+					<span class="arq-paso-texto" set:html={inline(exercise.pasos[step][lang])} />
+					<span class="arq-paso-aviso" />
+					<span class="arq-mover">
+						<button type="button" data-move="-1" aria-label={t('csp.architecture.order.up')} title={t('csp.architecture.order.up')}>
+							<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 10l5-5 5 5" /></svg>
+						</button>
+						<button type="button" data-move="1" aria-label={t('csp.architecture.order.down')} title={t('csp.architecture.order.down')}>
+							<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" /></svg>
+						</button>
+					</span>
+				</li>
+			))
+		}
+	</ol>
+	<p class="arq-estado" role="status" aria-live="polite"></p>
+</csp-order>
+
+<script>
+	import { textsOf } from '../../digital/texts.js';
+	import { gradeOrder } from '../order.js';
+
+	class Order extends HTMLElement {
+		text = textsOf(this);
+		list = this.querySelector('ol') as HTMLOListElement;
+		status = this.querySelector('.arq-estado') as HTMLElement;
+		touched = false;
+
+		connectedCallback() {
+			this.addEventListener('click', (event) => {
+				const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-move]');
+				if (button) this.move(button);
+			});
+			this.limits();
+		}
+
+		get steps() {
+			return [...this.list.children] as HTMLElement[];
+		}
+
+		move(button: HTMLButtonElement) {
+			const step = button.closest('li') as HTMLElement;
+			const up = button.dataset.move === '-1';
+			const other = (up ? step.previousElementSibling : step.nextElementSibling) as HTMLElement | null;
+			if (!other) return;
+			if (up) other.before(step);
+			else other.after(step);
+			this.touched = true;
+			this.clear();
+			this.limits();
+			// El botón puede haberse quedado sin sitio al que ir: el foco pasa al otro.
+			(button.disabled ? step.querySelector<HTMLButtonElement>('button:not(:disabled)') : button)?.focus();
+			this.status.textContent = this.text('order.moved', { position: this.steps.indexOf(step) + 1, total: this.steps.length });
+			this.dispatchEvent(new Event('input', { bubbles: true }));
+		}
+
+		limits() {
+			this.steps.forEach((step, i, all) => {
+				(step.querySelector('[data-move="-1"]') as HTMLButtonElement).disabled = i === 0;
+				(step.querySelector('[data-move="1"]') as HTMLButtonElement).disabled = i === all.length - 1;
+			});
+		}
+
+		clear() {
+			for (const step of this.steps) {
+				delete step.dataset.result;
+				(step.querySelector('.arq-paso-aviso') as HTMLElement).textContent = '';
+			}
+		}
+
+		check() {
+			if (!this.touched) return null;
+			this.status.textContent = '';
+			const { right, correct, score } = gradeOrder(this.steps.map((step) => Number(step.dataset.step)));
+			this.steps.forEach((step, i) => {
+				step.dataset.result = right[i] ? 'right' : 'wrong';
+				(step.querySelector('.arq-paso-aviso') as HTMLElement).textContent = this.text(right[i] ? 'item.right' : 'item.wrong');
+			});
+			return { correct, score, message: this.text('order.count', { right: right.filter(Boolean).length, total: right.length }) };
+		}
+
+		reveal() {
+			this.list.append(...this.steps.sort((a, b) => Number(a.dataset.step) - Number(b.dataset.step)));
+			this.touched = true;
+			this.status.textContent = '';
+			this.clear();
+			this.limits();
+		}
+	}
+
+	if (!customElements.get('csp-order')) customElements.define('csp-order', Order);
+</script>
