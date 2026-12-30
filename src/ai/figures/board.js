@@ -36,7 +36,8 @@ export function drawBoard(d, lang) {
 		const [x, y] = inside(key.split(',').map(Number));
 		const [cx, cy] = center([x, y]);
 		const alone = rows[y][x] === '.';
-		c.label(value, cx + (alone ? 0 : side * 0.26), cy + (alone ? 0 : side * 0.3), { cls: 'ia-nota', size: alone ? 13 : 12 });
+		// Junto a una letra, la nota acaba siempre a la misma distancia del borde: las largas crecen hacia dentro.
+		c.label(value, alone ? cx : (x + 1) * side - 5, cy + (alone ? 0 : side * 0.3), { cls: 'ia-nota', size: alone ? 13 : 12, anchor: alone ? 'middle' : 'end' });
 	}
 	if (d.camino?.length) {
 		const points = d.camino.map((/** @type {number[]} */ p) => center(inside(p)));
