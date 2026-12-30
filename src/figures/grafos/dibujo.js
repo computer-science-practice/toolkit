@@ -112,6 +112,8 @@ export function dibujarGrafo(datos, lang) {
 			return Math.round(d);
 		}));
 		if (hueco(-90) >= 45) return -90;
+		// Una larga ("1 2 3"), debajo si cabe: en diagonal pisaría el vértice.
+		if (String(texto(etiquetas[v]) ?? '').length > 2 && hueco(90) >= 45) return 90;
 		return [-45, -135, 90, 45, 135].reduce((mejor, otro) => (hueco(otro) > hueco(mejor) ? otro : mejor), -90);
 	};
 
