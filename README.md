@@ -345,7 +345,8 @@ Con `tipo`, otros diagramas:
 - `tipo: estados`: el mismo dibujo con estados, y los flujos con su `evento`.
 - `tipo: secuencia`: los `participantes` (objetos o, con `actor: true`, un monigote) y los `mensajes` en orden:
   llamadas y, con `tipo`, `respuesta`, `asincrono` (no se espera respuesta: quien lo recibe puede seguir después
-  por su cuenta), `crear` (el participante nace a esa altura) y `destruir`. Los marcos
+  por su cuenta), `crear` (el participante nace a esa altura) y `destruir`. Con `pierde: true`, el mensaje no llega y
+  acaba en un aspa. Los marcos
   `alt`, `opt` y `loop` agrupan mensajes y pueden ir uno dentro de otro. Las columnas se separan según los
   textos y las barras de activación salen solas; un mensaje de alguien a quien nadie ha llamado, o una
   respuesta a quien no había preguntado, detienen la compilación.

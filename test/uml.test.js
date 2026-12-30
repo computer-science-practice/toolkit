@@ -254,6 +254,15 @@ test('quien recibe un mensaje sin espera puede seguir después de quien lo enví
 	assert.equal(svg.match(/stroke-dasharray/g)?.length, 3);
 });
 
+test('un mensaje que se pierde no activa a quien no lo recibe', () => {
+	const participantes = { a: 'A', b: 'B' };
+	const mensajes = [{ de: 'a', a: 'b', texto: 'uno', pierde: true }, { de: 'a', a: 'b', texto: 'dos' }, { de: 'b', a: 'a', texto: 'tres', tipo: 'respuesta', pierde: true }];
+	const { svg, text } = drawDiagram(diagramSchema.parse({ tipo: 'secuencia', participantes, mensajes }), 'es');
+	assert.equal(text, 'Participantes: A y B. A llama a B: uno (no llega). A llama a B: dos. B responde a A: tres (no llega).');
+	assert.equal(svg.match(/width="10"/g)?.length, 2);
+	assert.throws(() => drawDiagram({ tipo: 'secuencia', participantes, mensajes: [{ de: 'a', a: 'a', texto: 'x', pierde: true }] }, 'es'), /no se puede perder/);
+});
+
 test('una secuencia incoherente es un error', () => {
 	const con = (/** @type {any[]} */ mensajes) => () => drawDiagram({ ...sale, mensajes }, 'es');
 	const first = sale.mensajes[0];

@@ -111,6 +111,7 @@ const activitySchema = z.strictObject({
 
 // `tipo: secuencia`: los participantes, de izquierda a derecha, y los mensajes, en orden. Un mensaje es, sin
 // `tipo`, una llamada; si no, una `respuesta` (discontinua), `crear` (el participante nace ahí) o `destruir`.
+// Con `pierde: true`, el mensaje no llega: acaba en un aspa y quien tenía que recibirlo no hace nada.
 // Las barras de activación salen solas. Un marco agrupa mensajes: `opt`, `loop` (una parte) o `alt` (varias).
 //
 //   tipo: secuencia
@@ -123,7 +124,7 @@ const activitySchema = z.strictObject({
 //       partes:
 //         - { guarda: hay sitio|seats left, mensajes: [{ de: taquilla, a: cliente, texto: entradas|tickets, tipo: respuesta }] }
 //         - { guarda: si no|else, mensajes: [{ de: taquilla, a: cliente, texto: aviso|warning, tipo: respuesta }] }
-const messageSchema = z.strictObject({ de: z.string(), a: z.string(), texto: z.string().optional(), tipo: z.enum(['respuesta', 'asincrono', 'crear', 'destruir']).optional() });
+const messageSchema = z.strictObject({ de: z.string(), a: z.string(), texto: z.string().optional(), tipo: z.enum(['respuesta', 'asincrono', 'crear', 'destruir']).optional(), pierde: z.literal(true).optional() });
 /** @type {z.ZodType<any>} */
 const stepSchema = z.lazy(() => z.union([messageSchema, z.strictObject({ marco: z.enum(['alt', 'opt', 'loop']), partes: z.array(z.strictObject({ guarda: z.string().optional(), mensajes: z.array(stepSchema).min(1) })).min(1) })]));
 const sequenceSchema = z.strictObject({

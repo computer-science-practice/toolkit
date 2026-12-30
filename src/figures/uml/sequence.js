@@ -14,8 +14,8 @@ const MIN_GAP = 40;
 const LABEL = 'uml-label uml-halo';
 
 const WORDS = {
-	es: { takes: 'Participantes', calls: 'llama a', itself: 'se llama a sí mismo', sends: 'envía a', answers: 'responde a', creates: 'crea', destroys: 'destruye', with: 'con', opt: 'Solo si', alt: 'Si', loop: 'Se repite', orElse: 'Si no', otherwise: 'si no', end: 'Fin del marco', and: 'y' },
-	en: { takes: 'Participants', calls: 'calls', itself: 'calls itself', sends: 'sends', answers: 'answers', creates: 'creates', destroys: 'destroys', with: 'with', opt: 'Only if', alt: 'If', loop: 'Repeats', orElse: 'Otherwise', otherwise: 'else', end: 'End of the frame', and: 'and' },
+	es: { takes: 'Participantes', calls: 'llama a', itself: 'se llama a sí mismo', sends: 'envía a', answers: 'responde a', creates: 'crea', destroys: 'destruye', with: 'con', opt: 'Solo si', alt: 'Si', loop: 'Se repite', orElse: 'Si no', otherwise: 'si no', end: 'Fin del marco', and: 'y', lost: 'no llega' },
+	en: { takes: 'Participants', calls: 'calls', itself: 'calls itself', sends: 'sends', answers: 'answers', creates: 'creates', destroys: 'destroys', with: 'with', opt: 'Only if', alt: 'If', loop: 'Repeats', orElse: 'Otherwise', otherwise: 'else', end: 'End of the frame', and: 'and', lost: 'it does not arrive' },
 };
 
 /**
@@ -71,7 +71,8 @@ export function drawSequence(diagram, lang) {
 				if (to.created || from === to) fail(`"${m.a}" no se puede crear ahí`);
 				to.created = true;
 			}
-			events.push({ from, to, text: say(m.texto), kind: m.tipo ?? 'llamada' });
+			if (m.pierde && (from === to || m.tipo === 'crear' || m.tipo === 'destruir')) fail(`el mensaje "${say(m.texto)}" no se puede perder`);
+			events.push({ from, to, text: say(m.texto), kind: m.tipo ?? 'llamada', lost: m.pierde });
 		}
 	};
 	flatten(diagram.mensajes, []);
@@ -162,7 +163,9 @@ export function drawSequence(diagram, lang) {
 			}
 			const dir = to.x > from.x ? 1 : -1;
 			let x2 = to.x;
-			if (kind === 'crear') {
+			if (e.lost && kind !== 'respuesta') {
+				// No llega: quien tenía que recibirlo no hace nada.
+			} else if (kind === 'crear') {
 				if (to.bars.length) fail(`"${to.id}" recibe un mensaje antes de crearse`);
 				to.top = at - HEAD / 2;
 				x2 = to.x - (dir * to.w) / 2;
@@ -186,6 +189,15 @@ export function drawSequence(diagram, lang) {
 				x2 = edge(to, activate(to, at), -dir);
 			}
 			const x1 = edge(from, mine, dir);
+			if (e.lost) {
+				// Se corta antes de llegar, con un aspa.
+				const cut = Math.round(x1 + (x2 - x1) * 0.8);
+				later.push(() => {
+					c.line([[x1, at], [cut, at]], dashed);
+					c.over.push(`<path class="uml-line" d="M${cut - 6} ${at - 6}l12 12M${cut + 6} ${at - 6}l-12 12"/>`);
+					c.label(text, (x1 + x2) / 2, at - 9, 'middle', LABEL);
+				});
+			} else
 			later.push(() => {
 				c.line([[x1, at], [x2, at]], dashed);
 				tip([x2, at], [dir, 0], kind === 'llamada' || kind === 'destruir');
@@ -262,6 +274,7 @@ export function drawSequence(diagram, lang) {
 				else if (kind === 'crear') parts.push(`${from.name} ${t.creates} ${to.name}${text ? ` ${t.with} ${text}` : ''}`);
 				else if (kind === 'destruir') parts.push(`${from.name} ${t.destroys} ${to.name}`);
 				else parts.push(`${from.name} ${t.calls} ${to.name}: ${text}`);
+				if (e.lost) parts[parts.length - 1] += ` (${t.lost})`;
 			}
 		}
 		return `${parts.join('. ')}.`;
