@@ -5,6 +5,8 @@ import { walk } from '../game.js';
 import { canvas, show, textWidth } from './canvas.js';
 
 const SIZE = 17;
+/** En un árbol con cajas, a qué altura de la rama va su texto: cerca del hijo, donde las ramas ya están separadas. */
+const NEAR = 0.6;
 
 /** Medio ancho y medio alto de un nodo. @param {any} node @param {'es' | 'en'} lang @param {any} options */
 function size(node, lang, { boxes, room }) {
@@ -37,6 +39,8 @@ export function layout(root, lang, { boxes = false, gap = 14, row = 74, room = f
 		const note = node.x ? textWidth(say(node.x, lang), { size: 12 }) + 6 : 0;
 		// En un árbol de juego, el nombre va a la izquierda del triángulo.
 		const before = node.t && node.n ? textWidth(say(node.n, lang)) + 2 : 0;
+		// Con cajas, los textos de dos ramas hermanas no se pisan: cada hijo guarda sitio para el suyo.
+		const wide = boxes && node.e !== undefined ? Math.max(w, (textWidth(say(node.e, lang), { size: 13 }) / 2 + 5) / NEAR - gap / 2) : w;
 		const kids = node.h ?? [];
 		/** @type {number[]} */
 		const xs = kids.map((/** @type {any} */ kid, /** @type {number} */ i) => {
@@ -45,7 +49,7 @@ export function layout(root, lang, { boxes = false, gap = 14, row = 74, room = f
 			return places[child].x;
 		});
 		let x = xs.length ? (places[path === '' ? '0' : `${path}.0`].x + places[path === '' ? String(kids.length - 1) : `${path}.${kids.length - 1}`].x) / 2 : 0;
-		const least = (edge[depth] ?? -gap) + gap + w + before;
+		const least = (edge[depth] ?? -gap) + gap + wide + before;
 		if (!xs.length) x = least;
 		places[path] = { x, y: depth * row, w, h };
 		if (x < least) {
@@ -55,7 +59,7 @@ export function layout(root, lang, { boxes = false, gap = 14, row = 74, room = f
 			for (let d = depth + 1; d < edge.length; d++) if (Object.keys(places).some((k) => k.startsWith(`${path}.`) && k.split('.').length === d)) edge[d] += dx;
 			x = least;
 		}
-		edge[depth] = places[path].x + w + note;
+		edge[depth] = places[path].x + wide + note;
 	};
 	put(root, '', 0);
 	return places;
@@ -88,7 +92,8 @@ function describe(d, lang) {
 export function drawTree(d, lang, { blank = false, room = false } = {}) {
 	const c = canvas(lang);
 	const boxes = d.forma === 'caja';
-	const places = layout(d.raiz, lang, { boxes, gap: d.separacion, row: d.alto, room });
+	const row = d.alto ?? (boxes && walk(d.raiz).some(({ node }) => node.e !== undefined) ? 86 : 74);
+	const places = layout(d.raiz, lang, { boxes, gap: d.separacion, row, room });
 	const nodes = walk(d.raiz);
 	const gone = (/** @type {string} */ path) => nodes.some(({ node, path: p }) => node.quita && (path === p || path.startsWith(`${p}.`)));
 	const left = Math.min(...Object.values(places).map((p) => p.x - p.w));
@@ -100,7 +105,7 @@ export function drawTree(d, lang, { blank = false, room = false } = {}) {
 			const parent = /** @type {any} */ (nodes.find(({ path: p }) => p === parentOf(path))?.node);
 			const start = [from.x, from.y + (parent.t === 'min' ? from.h - 2 : from.h - (parent.t === 'max' ? 4 : 0))];
 			const end = [at.x, at.y - at.h];
-			const strong = node.marca && (parent.marca || path.split('.').length === 1) ? ' ia-fuerte' : '';
+			const strong = node.marca && (parent.marca || (!boxes && path.split('.').length === 1)) ? ' ia-fuerte' : '';
 			c.line([start, end], `ia-rama${dim}${strong}${node.quita ? ' ia-podada' : ''}`, { layer: 'under' });
 			const middle = [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2];
 			if (node.quita) {
@@ -109,7 +114,8 @@ export function drawTree(d, lang, { blank = false, room = false } = {}) {
 				c.line([[middle[0] - dx, middle[1] - dy], [middle[0] + dx, middle[1] + dy]], 'ia-corte');
 			}
 			const branch = node.e ?? (parent.p ? show(parent.p[Number(path.split('.').at(-1))]) : undefined);
-			if (branch !== undefined) c.label(branch, middle[0] + (end[0] < start[0] - 4 ? -3 : end[0] > start[0] + 4 ? 3 : 0), middle[1], { size: 13, cls: `ia-peso${dim}` });
+			if (branch !== undefined && boxes) c.label(branch, start[0] + (end[0] - start[0]) * NEAR, start[1] + (end[1] - start[1]) * NEAR, { size: 13, cls: `ia-peso${dim}` });
+			else if (branch !== undefined) c.label(branch, middle[0] + (end[0] < start[0] - 4 ? -3 : end[0] > start[0] + 4 ? 3 : 0), middle[1], { size: 13, cls: `ia-peso${dim}` });
 		}
 		const cls = `fis-forma${node.marca ? ' ia-marcado' : ''}${dim}`;
 		const { x, y, w, h } = at;
@@ -126,6 +132,6 @@ export function drawTree(d, lang, { blank = false, room = false } = {}) {
 		const note = [!node.t && node.n !== undefined && node.v !== undefined && !boxes ? say(node.v, lang) : '', say(node.x, lang)].filter(Boolean).join(' ');
 		if (note) c.label(note, x + w + 4, y - (node.t ? 8 : 0), { anchor: 'start', size: 12, cls: `ia-nota${dim}` });
 	}
-	d.niveles?.forEach((/** @type {string} */ level, /** @type {number} */ i) => c.label(level, left - 26, i * (d.alto ?? 74), { anchor: 'end', cls: 'fis-nota', size: 13 }));
+	d.niveles?.forEach((/** @type {string} */ level, /** @type {number} */ i) => c.label(level, left - 26, i * row, { anchor: 'end', cls: 'fis-nota', size: 13 }));
 	return c.svg(describe(d, lang));
 }
