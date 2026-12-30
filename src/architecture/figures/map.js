@@ -90,10 +90,11 @@ export function drawMap(d, lang) {
 	const areas = d.areas ?? [];
 	const minCol = Math.min(...pieces.map((p) => p.col));
 	const minRow = Math.min(...pieces.map((p) => p.row));
-	// Sitio a la izquierda y arriba para la pieza más ancha y para las áreas que la rodean.
+	// Sitio a la izquierda y arriba para la pieza más ancha, para las áreas que la rodean y para las líneas que pasan por fuera.
 	const inside = (/** @type {any} */ p) => areas.filter((/** @type {any} */ a) => a.piezas.includes(p.id)).length;
-	const left = MARGIN + Math.max(...pieces.map((p) => p.w / 2 + PAD * inside(p) - (p.col - minCol) * col));
-	const top = MARGIN + Math.max(...pieces.map((p) => p.h / 2 + (PAD + 20) * inside(p) - (p.row - minRow) * row));
+	const passing = calls.flatMap((/** @type {any} */ m) => m.por ?? []);
+	const left = MARGIN + Math.max(...passing.map((/** @type {number[]} */ q) => (minCol - q[0]) * col), ...pieces.map((p) => p.w / 2 + PAD * inside(p) - (p.col - minCol) * col));
+	const top = MARGIN + Math.max(...passing.map((/** @type {number[]} */ q) => (minRow - q[1]) * row), ...pieces.map((p) => p.h / 2 + (PAD + 20) * inside(p) - (p.row - minRow) * row));
 	const at = (/** @type {number[]} */ [x, y]) => [left + (x - minCol) * col, top + (y - minRow) * row];
 	for (const p of pieces) [p.x, p.y] = at([p.col, p.row]);
 	for (const a of pieces) for (const b of pieces) if (a.id < b.id && Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 4 && Math.abs(a.y - b.y) < (a.h + b.h) / 2 + 4) fail(`se pisan "${a.id}" y "${b.id}"`);

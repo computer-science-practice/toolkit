@@ -22,6 +22,9 @@ test('mapa de arquitectura: se para si algo se pisa', () => {
 	const calls = [{ de: 'a', a: 'c' }];
 	assert.throws(() => draw({ tipo: 'arquitectura', piezas: row, llamadas: calls }), /de "a" a "c" atraviesa "b"/);
 	assert.ok(draw({ tipo: 'arquitectura', piezas: row, llamadas: [{ ...calls[0], por: [[1, 1]] }] }).svg);
+	// Una línea que pasa por encima de todas las piezas cabe en el dibujo.
+	const above = draw({ tipo: 'arquitectura', piezas: row, llamadas: [{ ...calls[0], por: [[0, -1], [2, -1]] }] }).svg;
+	for (const point of (above.match(/points="([^"]+)"/)?.[1] ?? '-1,-1').split(' ')) assert.ok(point.split(',').every((v) => Number(v) >= 0));
 	assert.throws(() => draw({ tipo: 'arquitectura', piezas: { ...row, d: { nombre: 'D', en: [0.1, 0.1] } } }), /se pisan/);
 	assert.throws(() => draw({ tipo: 'arquitectura', piezas: row, areas: [{ nombre: 'X', piezas: ['a', 'c'] }] }), /pisa la pieza "b"/);
 	assert.throws(() => draw({ tipo: 'arquitectura', piezas: row, llamadas: [{ de: 'a', a: 'z' }] }), /no existe la pieza "z"/);
