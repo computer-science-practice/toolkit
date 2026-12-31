@@ -127,6 +127,8 @@ const cyclesSchema = z.strictObject({
 	descripcion: z.string().optional(),
 	ciclos: z.number().int().positive().optional(),
 	desde: z.number().int().optional(),
+	/** Lo que va encima de cada columna, en lugar de su número (las páginas que se piden). */
+	cabeceras: z.union([z.string(), z.array(z.string())]).optional(),
 	ancho: z.number().positive().optional(),
 	tonos: z.array(z.string()).optional(),
 	filas: z.array(z.strictObject({ nombre: z.string(), v: z.union([z.string(), z.array(z.string())]) })).min(1),

@@ -59,7 +59,9 @@ export function drawCycles(d, lang) {
 	const left = MARGIN + Math.max(...rows.map((/** @type {any} */ r) => wide(r.name))) + 12;
 	const top = MARGIN + 20;
 	const from = d.desde ?? 1;
-	for (let i = 0; i < n; i++) c.label(String(i + from), left + (i + 0.5) * W, top - 7, 'middle', 'dig-nota', 12);
+	/** @type {string[] | undefined} */
+	const heads = d.cabeceras && (Array.isArray(d.cabeceras) ? d.cabeceras : say(d.cabeceras).trim().split(/\s+/)).map(say);
+	for (let i = 0; i < n; i++) c.label(heads ? (heads[i] ?? '') : String(i + from), left + (i + 0.5) * W, top - 7, 'middle', 'dig-nota', 12);
 	/** @type {string[]} */
 	const kinds = d.tonos ?? [];
 	rows.forEach((/** @type {any} */ r, /** @type {number} */ i) => {
@@ -82,11 +84,11 @@ export function drawCycles(d, lang) {
 	}
 	const es = lang === 'es';
 	const told = rows.map((/** @type {any} */ r) => {
-		const parts = r.cells.flatMap((/** @type {string} */ t, /** @type {number} */ k) => (t === '.' || t === '' ? [] : [`${k + from}: ${t}`]));
+		const parts = r.cells.flatMap((/** @type {string} */ t, /** @type {number} */ k) => (t === '.' || t === '' ? [] : [`${k + from}${heads ? ` (${heads[k]})` : ''}: ${t}`]));
 		return `${r.name}: ${parts.join(', ')}`;
 	});
 	const arrows = (d.flechas ?? []).map((/** @type {any} */ f) => (es ? `Flecha de ${rows[f.de[0]].name}, ciclo ${f.de[1] + from}, a ${rows[f.a[0]].name}, ciclo ${f.a[1] + from}` : `Arrow from ${rows[f.de[0]].name}, cycle ${f.de[1] + from}, to ${rows[f.a[0]].name}, cycle ${f.a[1] + from}`));
-	return c.svg(d.descripcion ? say(d.descripcion) : `${es ? 'Por ciclos' : 'By cycles'}. ${[...told, ...arrows].join('. ')}.`);
+	return c.svg(d.descripcion ? say(d.descripcion) : `${heads ? (es ? 'Por columnas' : 'By columns') : es ? 'Por ciclos' : 'By cycles'}. ${[...told, ...arrows].join('. ')}.`);
 }
 
 /** Lo que hay en una caché: una fila por conjunto y un grupo de casillas por vía. @param {any} d @param {Lang} lang */
