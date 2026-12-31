@@ -483,8 +483,8 @@ export const matches = (pattern, text) => new RegExp(`^(?:${globSource(pattern)}
 const isPattern = (/** @type {string} */ text) => /(^|[^\0])(\*|\?|\[)/.test(text.replace(/\0[\s\S]/g, 'x'));
 const bare = (/** @type {string} */ text) => text.replace(/\0([\s\S])/g, '$1');
 
-/** Una cuenta de `$(( ))`, con enteros. @param {string} text @param {(name: string) => string} get @param {(name: string, value: string) => void} set */
-export function arithmetic(text, get, set) {
+/** Una cuenta de `$(( ))`, con enteros. @param {string} text @param {(name: string) => string} get @param {(name: string, value: string) => void} set @returns {number} */
+export function arithmetic(text, get, set, depth = 0) {
 	const all = text.match(/\s+|\d+|[A-Za-z_]\w*|\+\+|--|\*\*|<<|>>|[<>=!]=|&&|\|\||[-+*/%]=|./g) ?? [];
 	const tokens = all.filter((t) => t.trim());
 	/** El texto desde una pieza, para los mensajes. @param {number} n */
@@ -498,7 +498,9 @@ export function arithmetic(text, get, set) {
 		if (!v) return 0;
 		if (/^-?\d+$/.test(v)) return parseInt(v, /^-?0\d/.test(v) ? 8 : 10);
 		if (/^[A-Za-z_]\w*$/.test(v) && v !== name) return value(v);
-		throw new ShellError('arithmetic', v);
+		// Una variable puede guardar otra cuenta, como `4+1`.
+		if (depth > 20) throw new ShellError('arithmetic', v);
+		return arithmetic(v, get, set, depth + 1);
 	};
 	const LEVELS = [['||'], ['&&'], ['|'], ['^'], ['&'], ['==', '!='], ['<', '>', '<=', '>='], ['<<', '>>'], ['+', '-'], ['*', '/', '%']];
 	/** @param {number} level @returns {number} */
