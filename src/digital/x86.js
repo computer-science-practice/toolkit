@@ -256,9 +256,9 @@ export function assemble(source) {
 		let times = 1;
 		let [kind, list] = [lower, rest];
 		if (kind === 'times') {
-			const m = /^(\S+)\s+(\S+)\s+(.*)$/s.exec(rest);
-			const n = m && (literal(m[1]) ?? labels.get(m[1]));
-			if (!m || n === null || n === undefined || n > 65536n) throw new X86Error('expression', line, rest);
+			const m = /^(.+?)\s+(d[bwdq]|res[bwdq])\s+(.*)$/is.exec(rest);
+			const n = m && expression(m[1], line, lookup(line, scope)).value;
+			if (!m || n === null || n < 0n || n > 65536n) throw new X86Error('expression', line, rest);
 			[times, kind, list] = [Number(n), m[2].toLowerCase(), m[3]];
 		}
 		const at = data;

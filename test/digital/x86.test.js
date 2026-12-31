@@ -93,3 +93,8 @@ test('líneas sueltas y huecos', () => {
 	assert.deepEqual(checkGaps('mov <<rax>>, rbx\nimul rax, 3', ['rax'], cases), [true]);
 	assert.deepEqual(checkGaps('mov rax, rbx\n<<imul rax, 3>>', ['lea rax, [rax + rax*2]'], cases), [true]);
 });
+
+test('times admite una cuenta con constantes', () => {
+	assert.equal(run('a equ 3\nb equ 4\nsection .data\nv: times a * b db 7\nn: times (a + 1) dw 1, 2\nf equ $ - v\nsection .text\nmov eax, f').registers.rax, 28n);
+	assert.equal(code('section .data\nv: times x db 7\nsection .text\nnop'), '2 unknown');
+});
