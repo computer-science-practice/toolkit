@@ -145,3 +145,90 @@
 .dig-relleno.dig-grupo {
 	stroke: none;
 }
+
+/* El interior de un computador (computer.js): casillas con tono, cables que se usan o no y señales de control. */
+.dig-celda {
+	fill: var(--sl-color-bg);
+	stroke: var(--sl-color-gray-3);
+	stroke-width: 1.2;
+}
+
+.dig-tono-1 {
+	fill: var(--sl-color-accent-low);
+}
+
+.dig-tono-2 {
+	fill: var(--sl-color-blue-low);
+}
+
+.dig-tono-3 {
+	fill: var(--sl-color-orange-low);
+}
+
+.dig-tono-4 {
+	fill: var(--sl-color-purple-low);
+}
+
+.dig-tono-5 {
+	fill: var(--sl-color-red-low);
+}
+
+.dig-tono-x {
+	fill: var(--sl-color-gray-6);
+	stroke-dasharray: 3 3;
+}
+
+.dig-adelanto {
+	fill: none;
+	stroke: var(--sl-color-white);
+	stroke-width: 1.8;
+}
+
+.dig-punta {
+	fill: var(--sl-color-white);
+}
+
+.dig-punta-cable {
+	fill: var(--sl-color-gray-3);
+}
+
+.dig-cable.dig-activo {
+	stroke: var(--sl-color-accent-high);
+	stroke-width: 3;
+}
+
+.dig-punta-cable.dig-activo {
+	fill: var(--sl-color-accent-high);
+}
+
+.dig-cable.dig-apagado {
+	stroke: var(--sl-color-gray-5);
+}
+
+.dig-punta-cable.dig-apagado {
+	fill: var(--sl-color-gray-5);
+}
+
+.dig-bloque.dig-apagado {
+	fill: var(--sl-color-gray-6);
+	stroke: var(--sl-color-gray-4);
+	stroke-dasharray: 4 3;
+}
+
+.dig-control {
+	fill: var(--sl-color-gray-2);
+	font-size: 12px;
+	font-style: italic;
+}
+
+.dig-control-1 {
+	fill: var(--sl-color-text-accent);
+	font-weight: 700;
+}
+
+.dig-corte {
+	fill: none;
+	stroke: var(--sl-color-gray-2);
+	stroke-width: 2;
+	stroke-dasharray: 6 5;
+}

@@ -50,3 +50,20 @@ test('diagrama ASM', () => {
 	assert.match(text, /x: si 0, pasa a E0/);
 	assert.doesNotMatch(svg, /\[0\]/);
 });
+
+test('la pila, los ciclos, la caché y la traducción se cuentan con palabras', () => {
+	assert.equal(draw({ tipo: 'pila', titulo: 'Pila|Stack', celdas: [{ texto: 'vuelta|return', dir: '0x8' }, { texto: '7', marca: 'rsp' }, {}] }, 'en').text, 'Stack. From top to bottom: 0x8 return; 7 (rsp); empty.');
+	const { text } = draw({ tipo: 'ciclos', filas: [{ nombre: 'add', v: 'IF ID EX' }, { nombre: 'sub', v: '. IF -' }], flechas: [{ de: [0, 2], a: [1, 2] }] });
+	assert.equal(text, 'Por ciclos. add: 1: IF, 2: ID, 3: EX. sub: 2: IF, 3: -. Flecha de add, ciclo 3, a sub, ciclo 3.');
+	assert.equal(draw({ tipo: 'cache', conjuntos: [{ nombre: '0', vias: [{ etiqueta: '3', datos: 'b' }, {}] }] }).text, 'Contenido de la caché. 0: etiqueta 3, b / vacía.');
+	const table = { tipo: 'traduccion', virtual: ['1', '0x10'], tabla: [['0', '1', '4'], ['1', '0', '—']], fila: 1, fisica: [] };
+	assert.match(draw(table).text, /fallo de página\.$/);
+	assert.throws(() => draw({ ...table, fila: 2 }), /La fila no está en la tabla/);
+});
+
+test('camino de datos: lo que usa cada instrucción y sus señales', () => {
+	const lw = draw({ tipo: 'camino', instruccion: 'lw', valores: true });
+	assert.match(lw.text, /RegWrite = 1, ALUSrc = 1, MemRead = 1, MemWrite = 0, MemToReg = 1, Branch = 0\./);
+	assert.ok(lw.width <= 740 && /dig-activo/.test(lw.svg));
+	assert.doesNotMatch(draw({ tipo: 'camino' }).svg, /dig-activo|dig-apagado/);
+});

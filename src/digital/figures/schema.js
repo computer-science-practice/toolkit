@@ -103,4 +103,69 @@ const stateSchema = z.strictObject({
 	arcos: z.array(z.strictObject({ de: z.string(), a: z.string(), si: z.string().optional(), salida: z.string().optional() })),
 });
 
-export const digitalFigureSchema = z.union([circuitSchema, karnaughSchema, timingSchema, stateSchema]);
+// `tipo: pila`: la pila o cualquier trozo de memoria, con la dirección más alta arriba. `marca` es quien apunta a la casilla.
+//
+//   { tipo: pila, titulo: Pila|Stack, celdas: [{ texto: dirección de vuelta|return address, dir: '0x1008' }, { texto: '7', marca: rsp }] }
+const tone = z.number().int().min(0).max(5).optional();
+const stackSchema = z.strictObject({
+	tipo: z.literal('pila'),
+	descripcion: z.string().optional(),
+	titulo: z.string().optional(),
+	arriba: z.string().optional(),
+	abajo: z.string().optional(),
+	ancho: z.number().positive().optional(),
+	celdas: z.array(z.strictObject({ texto: z.string().default(''), dir: z.string().optional(), marca: z.string().optional(), nota: z.string().optional(), tono: tone, alto: z.number().positive().optional() })).min(1),
+});
+
+// `tipo: ciclos`: qué hace cada fila en cada ciclo. `.` es nada y `-`, una espera. `tonos` da un color a cada texto y
+// `flechas` van de [fila, columna] a [fila, columna], desde 0.
+//
+//   { tipo: ciclos, tonos: [IF, ID, EX, MEM, WB], filas: [{ nombre: add, v: IF ID EX MEM WB }, { nombre: sub, v: . IF ID EX MEM WB }] }
+const cell = z.tuple([z.number().int().min(0), z.number().int().min(0)]);
+const cyclesSchema = z.strictObject({
+	tipo: z.literal('ciclos'),
+	descripcion: z.string().optional(),
+	ciclos: z.number().int().positive().optional(),
+	desde: z.number().int().optional(),
+	ancho: z.number().positive().optional(),
+	tonos: z.array(z.string()).optional(),
+	filas: z.array(z.strictObject({ nombre: z.string(), v: z.union([z.string(), z.array(z.string())]) })).min(1),
+	flechas: z.array(z.strictObject({ de: cell, a: cell })).optional(),
+});
+
+// `tipo: cache`: una fila por conjunto (o por línea) y una vía por cada elemento de `vias`; sin `etiqueta`, vacía.
+//
+//   { tipo: cache, conjuntos: [{ nombre: '0', vias: [{ etiqueta: '0x3', datos: bloque 12|block 12, tono: 1 }, {}] }] }
+const cacheSchema = z.strictObject({
+	tipo: z.literal('cache'),
+	descripcion: z.string().optional(),
+	rotulo: z.string().optional(),
+	asociativa: z.boolean().optional(),
+	conjuntos: z.array(z.strictObject({ nombre: z.string(), vias: z.array(z.strictObject({ v: z.literal(0).optional(), etiqueta: z.string().optional(), datos: z.string().optional(), tono: tone })).min(1) })).min(1),
+});
+
+// `tipo: traduccion`: de una dirección virtual a la física. `fila` es la de la tabla que se usa; `fisica: []`, fallo de página.
+//
+//   { tipo: traduccion, virtual: ['0x2', '0x1A0'], tabla: [['0', '1', '0x5'], …], fila: 2, fisica: ['0x7', '0x1A0'] }
+const translationSchema = z.strictObject({
+	tipo: z.literal('traduccion'),
+	descripcion: z.string().optional(),
+	virtual: z.tuple([z.string(), z.string()]),
+	columnas: z.array(z.string()).length(3).optional(),
+	tabla: z.array(z.array(z.string()).length(3)).min(1),
+	fila: z.number().int().min(0),
+	fisica: z.union([z.tuple([z.string(), z.string()]), z.tuple([])]),
+}).refine((t) => t.fila < t.tabla.length, 'La fila no está en la tabla.');
+
+// `tipo: camino`: el camino de datos de un procesador RISC-V de un ciclo. Con `instruccion`, resalta lo que usa; con `valores`,
+// lo que vale cada señal; con `segmentado`, los registros que separan las etapas.
+const datapathSchema = z.strictObject({
+	tipo: z.literal('camino'),
+	descripcion: z.string().optional(),
+	instruccion: z.enum(['add', 'addi', 'lw', 'sw', 'beq']).optional(),
+	senales: z.boolean().optional(),
+	valores: z.boolean().optional(),
+	segmentado: z.boolean().optional(),
+});
+
+export const digitalFigureSchema = z.union([circuitSchema, karnaughSchema, timingSchema, stateSchema, stackSchema, cyclesSchema, cacheSchema, translationSchema, datapathSchema]);
