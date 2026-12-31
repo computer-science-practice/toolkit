@@ -1,0 +1,119 @@
+---
+// El simulador de x86-64: el editor, los botones, los registros, los indicadores, la pila y la memoria. Se usa en la página
+// "Simulador", en el temario y en los ejercicios de escribir código.
+//
+//   <X86 ejemplos={[{ nombre: 'Sumar dos números', codigo: '…' }]} entrada />
+import '../../styles/digital-exercises.css';
+import es from '../i18n/es.json';
+import { pickTexts } from '../texts.js';
+
+interface Props {
+	/** Programa del principio; si hay ejemplos, el primero. */
+	codigo?: string;
+	ejemplos?: { nombre: string; codigo: string }[];
+	id?: string;
+	/** Los casos con los que se puede ejecutar y la subrutina que se llama (en los ejercicios). */
+	casos?: any[];
+	subrutina?: string;
+	/** Con sitio para lo que se escribe en el teclado. */
+	entrada?: boolean;
+}
+
+const { ejemplos = [], codigo = ejemplos[0]?.codigo ?? '', id = 'x86', casos = [], subrutina, entrada = false } = Astro.props;
+const t = (key: string) => Astro.locals.t(key as any) as string;
+const say = (key: string) => t(`csp.digital.x86.${key}`);
+const keys = Object.keys(es).map((key) => key.replace('csp.digital.', '')).filter((key) => key.startsWith('x86.'));
+const source = codigo.replace(/\s+$/, '');
+const show = (value: any): string => (Array.isArray(value) ? value.join(', ') : typeof value !== 'object' ? String(value) : 'txt' in value ? `"${value.txt}"` : 'int' in value ? String(value.int) : `[${Object.values(value).flat().join(', ')}]`);
+const describe = (c: any) => {
+	const parts = [...(c.args ?? []).map(show), ...Object.entries({ ...c.registros, ...c.datos }).map(([k, v]) => `${k} = ${show(v)}`), ...(c.entrada !== undefined ? [JSON.stringify(c.entrada)] : [])];
+	const text = subrutina ? `${subrutina}(${parts.join(', ')})` : parts.join('; ');
+	return text.length > 80 ? `${text.slice(0, 77)}…` : text;
+};
+const choices = casos.map(describe);
+---
+
+<csp-x86 class="dig-simulador not-content" data-texts={pickTexts(t, keys)} data-name={subrutina} data-cases={casos.length ? JSON.stringify(casos) : undefined} data-examples={ejemplos.length ? JSON.stringify(ejemplos.map((e) => e.codigo.trimEnd())) : undefined}>
+	{
+		ejemplos.length > 1 && (
+			<p class="dig-ejemplos">
+				<label for={`${id}-ejemplo`}>{t('csp.digital.cpu.example')}</label>
+				<select id={`${id}-ejemplo`} data-part="examples" autocomplete="off">
+					{ejemplos.map((e, i) => (
+						<option value={i}>{e.nombre}</option>
+					))}
+				</select>
+			</p>
+		)
+	}
+	<label for={`${id}-programa`}>{say('program')}</label>
+	<div class="dig-editor">
+		<pre data-part="lines" aria-hidden="true"></pre>
+		<textarea id={`${id}-programa`} data-part="editor" class="dig-mono" rows={Math.min(26, Math.max(8, source.split('\n').length + 3))} spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" set:text={source} />
+	</div>
+	{
+		choices.some(Boolean) && (
+			<p class="dig-ejemplos dig-caso">
+				<label for={`${id}-caso`}>{say('case')}</label>
+				<select id={`${id}-caso`} class="dig-mono" data-part="case" autocomplete="off">
+					{choices.map((c, i) => (
+						<option value={i}>{c}</option>
+					))}
+				</select>
+			</p>
+		)
+	}
+	{
+		entrada && (
+			<p class="dig-entrada">
+				<label for={`${id}-entrada`}>{say('input')}</label>
+				<textarea id={`${id}-entrada`} data-part="input" class="dig-mono dig-campo" rows="1" spellcheck="false" autocomplete="off" autocapitalize="off" />
+			</p>
+		)
+	}
+	<div class="dig-botones">
+		<button type="button" data-run="run">{say('run')}</button>
+		<button type="button" data-run="step">{say('step')}</button>
+		<button type="button" data-run="reset">{say('reset')}</button>
+	</div>
+	<p class="dig-mensaje" data-part="message" role="status" aria-live="polite"></p>
+	<div data-part="state" hidden>
+		<div class="dig-salida" hidden>
+			<p>{say('output')}</p>
+			<pre data-part="output"></pre>
+		</div>
+		<div class="dig-estado-cpu">
+			<div class="dig-memoria" tabindex="0" role="group" aria-label={say('registers')}>
+				<table>
+					<caption>{say('registers')}</caption>
+					<thead><tr><th scope="col">{say('name')}</th><th scope="col">{say('hex')}</th><th scope="col">{say('decimal')}</th></tr></thead>
+					<tbody data-part="registers"></tbody>
+				</table>
+			</div>
+			<table>
+				<caption>{say('flags')}</caption>
+				<tbody data-part="flags"></tbody>
+			</table>
+			<div class="dig-memoria" tabindex="0" role="group" aria-label={say('stack')}>
+				<table>
+					<caption>{say('stack')}</caption>
+					<thead><tr><th scope="col">{say('address')}</th><th scope="col">{say('name')}</th><th scope="col">{say('hex')}</th><th scope="col">{say('decimal')}</th></tr></thead>
+					<tbody data-part="stack"></tbody>
+				</table>
+			</div>
+			<div class="dig-memoria" data-part="memory-box" tabindex="0" role="group" aria-label={say('memory')}>
+				<table>
+					<caption>{say('memory')}</caption>
+					<thead><tr><th scope="col">{say('address')}</th><th scope="col">{say('label')}</th><th scope="col">{say('hex')}</th><th scope="col">{say('content')}</th></tr></thead>
+					<tbody data-part="memory"></tbody>
+				</table>
+			</div>
+		</div>
+	</div>
+</csp-x86>
+
+<script>
+	import { X86Simulator } from '../x86-simulator.js';
+
+	if (!customElements.get('csp-x86')) customElements.define('csp-x86', X86Simulator);
+</script>

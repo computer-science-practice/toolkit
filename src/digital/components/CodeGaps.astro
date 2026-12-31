@@ -1,0 +1,87 @@
+---
+// Completar los huecos de un código en ensamblador: ver `codeGapsExercise` en `digital/schema.js` y `checkGaps` en `x86.js`.
+import '../../styles/digital-exercises.css';
+import { checkCode, gapsOf } from '../x86.js';
+import { pickTexts } from '../texts.js';
+
+interface Props {
+	exercise: any;
+	lang: 'es' | 'en';
+	path: string;
+}
+
+const { exercise, lang, path } = Astro.props;
+const t = (key: string) => Astro.locals.t(key as any) as string;
+const say = (value: any): string => (typeof value === 'string' ? value : value[lang]).trimEnd();
+const code = say(exercise.codigo);
+const parts = gapsOf(code);
+const rules = { name: exercise.subrutina, returns: exercise.devuelve };
+const gaps = parts.filter(Array.isArray) as string[][];
+if (exercise.casos.length) {
+	const count = Math.max(...gaps.map((g) => g.length));
+	for (let k = 0; k < count; k++) {
+		const result = checkCode(parts.map((p) => (Array.isArray(p) ? (p[k] ?? p[0]) : p)).join(''), exercise.casos, rules);
+		if (!result.correct) throw new Error(`${path}: con la respuesta ${k + 1} de cada hueco, el código no pasa sus pruebas (${JSON.stringify(result)}).`);
+	}
+}
+// Lo que va detrás de un punto y coma es un comentario: en gris, y sus huecos no.
+const dim = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/;.*$/gm, '<span class="dig-comentario">$&</span>');
+let number = 0;
+---
+
+<csp-code-gaps class="dig-respuesta not-content" data-csp-answer data-code={code} data-cases={exercise.casos.length ? JSON.stringify(exercise.casos) : undefined} data-rules={JSON.stringify(rules)} data-texts={pickTexts(t, ['x86.gaps.wrong', 'x86.gaps.empty'])}>
+	{
+		exercise.c && (
+			<div class="dig-codigo">
+				<p>{exercise.rotulos[0]}</p>
+				<pre tabindex="0" role="group" aria-label={exercise.rotulos[0]}><code>{say(exercise.c)}</code></pre>
+			</div>
+		)
+	}
+	<div class="dig-codigo">
+		<p>{exercise.rotulos[1]}</p>
+		<pre tabindex="0" role="group" aria-label={t('csp.digital.x86.code')}><code>{parts.map((part) => (Array.isArray(part) ? <input type="text" class="dig-mono" size={Math.max(3, ...part.map((p) => p.length)) + 1} aria-label={t('csp.digital.x86.gap').replace('{number}', String(++number))} data-answer={part[0]} autocomplete="off" autocapitalize="off" spellcheck="false" /> : <Fragment set:html={dim(part)} />))}</code></pre>
+	</div>
+</csp-code-gaps>
+
+<script>
+	import { checkGaps } from '../x86.js';
+	import { checkOnEnter, textsOf } from '../texts.js';
+
+	class CodeGaps extends HTMLElement {
+		text = textsOf(this);
+		gaps = [...this.querySelectorAll('input')];
+
+		connectedCallback() {
+			for (const gap of this.gaps) {
+				checkOnEnter(gap);
+				gap.addEventListener('input', () => this.mark(gap, ''));
+			}
+		}
+
+		mark(gap: HTMLInputElement, result: string) {
+			gap.dataset.result = result;
+			if (result === 'wrong') gap.setAttribute('aria-invalid', 'true');
+			else gap.removeAttribute('aria-invalid');
+		}
+
+		check() {
+			if (this.gaps.every((gap) => !gap.value.trim())) return null;
+			const right = checkGaps(this.dataset.code ?? '', this.gaps.map((gap) => gap.value), JSON.parse(this.dataset.cases ?? '[]'), JSON.parse(this.dataset.rules ?? '{}'));
+			this.gaps.forEach((gap, i) => this.mark(gap, right[i] ? 'right' : gap.value.trim() ? 'wrong' : ''));
+			const count = right.filter(Boolean).length;
+			const empty = this.gaps.filter((gap) => !gap.value.trim()).length;
+			const wrong = this.gaps.length - count - empty;
+			return { correct: count === this.gaps.length, score: count / this.gaps.length, message: [wrong && this.text('x86.gaps.wrong', { wrong }), empty && this.text('x86.gaps.empty', { empty })].filter(Boolean).join(' ') };
+		}
+
+		reveal() {
+			for (const gap of this.gaps) {
+				gap.value = gap.dataset.answer ?? '';
+				this.mark(gap, '');
+			}
+		}
+	}
+
+	if (!customElements.get('csp-code-gaps')) customElements.define('csp-code-gaps', CodeGaps);
+</script>

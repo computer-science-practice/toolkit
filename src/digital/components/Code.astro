@@ -1,0 +1,67 @@
+---
+// Escribir código de x86-64: ver `x86Exercise` en `digital/schema.js`. Se prueba con el simulador y se corrige con
+// `checkCode`, que lo ejecuta con cada caso.
+import { checkCode } from '../x86.js';
+import { pickTexts } from '../texts.js';
+import X86 from './X86.astro';
+
+interface Props {
+	exercise: any;
+	lang: 'es' | 'en';
+	id: string;
+	path: string;
+}
+
+const { exercise, lang, id, path } = Astro.props;
+const t = (key: string) => Astro.locals.t(key as any) as string;
+const rules = { name: exercise.subrutina, returns: exercise.devuelve, max: exercise.maximo, without: exercise.sin, needs: exercise.con };
+const result = checkCode(exercise.solucion[lang], exercise.casos, rules);
+if (!result.correct) throw new Error(`${path}: la solución en "${lang}" no pasa sus propias pruebas (${JSON.stringify(result)}).`);
+---
+
+<csp-code
+	class="dig-respuesta"
+	data-csp-answer
+	data-exercise={JSON.stringify({ start: exercise.inicio[lang].trimEnd(), solution: exercise.solucion[lang].trimEnd(), cases: exercise.casos, rules })}
+	data-texts={pickTexts(t, ['x86.result', 'x86.output.wrong', 'x86.exit.wrong', 'x86.stuck', 'x86.failed', 'x86.stack.wrong', 'x86.preserved', 'x86.outside', 'x86.long', 'x86.without', 'x86.needs'])}
+>
+	<X86 codigo={exercise.inicio[lang]} id={id} casos={exercise.casos} subrutina={exercise.subrutina} />
+</csp-code>
+
+<script>
+	import { checkCode, X86Error } from '../x86.js';
+	import { explain, type X86Simulator } from '../x86-simulator.js';
+	import { textsOf } from '../texts.js';
+
+	const MESSAGES: Record<string, string> = { result: 'result', output: 'output.wrong', exit: 'exit.wrong', endless: 'stuck', stack: 'stack.wrong', preserved: 'preserved', outside: 'outside', long: 'long', without: 'without', needs: 'needs' };
+
+	class CodeAnswer extends HTMLElement {
+		exercise = JSON.parse(this.dataset.exercise ?? '{}');
+		text = textsOf(this);
+
+		get simulator() {
+			return this.querySelector('csp-x86') as unknown as X86Simulator;
+		}
+
+		check() {
+			const source = this.simulator.editor.value;
+			if (!source.trim() || source.trimEnd() === this.exercise.start) return null;
+			const { cases, rules } = this.exercise;
+			try {
+				const { correct, score, reason = '', case: at = 0, line, detail, ...more } = checkCode(source, cases, rules) as any;
+				if (!reason) return { correct, score };
+				if (reason.startsWith('error.')) return { correct, score, message: this.text('x86.failed', { case: at + 1, error: explain(this.simulator.text, { code: reason.slice(6), line, detail }) }) };
+				return { correct, score, message: this.text(`x86.${MESSAGES[reason]}`, { case: at + 1, max: rules.max, ...more }) };
+			} catch (error) {
+				if (!(error instanceof X86Error)) throw error;
+				return { correct: false, score: 0, message: explain(this.simulator.text, error) };
+			}
+		}
+
+		reveal() {
+			this.simulator.write(this.exercise.solution);
+		}
+	}
+
+	if (!customElements.get('csp-code')) customElements.define('csp-code', CodeAnswer);
+</script>

@@ -65,9 +65,11 @@ const DIGITAL = {
 		funcion: `${DIGITAL_PATH}/components/Function.astro`,
 		tabla: `${DIGITAL_PATH}/components/Table.astro`,
 		ensamblador: `${DIGITAL_PATH}/components/Assembly.astro`,
+		codigo: `${DIGITAL_PATH}/components/Code.astro`,
+		'completar-codigo': `${DIGITAL_PATH}/components/CodeGaps.astro`,
 	},
 	// Escribir un programa lleva demasiado tiempo para un examen o para la práctica rápida.
-	slow: ['ensamblador'],
+	slow: ['ensamblador', 'codigo'],
 };
 
 const PHYSICS_PATH = '@computer-science-practice/toolkit/physics';
@@ -129,9 +131,9 @@ const WRITING_PATH = '@computer-science-practice/toolkit/writing';
  * @property {boolean} [writing] El tipo de ejercicio `redactar`: escribir un texto, revisarlo con unos criterios y copiarlo
  *   para que lo corrija una IA. No sale en los exámenes ni en la práctica rápida. También pone las figuras `{ texto: … }` y
  *   su estilo, que usa el componente `writing/Texto.astro`.
- * @property {boolean} [digital] Asignatura de circuitos y computadores: los tipos de ejercicio `numero`, `funcion`, `tabla` y
- *   `ensamblador` (que no sale en los exámenes ni en la práctica rápida) y el simulador del procesador inventado
- *   (`digital/components/Simulator.astro`). Las figuras son diagramas (`figures/uml/figure.js` o `figures/redes/figure.js`).
+ * @property {boolean} [digital] Asignatura de circuitos y computadores: los tipos de ejercicio `numero`, `funcion`, `tabla`,
+ *   `completar-codigo`, `ensamblador` y `codigo` (estos dos no salen en los exámenes ni en la práctica rápida), y los simuladores
+ *   del procesador inventado (`digital/components/Simulator.astro`) y de x86-64 (`digital/components/X86.astro`). Las figuras son diagramas (`figures/uml/figure.js` o `figures/redes/figure.js`).
  * @property {boolean} [physics] Asignatura de física: los tipos de ejercicio `magnitud` (un número con su unidad) y `circuito`
  *   (varios a la vez), y las figuras de circuitos eléctricos, campos, rayos, ondas y semiconductores, además de las gráficas.
  * @property {boolean} [ai] Asignatura de inteligencia artificial: los tipos de ejercicio `tabla` (seguir un algoritmo), `calculo` (uno o
@@ -233,7 +235,7 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 					'@computer-science-practice/toolkit/styles/concepts.css',
 					'@computer-science-practice/toolkit/styles/math.css',
 					...(writing ? ['@computer-science-practice/toolkit/styles/writing.css'] : []),
-					...(digital ? ['@computer-science-practice/toolkit/styles/uml.css', '@computer-science-practice/toolkit/styles/digital.css'] : []),
+					...(digital ? ['uml', 'redes', 'digital'].map((sheet) => `@computer-science-practice/toolkit/styles/${sheet}.css`) : []),
 					...(physics ? ['@computer-science-practice/toolkit/styles/uml.css', '@computer-science-practice/toolkit/styles/figures.css', '@computer-science-practice/toolkit/styles/physics.css'] : []),
 					...(ai ? ['uml', 'figures', 'grafos', 'physics', 'ai'].map((sheet) => `@computer-science-practice/toolkit/styles/${sheet}.css`) : []),
 					...(architecture ? ['uml', 'redes', 'figures', 'architecture'].map((sheet) => `@computer-science-practice/toolkit/styles/${sheet}.css`) : []),

@@ -36,12 +36,12 @@ export const functionExercise = z
 	})
 	.strict();
 
-const cellKind = z.enum(['bit', 'bin', 'hex', 'dec', 'texto', 'num', 'lista', 'conjunto']);
+const cellKind = z.enum(['bit', 'bin', 'hex', 'dec', 'texto', 'num', 'valor', 'lista', 'conjunto']);
 
 /**
  * Completar una tabla. Una casilla es un texto; `?1`, un hueco con su solución (ver `table.js`). `casillas` dice qué se
  * escribe: `bit` (una sola cifra), `bin`, `hex`, `dec`, `texto`, `num` (un número, con un 1 % de margen si no es entero), `lista` (nombres en
- * orden) o `conjunto` (en cualquier orden); con una lista, una por columna. `onda` dibuja las filas de
+ * orden), `conjunto` (en cualquier orden) o `valor` (un entero, en decimal o en hexadecimal con `0x`); con una lista, una por columna. `onda` dibuja las filas de
  * bits como un cronograma. `titulos`: la primera columna es la cabecera de cada fila.
  */
 export const tableExercise = z
@@ -75,5 +75,57 @@ export const assemblyExercise = z
 	})
 	.strict();
 
-export const digitalExercises = [numberExercise, functionExercise, tableExercise, assemblyExercise];
+const integer = z.union([z.number().int(), z.string().regex(/^-?(\d+|0x[\da-fA-F]+)$/)]);
+const buffer = z.union([z.strictObject({ db: z.array(integer) }), z.strictObject({ dw: z.array(integer) }), z.strictObject({ dd: z.array(integer) }), z.strictObject({ dq: z.array(integer) }), z.strictObject({ txt: z.string() })]);
+const registers = z.record(z.string(), integer);
+/** Un caso con el que se prueba un código de x86-64: con qué empieza y qué se espera (ver `Case` en `x86.js`). */
+const x86Case = z.strictObject({
+	args: z.array(z.union([integer, z.strictObject({ int: z.number().int() }), buffer])).optional(),
+	registros: registers.optional(),
+	datos: memory.optional(),
+	entrada: z.string().optional(),
+	espera: z.strictObject({ devuelve: integer.optional(), args: z.record(z.string(), buffer).optional(), registros: registers.optional(), datos: memory.optional(), salida: z.string().optional(), codigo: z.number().int().optional() }),
+});
+const x86Rules = {
+	/** La etiqueta de la subrutina que se llama; sin ella, se ejecuta el programa entero o las líneas sueltas. */
+	subrutina: z.string().optional(),
+	/** Cuántos bytes tiene lo que devuelve: 8 (`long`, punteros), 4 (`int`) o 1 (`char`). */
+	devuelve: z.union([z.literal(8), z.literal(4), z.literal(1)]).default(8),
+	casos: z.array(x86Case).default([]),
+};
+
+/** Escribir código de x86-64: una subrutina, un programa o unas líneas. Se ejecuta con cada caso (`checkCode`). */
+export const x86Exercise = z
+	.object({
+		tipo: z.literal('codigo'),
+		...exerciseFields,
+		inicio: text,
+		solucion: text,
+		...x86Rules,
+		casos: z.array(x86Case).min(1),
+		/** Cuántas instrucciones puede tener como mucho, cuáles no se pueden usar y cuáles hacen falta. */
+		maximo: z.number().int().positive().optional(),
+		sin: z.array(z.string()).optional(),
+		con: z.array(z.string()).optional(),
+	})
+	.strict();
+
+/**
+ * Completar los huecos de un código en ensamblador, `<<rax|eax>>` (varias respuestas, con `|`). `c`: el mismo código en C, al
+ * lado. Con `casos` (solo x86-64) vale cualquier otra cosa con la que funcione.
+ */
+export const codeGapsExercise = z
+	.object({
+		tipo: z.literal('completar-codigo'),
+		...exerciseFields,
+		codigo: z.union([z.string(), text]),
+		c: z.union([z.string(), text]).optional(),
+		/** El nombre de lo que va al lado, si no es C. */
+		rotulos: z.tuple([z.string(), z.string()]).default(['C', 'x86-64']),
+		...x86Rules,
+	})
+	.strict()
+	.refine((e) => /<<.+?>>/.test(typeof e.codigo === 'string' ? e.codigo : e.codigo.es), 'El código no tiene ningún hueco.');
+
+export const digitalExercises = [numberExercise, functionExercise, tableExercise, assemblyExercise, x86Exercise, codeGapsExercise];
 export { digitalFigureSchema } from './figures/schema.js';

@@ -11,9 +11,15 @@ export const answersOf = (/** @type {string} */ cell) => cell.slice(1).split('|'
 const BASES = { bin: 2, hex: 16, dec: 10 };
 const plain = (/** @type {string} */ value) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/[−–]/g, '-').replace(/\s+/g, '').toLowerCase();
 
+/** Un entero en decimal, o en hexadecimal con `0x` o `h`. @param {string} text */
+function integerOf(text) {
+	const m = /^(-?)(?:0x([\da-f]+)|(\d[\da-f]*)h|(\d+))$/.exec(text);
+	return m && (m[1] ? -1n : 1n) * BigInt(m[4] ?? `0x${m[2] ?? m[3]}`);
+}
+
 /**
  * ¿Vale lo escrito en un hueco? `kind`: `bit`, `bin` y `hex` (con sus ceros de delante), `dec`, `num` (un número; si no es entero,
- * con un 1 % de margen), `lista` (nombres en orden), `conjunto` (en cualquier orden) o `texto`.
+ * con un 1 % de margen), `lista` (nombres en orden), `conjunto` (en cualquier orden), `valor` (un entero, en decimal o en hexadecimal con `0x`), `valor` (un entero, en decimal o en hexadecimal con `0x`) o `texto`.
  * @param {string} value
  * @param {string} cell
  * @param {string} [kind]
@@ -28,6 +34,10 @@ export function checkCell(value, cell, kind = 'bit') {
 		if (kind === 'num') {
 			const wanted = readValue(answer);
 			if (wanted !== null) return checkValue(value, wanted).correct;
+		}
+		if (kind === 'valor') {
+			const [got, wanted] = [integerOf(text), integerOf(plain(answer))];
+			if (got !== null && wanted !== null) return got === wanted;
 		}
 		if (kind in BASES) {
 			const base = BASES[/** @type {keyof typeof BASES} */ (kind)];
