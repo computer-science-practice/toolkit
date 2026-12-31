@@ -64,6 +64,7 @@ const DIGITAL = {
 		numero: `${DIGITAL_PATH}/components/Number.astro`,
 		funcion: `${DIGITAL_PATH}/components/Function.astro`,
 		tabla: `${DIGITAL_PATH}/components/Table.astro`,
+		calculo: '@computer-science-practice/toolkit/ai/components/Values.astro',
 		ensamblador: `${DIGITAL_PATH}/components/Assembly.astro`,
 		codigo: `${DIGITAL_PATH}/components/Code.astro`,
 		'completar-codigo': `${DIGITAL_PATH}/components/CodeGaps.astro`,
@@ -131,7 +132,7 @@ const WRITING_PATH = '@computer-science-practice/toolkit/writing';
  * @property {boolean} [writing] El tipo de ejercicio `redactar`: escribir un texto, revisarlo con unos criterios y copiarlo
  *   para que lo corrija una IA. No sale en los exámenes ni en la práctica rápida. También pone las figuras `{ texto: … }` y
  *   su estilo, que usa el componente `writing/Texto.astro`.
- * @property {boolean} [digital] Asignatura de circuitos y computadores: los tipos de ejercicio `numero`, `funcion`, `tabla`,
+ * @property {boolean} [digital] Asignatura de circuitos y computadores: los tipos de ejercicio `numero`, `calculo`, `funcion`, `tabla`,
  *   `completar-codigo`, `ensamblador` y `codigo` (estos dos no salen en los exámenes ni en la práctica rápida), y los simuladores
  *   del procesador inventado (`digital/components/Simulator.astro`) y de x86-64 (`digital/components/X86.astro`). Las figuras son diagramas (`figures/uml/figure.js` o `figures/redes/figure.js`).
  * @property {boolean} [physics] Asignatura de física: los tipos de ejercicio `magnitud` (un número con su unidad) y `circuito`
@@ -314,8 +315,8 @@ function translations({ programming, sql, writing, digital, physics, ai, archite
 		hooks: {
 			'i18n:setup'(/** @type {any} */ { injectTranslations }) {
 				injectTranslations({
-					es: { ...es, ...(programming ? programmingEs : {}), ...(sql ? sqlEs : {}), ...(writing ? writingEs : {}), ...(digital || ai ? digitalEs : {}), ...(physics ? physicsEs : {}), ...(ai ? aiEs : {}), ...(architecture ? architectureEs : {}) },
-					en: { ...en, ...(programming ? programmingEn : {}), ...(sql ? sqlEn : {}), ...(writing ? writingEn : {}), ...(digital || ai ? digitalEn : {}), ...(physics ? physicsEn : {}), ...(ai ? aiEn : {}), ...(architecture ? architectureEn : {}) },
+					es: { ...es, ...(programming ? programmingEs : {}), ...(sql ? sqlEs : {}), ...(writing ? writingEs : {}), ...(digital || ai ? digitalEs : {}), ...(physics ? physicsEs : {}), ...(digital || ai ? aiEs : {}), ...(architecture ? architectureEs : {}) },
+					en: { ...en, ...(programming ? programmingEn : {}), ...(sql ? sqlEn : {}), ...(writing ? writingEn : {}), ...(digital || ai ? digitalEn : {}), ...(physics ? physicsEn : {}), ...(digital || ai ? aiEn : {}), ...(architecture ? architectureEn : {}) },
 				});
 			},
 			'config:setup'() {},

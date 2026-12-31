@@ -7,19 +7,10 @@
 // `tabla` es la de los circuitos (`digital/schema.js`), para seguir un algoritmo paso a paso.
 import { z } from 'astro/zod';
 import { tableExercise } from '../digital/schema.js';
-import { exerciseFields, text } from '../exercises/schema.js';
+import { exerciseFields } from '../exercises/schema.js';
 import { gameNode } from './figures/schema.js';
 import { alphaBeta, minimax } from './game.js';
-
-/** Escribir uno o varios números: un coste, una probabilidad, la salida de una neurona. Un entero, exacto; lo demás, con un 1 % de margen. */
-export const valuesExercise = z
-	.object({
-		tipo: z.literal('calculo'),
-		...exerciseFields,
-		casillas: z.array(z.object({ nombre: text.optional(), respuesta: z.number(), tolerancia: z.number().positive().max(0.2).default(0.01) }).strict()).min(1).max(8),
-	})
-	.strict()
-	.refine((e) => e.casillas.length === 1 || e.casillas.every((c) => c.nombre), 'Con varias casillas, todas llevan nombre.');
+import { valuesExercise } from './values.js';
 
 /**
  * Un árbol de juego (ver `game.js`; se escribe como la `raiz` de una figura `arbol`): escribir el valor de cada nodo
@@ -38,5 +29,6 @@ export const gameExercise = z
 		}
 	});
 
+export { valuesExercise };
 export const aiExercises = [tableExercise, valuesExercise, gameExercise];
 export { aiFigureSchema } from './figures/schema.js';

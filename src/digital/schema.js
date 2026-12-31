@@ -4,6 +4,7 @@
 //   import { digitalExercises } from '@computer-science-practice/toolkit/digital';
 //   ejercicios: defineCollection({ loader: exercisesLoader(), schema: exerciseSchema(digitalExercises) }),
 import { z } from 'astro/zod';
+import { valuesExercise } from '../ai/values.js';
 import { exerciseFields, text } from '../exercises/schema.js';
 
 /** Escribir un número en una base. `cifras`: tiene que llevar justo esas (los 8 bits de una codificación). */
@@ -127,5 +128,5 @@ export const codeGapsExercise = z
 	.strict()
 	.refine((e) => /<<.+?>>/.test(typeof e.codigo === 'string' ? e.codigo : e.codigo.es), 'El código no tiene ningún hueco.');
 
-export const digitalExercises = [numberExercise, functionExercise, tableExercise, assemblyExercise, x86Exercise, codeGapsExercise];
+export const digitalExercises = [numberExercise, valuesExercise, functionExercise, tableExercise, assemblyExercise, x86Exercise, codeGapsExercise];
 export { digitalFigureSchema } from './figures/schema.js';
