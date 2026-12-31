@@ -1,0 +1,26 @@
+---
+// "¿Qué muestra?": ver `outputTextExercise` en `system/schema.js`.
+import '../../styles/system-exercises.css';
+
+interface Props {
+	exercise: any;
+	lang: 'es' | 'en';
+	id: string;
+}
+
+const { exercise, lang, id } = Astro.props;
+const t = (key: string) => Astro.locals.t(`csp.system.${key}` as any) as string;
+const answer = typeof exercise.salida === 'string' ? exercise.salida : exercise.salida[lang];
+---
+
+<csp-shown class="sis-respuesta not-content" data-csp-answer data-answer={answer}>
+	<label for={`${id}-muestra`}>{t('output.label')}</label>
+	<textarea id={`${id}-muestra`} class="sis-campo" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby={`${id}-ayuda`}></textarea>
+	<p class="sis-ayuda" id={`${id}-ayuda`}>{t('output.help')}</p>
+</csp-shown>
+
+<script>
+	import { ShownAnswer } from '../terminal.js';
+
+	if (!customElements.get('csp-shown')) customElements.define('csp-shown', ShownAnswer);
+</script>

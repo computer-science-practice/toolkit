@@ -1,0 +1,55 @@
+---
+// Escribir una orden o un guion de shell: ver `commandExercise` en `system/schema.js`. "Probar" lo ejecuta con los archivos del
+// ejercicio, siempre desde el principio; se corrige con `checkOrder`.
+import '../../styles/system-exercises.css';
+import { checkOrder } from '../order.js';
+import { pickTexts } from '../../digital/texts.js';
+import es from '../i18n/es.json';
+
+interface Props {
+	exercise: any;
+	id: string;
+	path: string;
+}
+
+const { exercise, id, path } = Astro.props;
+const t = (key: string) => Astro.locals.t(`csp.system.${key}` as any) as string;
+const { archivos, otros, carpeta, entrada, guion, pruebas, inicio, solucion, enorden, con, sin } = exercise;
+const order = { archivos, otros, carpeta, entrada, guion, pruebas, enorden, con, sin };
+const result = checkOrder(solucion, solucion, order);
+if (!result.correct) throw new Error(`${path}: la solución no pasa su propia prueba (${JSON.stringify(result)}).`);
+const keys = Object.keys(es).map((key) => key.replace('csp.system.', '')).filter((key) => /^(error|command)\./.test(key));
+const files = Object.entries(archivos as Record<string, string>).map(([key, data]) => ({ name: key.replace(/ [0-7]{3,4}$/, ''), data }));
+---
+
+<csp-command class="sis-respuesta not-content" data-csp-answer data-exercise={JSON.stringify({ start: inicio.trimEnd(), solution: solucion.trimEnd(), order })} data-texts={pickTexts(Astro.locals.t as any, keys, 'system')}>
+	{
+		files.length > 0 && (
+			<details class="sis-archivos">
+				<summary>{t('command.files')}</summary>
+				<ul>
+					{files.map(({ name, data }) => (
+						<li>
+							<code>{name}</code>
+							{data.startsWith('-> ') ? <code>{` ${data}`}</code> : data ? <pre tabindex="0" role="group" aria-label={name}>{data.trimEnd()}</pre> : name.endsWith('/') ? '' : <span>{t('command.empty')}</span>}
+						</li>
+					))}
+				</ul>
+			</details>
+		)
+	}
+	<label for={`${id}-orden`}>{guion ? t('command.script').replace('{name}', guion) : t('command.label')}</label>
+	<div class="sis-linea">
+		{!guion && <span aria-hidden="true">$</span>}
+		<textarea id={`${id}-orden`} rows={guion ? Math.max(6, solucion.split('\n').length + 2) : 1} spellcheck="false" autocapitalize="off" autocomplete="off" set:text={inicio.trimEnd()} />
+	</div>
+	<div class="sis-botones"><button type="button" data-try>{t('command.try')}</button></div>
+	<p class="sis-mensaje" data-part="message" aria-live="polite"></p>
+	<pre class="sis-pantalla" data-part="screen" tabindex="0" role="group" aria-label={t('screen')} hidden></pre>
+</csp-command>
+
+<script>
+	import { CommandAnswer } from '../terminal.js';
+
+	if (!customElements.get('csp-command')) customElements.define('csp-command', CommandAnswer);
+</script>

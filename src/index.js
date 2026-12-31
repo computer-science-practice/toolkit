@@ -18,6 +18,8 @@ import aiEn from './ai/i18n/en.json' with { type: 'json' };
 import aiEs from './ai/i18n/es.json' with { type: 'json' };
 import architectureEn from './architecture/i18n/en.json' with { type: 'json' };
 import architectureEs from './architecture/i18n/es.json' with { type: 'json' };
+import systemEn from './system/i18n/en.json' with { type: 'json' };
+import systemEs from './system/i18n/es.json' with { type: 'json' };
 import digitalEn from './digital/i18n/en.json' with { type: 'json' };
 import digitalEs from './digital/i18n/es.json' with { type: 'json' };
 import physicsEn from './physics/i18n/en.json' with { type: 'json' };
@@ -71,6 +73,16 @@ const DIGITAL = {
 	},
 	// Escribir un programa lleva demasiado tiempo para un examen o para la práctica rápida.
 	slow: ['ensamblador', 'codigo'],
+};
+
+const SYSTEM_PATH = '@computer-science-practice/toolkit/system';
+/** Lo que añade la opción `system`, además de los números, las tablas y los huecos de `digital`. */
+const SYSTEM = {
+	exerciseTypes: {
+		orden: `${SYSTEM_PATH}/components/Command.astro`,
+		muestra: `${SYSTEM_PATH}/components/Output.astro`,
+		ordenar: '@computer-science-practice/toolkit/architecture/components/Order.astro',
+	},
 };
 
 const PHYSICS_PATH = '@computer-science-practice/toolkit/physics';
@@ -141,6 +153,8 @@ const WRITING_PATH = '@computer-science-practice/toolkit/writing';
  *   varios números) y `arbol-juego` (minimax y poda alfa-beta), y las figuras de árboles, tableros, redes y mapas.
  * @property {boolean} [architecture] Asignatura de arquitectura de software: los tipos de ejercicio `clasificar` y `ordenar`, el de escribir para
  *   justificar una decisión (activa `writing`), y las figuras de mapas de arquitectura, hexágonos y publicación.
+ * @property {boolean} [system] Asignatura de sistemas operativos: los tipos de ejercicio `orden` (escribir una orden o un guion de shell, que se
+ *   ejecuta en la página), `muestra` y `ordenar`, además de los de `digital`, que activa. La terminal es `system/components/Terminal.astro`.
  * @property {Record<string, { es: string; en: string }>} [sectionNames] Otro nombre en el menú para una sección (p. ej. `{ tablas:
  *   { es: 'Tablas', en: 'Tables' } }`).
  * @property {import('./sidebar.js').SubjectPart[]} [parts] Bloques en que se agrupan los temas en
@@ -155,7 +169,7 @@ const WRITING_PATH = '@computer-science-practice/toolkit/writing';
  * Configuración completa de una asignatura: la usa su `astro.config.mjs`.
  * @param {SubjectOptions} options
  */
-export function defineSubject({ slug, name, description, headerControls, exerciseTypes = {}, notInExams = [], figures, calculator = false, programming = false, sql = false, writing = false, digital = false, physics = false, ai = false, architecture = false, sectionNames = {}, parts = [], starlight: free = {}, astro = {} }) {
+export function defineSubject({ slug, name, description, headerControls, exerciseTypes = {}, notInExams = [], figures, calculator = false, programming = false, sql = false, writing = false, digital = false, physics = false, ai = false, architecture = false, system = false, sectionNames = {}, parts = [], starlight: free = {}, astro = {} }) {
 	if (programming) {
 		exerciseTypes = { ...PROGRAMMING.exerciseTypes, ...exerciseTypes };
 		notInExams = [...PROGRAMMING.notInExams, ...notInExams];
@@ -175,6 +189,10 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 		exerciseTypes = { redactar: `${WRITING_PATH}/Writing.astro`, ...exerciseTypes };
 		notInExams = ['redactar', ...notInExams];
 		figures ??= `${WRITING_PATH}/figure.js`;
+	}
+	if (system) {
+		digital = true;
+		exerciseTypes = { ...SYSTEM.exerciseTypes, ...exerciseTypes };
 	}
 	if (digital) {
 		exerciseTypes = { ...DIGITAL.exerciseTypes, ...exerciseTypes };
@@ -315,8 +333,8 @@ function translations({ programming, sql, writing, digital, physics, ai, archite
 		hooks: {
 			'i18n:setup'(/** @type {any} */ { injectTranslations }) {
 				injectTranslations({
-					es: { ...es, ...(programming ? programmingEs : {}), ...(sql ? sqlEs : {}), ...(writing ? writingEs : {}), ...(digital || ai ? digitalEs : {}), ...(physics ? physicsEs : {}), ...(digital || ai ? aiEs : {}), ...(architecture ? architectureEs : {}) },
-					en: { ...en, ...(programming ? programmingEn : {}), ...(sql ? sqlEn : {}), ...(writing ? writingEn : {}), ...(digital || ai ? digitalEn : {}), ...(physics ? physicsEn : {}), ...(digital || ai ? aiEn : {}), ...(architecture ? architectureEn : {}) },
+					es: { ...es, ...(programming ? programmingEs : {}), ...(sql ? sqlEs : {}), ...(writing ? writingEs : {}), ...(digital || ai ? digitalEs : {}), ...(physics ? physicsEs : {}), ...(digital || ai ? aiEs : {}), ...(architecture || system ? architectureEs : {}), ...(system ? systemEs : {}) },
+					en: { ...en, ...(programming ? programmingEn : {}), ...(sql ? sqlEn : {}), ...(writing ? writingEn : {}), ...(digital || ai ? digitalEn : {}), ...(physics ? physicsEn : {}), ...(digital || ai ? aiEn : {}), ...(architecture || system ? architectureEn : {}), ...(system ? systemEn : {}) },
 				});
 			},
 			'config:setup'() {},

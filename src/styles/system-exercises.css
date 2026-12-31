@@ -1,0 +1,163 @@
+/* La terminal y los ejercicios de escribir una orden y de decir qué se muestra (system/components). */
+.sis-respuesta,
+.sis-terminal {
+	display: block;
+	margin-top: 1rem;
+}
+
+.sis-respuesta label,
+.sis-terminal label {
+	font-weight: 600;
+}
+
+.sis-linea {
+	display: flex;
+	gap: 0.5rem;
+	align-items: baseline;
+	margin-top: 0.25rem;
+	padding: 0.4rem 0.75rem;
+	border: 1px solid var(--sl-color-gray-4);
+	border-radius: 0.5rem;
+	background: var(--sl-color-black);
+}
+
+.sis-linea:focus-within {
+	outline: 2px solid var(--sl-color-text-accent);
+	outline-offset: 1px;
+}
+
+.sis-linea span {
+	flex: none;
+	max-width: 50%;
+	overflow-wrap: anywhere;
+	font-family: var(--__sl-font-mono);
+	font-size: var(--sl-text-sm);
+	color: var(--sl-color-text-accent);
+}
+
+.sis-linea textarea,
+.sis-campo {
+	flex: 1;
+	min-width: 0;
+	width: 100%;
+	padding: 0;
+	resize: vertical;
+	font-family: var(--__sl-font-mono);
+	font-size: var(--sl-text-sm);
+	line-height: 1.6;
+	tab-size: 4;
+	color: var(--sl-color-white);
+	background: transparent;
+	border: 0;
+	outline: none;
+}
+
+.sis-campo {
+	display: block;
+	margin-top: 0.25rem;
+	padding: 0.5rem 0.75rem;
+	background: var(--sl-color-black);
+	border: 1px solid var(--sl-color-gray-4);
+	border-radius: 0.5rem;
+}
+
+.sis-campo:focus-visible,
+.sis-botones button:focus-visible,
+.sis-pantalla:focus-visible,
+.sis-archivos pre:focus-visible {
+	outline: 2px solid var(--sl-color-text-accent);
+	outline-offset: 1px;
+}
+
+.sis-botones {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-top: 0.6rem;
+}
+
+.sis-botones button {
+	padding: 0.35rem 0.8rem;
+	font: inherit;
+	font-size: var(--sl-text-sm);
+	color: var(--sl-color-white);
+	background: transparent;
+	border: 1px solid var(--sl-color-gray-4);
+	border-radius: 0.5rem;
+	cursor: pointer;
+}
+
+.sis-botones button:hover {
+	border-color: var(--sl-color-text-accent);
+}
+
+.sis-ayuda,
+.sis-mensaje {
+	margin: 0.4rem 0 0;
+	font-size: var(--sl-text-sm);
+	color: var(--sl-color-gray-2);
+}
+
+.sis-pantalla,
+.sis-archivos pre {
+	margin: 0.5rem 0 0;
+	padding: 0.5rem 0.75rem;
+	overflow: auto;
+	max-height: 18rem;
+	font-family: var(--__sl-font-mono);
+	font-size: var(--sl-text-sm);
+	line-height: 1.5;
+	tab-size: 8;
+	white-space: pre;
+	color: var(--sl-color-white);
+	background: var(--sl-color-black);
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 0.5rem;
+}
+
+.sis-registro {
+	height: 22rem;
+	max-height: 60vh;
+	margin: 0 0 0.75rem;
+}
+
+.sis-registro pre {
+	margin: 0;
+	font: inherit;
+}
+
+.sis-escrito {
+	font-weight: 700;
+	color: var(--sl-color-text-accent);
+}
+
+.sis-registro .sis-aviso {
+	white-space: pre-wrap;
+	font-style: italic;
+	color: var(--sl-color-gray-2);
+}
+
+.sis-archivos {
+	margin-bottom: 0.75rem;
+}
+
+.sis-archivos summary {
+	cursor: pointer;
+	font-size: var(--sl-text-sm);
+}
+
+.sis-archivos ul {
+	margin: 0.4rem 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.sis-archivos li {
+	margin-top: 0.4rem;
+	font-size: var(--sl-text-sm);
+}
+
+.sis-archivos pre {
+	margin-top: 0.2rem;
+	max-height: 12rem;
+}

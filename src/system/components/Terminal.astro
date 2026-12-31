@@ -1,0 +1,37 @@
+---
+// Una terminal para probar órdenes, sobre un disco inventado que se guarda mientras la página está abierta.
+//
+//   <Terminal archivos={{ 'musica/rock.txt': 'Faro;240\n' }} />
+import '../../styles/system-exercises.css';
+import es from '../i18n/es.json';
+import { pickTexts } from '../../digital/texts.js';
+
+interface Props {
+	archivos?: Record<string, string>;
+	id?: string;
+}
+
+const { archivos = {}, id = 'terminal' } = Astro.props;
+const t = (key: string) => Astro.locals.t(`csp.system.${key}` as any) as string;
+const keys = Object.keys(es).map((key) => key.replace('csp.system.', '')).filter((key) => /^(error|terminal)\./.test(key));
+---
+
+<csp-terminal class="sis-terminal not-content" data-files={JSON.stringify(archivos)} data-texts={pickTexts(Astro.locals.t as any, keys, 'system')}>
+	<div class="sis-pantalla sis-registro" data-part="log" role="log" tabindex="0" aria-label={t('screen')}></div>
+	<label for={`${id}-orden`}>{t('terminal.label')}</label>
+	<div class="sis-linea">
+		<span data-part="prompt" aria-hidden="true">~$</span>
+		<textarea id={`${id}-orden`} rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby={`${id}-ayuda`}></textarea>
+	</div>
+	<p class="sis-ayuda" id={`${id}-ayuda`}>{t('terminal.help')}</p>
+	<div class="sis-botones">
+		<button type="button" data-do="run">{t('terminal.run')}</button>
+		<button type="button" data-do="reset">{t('terminal.reset')}</button>
+	</div>
+</csp-terminal>
+
+<script>
+	import { Terminal } from '../terminal.js';
+
+	if (!customElements.get('csp-terminal')) customElements.define('csp-terminal', Terminal);
+</script>
