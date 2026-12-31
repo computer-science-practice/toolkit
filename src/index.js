@@ -279,7 +279,7 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 					Footer: '@computer-science-practice/toolkit/components/Footer.astro',
 					MobileMenuFooter: '@computer-science-practice/toolkit/components/MobileMenuFooter.astro',
 				},
-				plugins: [...(free.plugins ?? []), translations({ programming, sql, writing, digital, physics, ai, architecture })],
+				plugins: [...(free.plugins ?? []), translations({ programming, sql, writing, digital, physics, ai, architecture, system })],
 			}),
 			subjectManifest(),
 			conceptPages(),
@@ -326,8 +326,8 @@ function straightQuotes() {
 	};
 }
 
-/** Textos de la interfaz del toolkit, disponibles en los componentes con `Astro.locals.t`. @param {{ programming: boolean; sql: boolean; writing: boolean; digital: boolean; physics: boolean; ai: boolean; architecture: boolean }} options */
-function translations({ programming, sql, writing, digital, physics, ai, architecture }) {
+/** Textos de la interfaz del toolkit, disponibles en los componentes con `Astro.locals.t`. @param {{ programming: boolean; sql: boolean; writing: boolean; digital: boolean; physics: boolean; ai: boolean; architecture: boolean; system: boolean }} options */
+function translations({ programming, sql, writing, digital, physics, ai, architecture, system }) {
 	return {
 		name: '@computer-science-practice/toolkit',
 		hooks: {
