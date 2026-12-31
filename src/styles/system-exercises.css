@@ -161,3 +161,9 @@
 	margin-top: 0.2rem;
 	max-height: 12rem;
 }
+
+.sis-linea-corta {
+	margin-inline-start: 0.75rem;
+	font-family: var(--__sl-font-mono);
+	color: var(--sl-color-gray-2);
+}

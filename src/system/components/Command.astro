@@ -31,7 +31,7 @@ const files = Object.entries(archivos as Record<string, string>).map(([key, data
 					{files.map(({ name, data }) => (
 						<li>
 							<code>{name}</code>
-							{data.startsWith('-> ') ? <code>{` ${data}`}</code> : data ? <pre tabindex="0" role="group" aria-label={name}>{data.trimEnd()}</pre> : name.endsWith('/') ? '' : <span>{t('command.empty')}</span>}
+							{data.startsWith('-> ') ? <code>{` ${data}`}</code> : /^.{1,40}\n?$/.test(data) ? <span class="sis-linea-corta">{data.trimEnd()}</span> : data ? <pre tabindex="0" role="group" aria-label={name}>{data.trimEnd()}</pre> : name.endsWith('/') ? '' : <span>{t('command.empty')}</span>}
 						</li>
 					))}
 				</ul>
