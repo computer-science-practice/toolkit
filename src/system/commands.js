@@ -34,7 +34,8 @@ function options(c, known, long = {}) {
 				}
 				const value = a.slice(i + 1) || args.shift();
 				if (value === undefined) throw new ShellError('option', `${c.name} -${a[i]}`);
-				on[a[i]] = value;
+				// `-e` se puede repetir en `grep` y en `sed`: una línea por cada uno.
+				on[a[i]] = a[i] === 'e' && typeof on.e === 'string' ? `${on.e}\n${value}` : value;
 				break;
 			}
 		} else rest.push(a);
@@ -977,8 +978,8 @@ export const COMMANDS = {
 		if (on.L || on.H) throw new ShellError('option', 'grep');
 		const pattern = on.e ?? rest.shift();
 		if (pattern === undefined) throw new ShellError('option', 'grep');
-		const source = on.F ? pattern.replace(/[.*[\]^$\\]/g, '\\$&') : pattern;
-		const re = regex(source, on.E, `g${on.i ? 'i' : ''}`);
+		const sources = String(pattern).split('\n').map((l) => regex(on.F ? l.replace(/[.*[\]^$\\]/g, '\\$&') : l, on.E).source);
+		const re = new RegExp(sources.length > 1 ? sources.map((l) => `(?:${l})`).join('|') : sources[0], `g${on.i ? 'i' : ''}`);
 		const alone = (/** @type {string} */ l, /** @type {RegExpMatchArray} */ m) => !/\w/.test(l[/** @type {number} */ (m.index) - 1] ?? ' ') && !/\w/.test(l[/** @type {number} */ (m.index) + m[0].length] ?? ' ');
 		const find = (/** @type {string} */ l) => [...l.matchAll(re)].filter((m) => (!on.w || alone(l, m)) && (!on.x || m[0] === l));
 		let [status, error] = [1, 0];

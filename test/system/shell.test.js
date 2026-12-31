@@ -24,6 +24,8 @@ test('órdenes, tuberías y redirecciones', () => {
 	assert.equal(r.out, "ls: cannot access 'noexiste': No such file or directory\n0\n");
 	assert.equal(run('cat cerrado.txt').err, 'cat: cerrado.txt: Permission denied\n');
 	assert.equal(run('grep -c Faro musica/*.txt').out, 'musica/jazz.txt:0\nmusica/rock.txt:2\n');
+	assert.equal(run('printf "a\\nb\\nc\\n" | grep -v -e a -e c').out, 'b\n');
+	assert.equal(run('echo casa | sed -e s/c/m/ -e s/s/p/').out, 'mapa\n');
 	assert.equal(run('find . -name "*.txt" | wc -l').out, '4\n');
 });
 
