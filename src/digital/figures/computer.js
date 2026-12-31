@@ -283,7 +283,7 @@ export function drawDatapath(d, lang) {
 		signal('ALUSrc', 364, 312, 'start');
 		signal('MemRead', 589, 194);
 		signal('MemWrite', 589, 310);
-		signal('MemToReg', 722, 213, 'end');
+		signal('MemToReg', 718, 213, 'end');
 		signal('Branch', 552, 128, 'start');
 		text(es ? 'cero' : 'zero', 474, 168, 'dig-nota', 'start');
 	}
