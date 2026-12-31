@@ -98,3 +98,9 @@ test('times admite una cuenta con constantes', () => {
 	assert.equal(run('a equ 3\nb equ 4\nsection .data\nv: times a * b db 7\nn: times (a + 1) dw 1, 2\nf equ $ - v\nsection .text\nmov eax, f').registers.rax, 28n);
 	assert.equal(code('section .data\nv: times x db 7\nsection .text\nnop'), '2 unknown');
 });
+
+test('un negativo escrito en hexadecimal con 64 bits', () => {
+	assert.equal(run('mov rax, 100\nand rax, 0xFFFFFFFFFFFFFFF0').registers.rax, 96n);
+	assert.equal(code('add rax, 0x80000000'), '1 range');
+	assert.equal(code('add rax, 0xFFFFFFFF00000000'), '1 range');
+});

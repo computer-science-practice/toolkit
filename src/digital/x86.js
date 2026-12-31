@@ -381,6 +381,8 @@ function check({ name, args, line }) {
 			const wide = name === 'mov' && a.kind === 'reg' && size === 8;
 			const bits = BigInt(8 * (wide ? 8 : Math.min(size, 4)));
 			const top = size === 8 && !wide ? 1n << (bits - 1n) : 1n << bits;
+			// 0xFFFFFFFFFFFFFFF0 es −16: cabe en 32 bits con signo.
+			if (size === 8 && !wide && x.value > 0n && x.value < 1n << 64n && BigInt.asIntN(64, x.value) >= -top) x.value = BigInt.asIntN(64, x.value);
 			if (x.value >= top || x.value < -(1n << (bits - 1n))) fail('range', String(x.value));
 		}
 	}
