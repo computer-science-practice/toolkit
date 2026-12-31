@@ -12,7 +12,7 @@ export function drawStates(diagram, lang) {
 	const c = canvas();
 	const ids = Object.keys(diagram.estados);
 	const n = ids.length;
-	const R = Math.max(26, ...ids.map((id) => Math.max(textWidth(id, { size: 14, bold: true }), textWidth(say(diagram.estados[id]?.salida), { size: 13 })) / 2 + 10));
+	const R = Math.max(26, ...ids.map((id) => Math.max(textWidth(say(id), { size: 14, bold: true }), textWidth(say(diagram.estados[id]?.salida), { size: 13 })) / 2 + 10));
 	// Las etiquetas de las flechas necesitan sitio: el círculo crece con ellas.
 	const longest = Math.max(20, ...diagram.arcos.map((/** @type {any} */ a) => textWidth(say(a.si), { size: 13 })));
 	const radius = n < 2 ? 0 : Math.max((R * 2 + longest + 26) / (2 * Math.sin(Math.PI / Math.max(n, 3))), R + 60);
@@ -23,7 +23,7 @@ export function drawStates(diagram, lang) {
 		const angle = n === 2 ? Math.PI + i * Math.PI : (2 * Math.PI * i) / n - Math.PI / 2 - (n === 4 ? Math.PI / 4 : 0);
 		const x = at ? at[0] * (R * 2 + longest + 34) : Math.cos(angle) * radius * (n === 2 ? 0.8 : 1.15);
 		const y = at ? at[1] * (R * 2 + 58) : Math.sin(angle) * radius * (n === 2 ? 0 : 0.88);
-		nodes.set(id, { id, x, y, out: say(diagram.estados[id]?.salida) });
+		nodes.set(id, { name: say(id), x, y, out: say(diagram.estados[id]?.salida) });
 	});
 	const list = [...nodes.values()];
 	const center = { x: list.reduce((s, m) => s + m.x, 0) / n, y: list.reduce((s, m) => s + m.y, 0) / n };
