@@ -607,12 +607,16 @@ export class Shell {
 		/** @type {Output | undefined} */
 		this.errors = undefined;
 		this.script = false;
+		/** `set -e` y `set -u`. `watched`: cuántas condiciones hay abiertas; dentro de una, un fallo no para el guion. */
+		this.stops = { e: false, u: false };
+		this.watched = 0;
+		this.line = 0;
 	}
 
 	/** Otro intérprete con lo mismo, para `( )` y las órdenes de una tubería: lo que cambia no sale de ahí. */
 	fork() {
 		const copy = new Shell(this.files);
-		Object.assign(copy, this, { vars: new Map(this.vars), exported: new Set(this.exported), functions: new Map(this.functions), args: [...this.args], locals: this.locals.map((l) => new Map(l)) });
+		Object.assign(copy, this, { vars: new Map(this.vars), exported: new Set(this.exported), functions: new Map(this.functions), args: [...this.args], stops: { ...this.stops }, locals: this.locals.map((l) => new Map(l)) });
 		return copy;
 	}
 
@@ -680,6 +684,21 @@ export class Shell {
 		return this.script ? `${this.zero}: line ${line}: ` : 'bash: ';
 	}
 
+	/** Una orden cuyo fallo se mira (en un `if`, delante de `&&`…): con `set -e` no para. @param {any} node @param {IO} io */
+	watch(node, io) {
+		this.watched++;
+		try {
+			return this.exec(node, io);
+		} finally {
+			this.watched--;
+		}
+	}
+	/** Con `set -e`, un fallo que nadie mira acaba el guion. @param {number} status */
+	check(status) {
+		if (status && this.stops.e && !this.watched) throw new Jump('exit', status);
+		return status;
+	}
+
 	/** @param {any} node @param {IO} io @returns {number} */
 	exec(node, io) {
 		if (++this.limits.steps > this.limits.max) throw new ShellError('endless');
@@ -688,15 +707,16 @@ export class Shell {
 				for (const item of node.items) this.status = this.exec(item, io);
 				return node.items.length ? this.status : 0;
 			case '&&':
-				this.status = this.exec(node.left, io);
+				this.status = this.watch(node.left, io);
 				return this.status ? this.status : this.exec(node.right, io);
 			case '||':
-				this.status = this.exec(node.left, io);
+				this.status = this.watch(node.left, io);
 				return this.status ? this.exec(node.right, io) : 0;
 			case 'back':
 				this.inside(node.body, { ...io, in: new Input() });
 				return 0;
 			case 'pipe': {
+				if (node.not && node.steps.length === 1) return this.watch(node.steps[0], io) ? 0 : 1;
 				let status = 0;
 				let input = io.in;
 				node.steps.forEach((/** @type {any} */ step, /** @type {number} */ i) => {
@@ -705,16 +725,19 @@ export class Shell {
 					status = node.steps.length === 1 ? this.exec(step, io) : this.inside(step, { in: input, out, err: io.err });
 					if (!last) input = new Input(out.text);
 				});
-				return node.not ? (status ? 0 : 1) : status;
+				return node.not ? (status ? 0 : 1) : node.steps.length > 1 ? this.check(status) : status;
 			}
-			default:
-				return this.redirected(node, io);
+			default: {
+				const status = this.redirected(node, io);
+				return ['if', 'while', 'count', 'for', 'case', 'function', 'group'].includes(node.type) ? status : this.check(status);
+			}
 		}
 	}
 
-	/** En otro proceso. @param {any} node @param {IO} io */
-	inside(node, io) {
+	/** En otro proceso. `strict`: si sigue valiendo `set -e`; en `$( )`, no. @param {any} node @param {IO} io */
+	inside(node, io, strict = true) {
 		const copy = this.fork();
+		if (!strict) copy.stops.e = false;
 		try {
 			return copy.exec(node, io);
 		} catch (error) {
@@ -776,11 +799,11 @@ export class Shell {
 				this.functions.set(node.name, node.body);
 				return 0;
 			case 'if':
-				for (const arm of node.arms) if (!this.exec(arm.test, io)) return this.exec(arm.body, io);
+				for (const arm of node.arms) if (!this.watch(arm.test, io)) return this.exec(arm.body, io);
 				return node.other ? this.exec(node.other, io) : 0;
 			case 'while': {
 				let status = 0;
-				while (!this.exec(node.test, io) !== node.until) {
+				while (!this.watch(node.test, io) !== node.until) {
 					const r = this.turn(node.body, io);
 					status = r.status;
 					if (r.stop) break;
@@ -852,6 +875,7 @@ export class Shell {
 	/** @param {any} node @param {IO} io @returns {number} */
 	simple(node, io) {
 		this.errors = io.err;
+		this.line = node.line;
 		const words = node.words.flatMap((/** @type {Word} */ w) => this.fields(w));
 		if (!words.length) {
 			let status = 0;
@@ -943,10 +967,15 @@ export class Shell {
 	}
 
 	// ── Sustituciones ──
+	/** Con `set -u`, una variable que no existe acaba el guion. @param {string} name @returns {never} */
+	unbound(name) {
+		this.errors?.write(`${this.who(this.line)}${/^\d/.test(name) ? '$' : ''}${name}: unbound variable\n`);
+		throw new Jump('exit', 1);
+	}
 	/** @param {string} text */
 	math(text) {
 		const plain = this.expand(/** @type {Word} */ (partsOf(text)));
-		return arithmetic(plain, (n) => this.get(n) ?? '', (n, v) => this.set(n, v));
+		return arithmetic(plain, (n) => this.get(n) ?? (this.stops.u ? this.unbound(n) : ''), (n, v) => this.set(n, v));
 	}
 
 	/** El valor de un trozo; una lista, si es `$@` o `$*`. @param {Part} part @returns {string | string[]} */
@@ -956,7 +985,7 @@ export class Shell {
 		if (part.kind === 'run') {
 			const out = new Output();
 			const tree = parse(part.text);
-			this.status = this.last = this.inside(tree, { in: new Input(), out, err: this.errors ?? new Output(undefined, true) });
+			this.status = this.last = this.inside(tree, { in: new Input(), out, err: this.errors ?? new Output(undefined, true) }, false);
 			const only = alone(tree);
 			// `$(< archivo)`: el contenido del archivo.
 			if (only && !this.status) return this.files.read(this.expand(only), this.cwd).replace(/\n+$/, '');
@@ -965,6 +994,7 @@ export class Shell {
 		if ((part.text === '@' || part.text === '*') && !part.op) return part.text === '*' && part.q ? this.args.join((this.vars.get('IFS') ?? ' ')[0] ?? '') : this.args;
 		const value = this.get(part.text);
 		const op = part.op;
+		if (value === undefined && this.stops.u && (!op || op === 'length')) this.unbound(part.text);
 		if (!op) return value ?? '';
 		if (op === 'length') return String([...(part.text === '@' || part.text === '*' ? this.args : (value ?? ''))].length);
 		const arg = /** @type {Word} */ (part.arg);
@@ -1195,8 +1225,10 @@ const BUILTINS = {
 		return 0;
 	},
 	set(args) {
-		if (args[0] !== '--') throw new ShellError('unsupported', 'set');
-		this.args = args.slice(1);
+		const [a = '', b] = args;
+		if (a === '--') this.args = args.slice(1);
+		else if (/^[-+][eu]+$/.test(a) && b === undefined) for (const f of a.slice(1)) this.stops[/** @type {'e' | 'u'} */ (f)] = a[0] === '-';
+		else throw new ShellError('unsupported', 'set');
 		return 0;
 	},
 	read(args, io) {
