@@ -57,7 +57,7 @@ export const tableExercise = z
 	})
 	.strict()
 	.refine((t) => t.filas.every((row) => row.length === t.columnas.length), 'Todas las filas tienen que tener tantas casillas como columnas.')
-	.refine((t) => t.filas.some((row) => row.some((cell) => typeof cell === 'string' && cell.startsWith('?'))), 'La tabla no tiene ningún hueco.');
+	.refine((t) => t.filas.some((row) => row.some((cell) => (typeof cell === 'string' ? cell : cell.es).startsWith('?'))), 'La tabla no tiene ningún hueco.');
 
 const memory = z.record(z.string(), z.union([z.number().int(), z.array(z.number().int()).min(1)]));
 

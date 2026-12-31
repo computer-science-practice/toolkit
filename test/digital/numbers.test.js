@@ -38,4 +38,7 @@ test('casillas de una tabla', () => {
 	assert.equal(checkCell('A', '?0A', 'hex'), false);
 	assert.equal(checkCell('010', '?10', 'dec'), true);
 	assert.equal(checkCell(' e 1 ', '?E1', 'texto'), true);
+	assert.equal(checkCell('1.01', '?1,01', 'texto'), true);
+	assert.equal(checkCell('1,01', '?1.01', 'texto'), true);
+	assert.equal(checkCell('10,1', '?1,01', 'texto'), false);
 });

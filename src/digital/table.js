@@ -10,6 +10,8 @@ export const answersOf = (/** @type {string} */ cell) => cell.slice(1).split('|'
 
 const BASES = { bin: 2, hex: 16, dec: 10 };
 const plain = (/** @type {string} */ value) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/[−–]/g, '-').replace(/\s+/g, '').toLowerCase();
+/** La coma y el punto valen igual entre dos cifras: 1,01 y 1.01. */
+const oneComma = (/** @type {string} */ text) => text.replace(/(\d)\.(?=\d)/g, '$1,');
 
 /** Un entero en decimal, o en hexadecimal con `0x` o `h`. @param {string} text */
 function integerOf(text) {
@@ -44,6 +46,6 @@ export function checkCell(value, cell, kind = 'bit') {
 			const [got, wanted] = [readNumber(value, base), readNumber(answer, base)];
 			if (got && wanted) return got.num * wanted.den === wanted.num * got.den && (kind === 'dec' || got.digits.length === wanted.digits.length);
 		}
-		return text === plain(answer);
+		return oneComma(text) === oneComma(plain(answer));
 	});
 }
