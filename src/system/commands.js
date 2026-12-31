@@ -452,8 +452,8 @@ function sedScript(script, extended) {
 			out.push({ from, to, not, cmd, re: regex(a, extended, `g${/[Ii]/.test(flags) ? 'i' : ''}`), b, all: flags.includes('g'), nth: Number(/\d+/.exec(flags)?.[0] ?? 1), print: flags.includes('p') });
 		} else if (cmd !== undefined && 'dpq='.includes(cmd)) out.push({ from, to, not, cmd });
 		else throw new ShellError('sed', script);
-		skip(/\s/);
-		if (i < script.length && script[i] !== ';') throw new ShellError('sed', script);
+		skip(/[^\S\n]/);
+		if (i < script.length && !';\n'.includes(script[i])) throw new ShellError('sed', script);
 	}
 }
 
