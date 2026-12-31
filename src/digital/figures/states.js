@@ -119,7 +119,7 @@ export function drawStates(diagram, lang) {
 		const [x, y] = [m.x + ox, m.y + oy];
 		c.over.push(`<circle class="dig-estado" cx="${f1(x)}" cy="${f1(y)}" r="${f1(R)}"/>`);
 		if (m.out) c.over.push(`<path class="dig-rejilla" d="M${f1(x - R)} ${f1(y)}h${f1(2 * R)}"/>`);
-		c.over.push(`<text class="uml-name" x="${f1(x)}" y="${f1(m.out ? y - 7 : y + 5)}" text-anchor="middle">${escape(m.id)}</text>`);
+		c.over.push(`<text class="uml-name" x="${f1(x)}" y="${f1(m.out ? y - 7 : y + 5)}" text-anchor="middle">${escape(m.name)}</text>`);
 		if (m.out) c.label(m.out, x, y + 17, 'middle', 'dig-senal', 13);
 		c.grow(x + R, y + R);
 	}
@@ -131,10 +131,10 @@ export function drawStates(diagram, lang) {
 
 	const es = lang === 'es';
 	const told = list.map((m) => {
-		const from = arcs.filter((a) => a.s === m).map((a) => `${a.text ? `${es ? 'con' : 'on'} ${a.text} ` : ''}${a.t === m ? (es ? 'se queda' : 'stays') : `${es ? 'va a' : 'goes to'} ${a.t.id}`}`);
-		return `${m.id}${m.out ? ` (${es ? 'salida' : 'output'} ${m.out})` : ''}: ${from.join('; ') || (es ? 'sin salidas' : 'no way out')}`;
+		const from = arcs.filter((a) => a.s === m).map((a) => `${a.text ? `${es ? 'con' : 'on'} ${a.text} ` : ''}${a.t === m ? (es ? 'se queda' : 'stays') : `${es ? 'va a' : 'goes to'} ${a.t.name}`}`);
+		return `${m.name}${m.out ? ` (${es ? 'salida' : 'output'} ${m.out})` : ''}: ${from.join('; ') || (es ? 'sin salidas' : 'no way out')}`;
 	});
-	return c.svg(diagram.descripcion ? say(diagram.descripcion) : `${es ? 'Grafo de estados.' : 'State graph.'}${start ? ` ${es ? 'Empieza en' : 'It starts at'} ${start.id}.` : ''} ${told.join('. ')}.`);
+	return c.svg(diagram.descripcion ? say(diagram.descripcion) : `${es ? 'Grafo de estados.' : 'State graph.'}${start ? ` ${es ? 'Empieza en' : 'It starts at'} ${start.name}.` : ''} ${told.join('. ')}.`);
 }
 
 /** @param {number[]} a @param {number[]} b @param {number[]} c @param {number[]} d @param {number} t */
