@@ -83,6 +83,7 @@ const SYSTEM = {
 		muestra: `${SYSTEM_PATH}/components/Output.astro`,
 		ordenar: '@computer-science-practice/toolkit/architecture/components/Order.astro',
 	},
+	figures: '@computer-science-practice/toolkit/figures/redes/figure.js',
 };
 
 const PHYSICS_PATH = '@computer-science-practice/toolkit/physics';
@@ -193,6 +194,7 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 	if (system) {
 		digital = true;
 		exerciseTypes = { ...SYSTEM.exerciseTypes, ...exerciseTypes };
+		figures ??= SYSTEM.figures;
 	}
 	if (digital) {
 		exerciseTypes = { ...DIGITAL.exerciseTypes, ...exerciseTypes };
@@ -255,6 +257,7 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 					'@computer-science-practice/toolkit/styles/math.css',
 					...(writing ? ['@computer-science-practice/toolkit/styles/writing.css'] : []),
 					...(digital ? ['uml', 'redes', 'digital'].map((sheet) => `@computer-science-practice/toolkit/styles/${sheet}.css`) : []),
+					...(system ? ['@computer-science-practice/toolkit/styles/figures.css'] : []),
 					...(physics ? ['@computer-science-practice/toolkit/styles/uml.css', '@computer-science-practice/toolkit/styles/figures.css', '@computer-science-practice/toolkit/styles/physics.css'] : []),
 					...(ai ? ['uml', 'figures', 'grafos', 'physics', 'ai'].map((sheet) => `@computer-science-practice/toolkit/styles/${sheet}.css`) : []),
 					...(architecture ? ['uml', 'redes', 'figures', 'architecture'].map((sheet) => `@computer-science-practice/toolkit/styles/${sheet}.css`) : []),
