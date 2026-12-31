@@ -36,6 +36,9 @@ export const SECTIONS = /** @type {const} */ ([
 	'simulador',
 	'instrucciones',
 	'equivalencias',
+	'terminal',
+	'ordenes',
+	'herramientas',
 	'tablas',
 	'plantillas',
 	'python',
@@ -45,4 +48,4 @@ export const SECTIONS = /** @type {const} */ ([
 ]);
 
 /** Secciones de una sola página: en el menú son un enlace, no un grupo. */
-export const PAGE_SECTIONS = /** @type {readonly string[]} */ (['conceptos', 'practica-rapida', 'examen-final', 'simulador', 'instrucciones', 'equivalencias', 'tablas', 'plantillas', 'python', 'proyectos', 'recursos', 'referencias']);
+export const PAGE_SECTIONS = /** @type {readonly string[]} */ (['conceptos', 'practica-rapida', 'examen-final', 'simulador', 'instrucciones', 'equivalencias', 'terminal', 'ordenes', 'herramientas', 'tablas', 'plantillas', 'python', 'proyectos', 'recursos', 'referencias']);
