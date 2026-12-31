@@ -73,6 +73,7 @@ test('corregir una orden: la salida, los archivos y otros datos', () => {
 	assert.equal(checkOrder('mkdir copia', 'mkdir copias', order).detail, 'copia');
 	assert.equal(checkOrder('mkdir copias; rmdir copias; mkdir copias', 'mkdir copias', { ...order, sin: ['rmdir'] }).reason, 'without');
 	assert.equal(checkOrder("sed -n '/Faro/p' musica/rock.txt", good, { ...order, con: ['grep'] }).reason, 'needs');
+	assert.equal(checkOrder('ls', 'ls', { ...order, carpeta: 'musica', sin: ['cd'] }).correct, true);
 	assert.equal(checkOrder('ls -r musica', 'ls musica', { ...order, enorden: false }).correct, true);
 });
 

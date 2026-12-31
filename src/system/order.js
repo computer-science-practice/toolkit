@@ -25,6 +25,7 @@ export function runOrder(source, order, data = 0) {
 	const files = newFiles({ ...archivos, ...(data ? otros[data - 1] : {}), ...(guion ? { [`${guion} 755`]: `${source}\n` } : {}) });
 	const shell = new Shell(files);
 	if (carpeta) shell.run(`cd "${carpeta}"`);
+	shell.limits.used.clear();
 	const runs = (guion ? pruebas : [source]).map((line) => ({ line, ...shell.run(line, { input: entrada }) }));
 	const disk = files.snapshot();
 	if (guion) delete disk[guion];
