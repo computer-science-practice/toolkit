@@ -1,0 +1,61 @@
+/* Figuras de Interacción Persona-Ordenador (hci/figures). Van con styles/uml.css, que pone el marco de la figura. Las pantallas
+   llevan sus colores dentro, los mismos en modo claro y oscuro: son pantallas, no parte de la página. */
+.hci-aviso,
+.hci-nota {
+	fill: var(--sl-color-gray-2);
+}
+
+.hci-nota {
+	font-size: 13px;
+}
+
+.hci-rotulo,
+.hci-nombre {
+	font-size: 14px;
+	font-weight: 600;
+	fill: var(--sl-color-white);
+}
+
+.hci-texto {
+	font-size: 12.5px;
+	fill: var(--sl-color-white);
+}
+
+.hci-fase {
+	fill: var(--sl-color-accent-low);
+	stroke: var(--sl-color-gray-3);
+	stroke-width: 1.2;
+}
+
+.hci-banda {
+	fill: var(--sl-color-bg);
+	stroke: var(--sl-color-gray-5);
+}
+
+.hci-animo {
+	fill: var(--sl-color-gray-6);
+}
+
+.hci-cero {
+	stroke: var(--sl-color-gray-4);
+	stroke-dasharray: 4 4;
+}
+
+.hci-curva {
+	fill: none;
+	stroke: var(--sl-color-text-accent);
+	stroke-width: 2;
+}
+
+.hci-cara {
+	fill: var(--sl-color-bg);
+	stroke: var(--sl-color-text-accent);
+	stroke-width: 2;
+}
+
+.hci-gesto {
+	fill: none;
+	stroke: var(--sl-color-white);
+	stroke-width: 2;
+	stroke-linecap: round;
+}
