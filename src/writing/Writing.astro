@@ -1,6 +1,7 @@
 ---
 // Escribir un texto: caja con contador de palabras, lista para revisarse y "Copiar para la IA". No se corrige aquí ni se
 // envía nada: `check()` no da ningún resultado y "Ver un ejemplo" (el botón de la solución) enseña una respuesta.
+import { drawDiagram } from '../figures/uml/draw.js';
 import { correctionPrompt, writtenIn } from './prompt.js';
 import { textHtml } from './text.js';
 
@@ -17,13 +18,15 @@ const { min, max } = exercise.extension;
 const written = writtenIn(exercise, lang);
 /** Con `idioma: web`, la partida y el ejemplo van en los dos idiomas. */
 const own = (value: any) => (typeof value === 'string' ? value : value[lang]);
+/** La IA no ve el dibujo: va descrito con palabras. */
+const figure = exercise.figura?.diagrama && drawDiagram(exercise.figura.diagrama, lang).text;
 const messages = Object.fromEntries(['copied', 'empty'].map((key) => [key, t(`csp.writing.${key}`)]));
 const count = t('csp.writing.count').replace('{min}', String(min)).replace('{max}', String(max));
 ---
 
 <csp-writing
 	data-csp-answer
-	data-prompt={correctionPrompt(exercise, lang)}
+	data-prompt={correctionPrompt(exercise, lang, figure)}
 	data-count={count}
 	data-messages={JSON.stringify(messages)}
 >

@@ -39,3 +39,10 @@ test('el recuadro: párrafos, saltos, idioma y título', () => {
 	assert.match(draw({ texto: 'a', titulo: { es: 'Acta', en: 'Minutes' } }, { lang: 'en', where: 'x' }), /Minutes/);
 	assert.throws(() => draw({}, { lang: 'es', where: 'x.yaml' }), /x\.yaml/);
 });
+
+test('la figura del enunciado va descrita con palabras, detrás del encargo', () => {
+	const exercise = { enunciado: { es: 'Mejora la pantalla', en: 'x' }, extension: { min: 10, max: 20 }, criterios: [{ es: 'uno', en: 'one' }] };
+	const prompt = correctionPrompt(exercise, 'es', 'Pantalla de móvil: botón "OK".');
+	assert.match(prompt, /ENCARGO\nMejora la pantalla\n\nLO QUE SE VE EN EL DIBUJO\nPantalla de móvil: botón "OK"\./);
+	assert.doesNotMatch(correctionPrompt(exercise, 'es'), /DIBUJO/);
+});
