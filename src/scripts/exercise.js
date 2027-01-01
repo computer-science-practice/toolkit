@@ -4,11 +4,12 @@
 // La respuesta es el elemento con `data-csp-answer`, que según el tipo ofrece:
 //   check()  → null si aún no hay respuesta; si no, { correct, score } con score de 0 a 1 y, si quiere
 //              decir qué falla, su propio `message`;
-//   reveal() → muestra la respuesta correcta.
+//   reveal() → muestra la respuesta correcta;
+//   graded() → si lo tiene, lo que enseña al corregir un examen (lo que faltaba, por ejemplo).
 // Cada comprobación lanza `csp:exercise` (con burbuja) con { correct, score, revealed }; el
 // examen la usa para poner la nota.
 
-/** @typedef {{ check(): { correct: boolean; score: number; message?: string } | null; reveal(): void }} Answer */
+/** @typedef {{ check(): { correct: boolean; score: number; message?: string } | null; reveal(): void; graded?(): void }} Answer */
 
 class Exercise extends HTMLElement {
 	/** @type {Record<string, string>} */
@@ -75,9 +76,17 @@ class Exercise extends HTMLElement {
 			this.say(this.messages.partial.replace('{percent}', String(Math.round(score * 100))), 'partial');
 		} else this.say(this.messages.graded, 'incorrect');
 		if (result?.message && !result.correct) this.say(`${this.querySelector('.csp-exercise-feedback')?.textContent} ${result.message}`, score > 0 ? 'partial' : 'incorrect');
+		this.answer.graded?.();
 		this.showExplanation();
 		/** @type {HTMLElement} */ (/** @type {unknown} */ (this.answer)).inert = true;
 		return score;
+	}
+
+	/** Los de escribir, al entregar un examen: enseñan el ejemplo y se quedan abiertos, para poder copiar la respuesta. */
+	showExample() {
+		this.answer.reveal();
+		this.say(this.messages.revealed, 'revealed');
+		this.showExplanation();
 	}
 
 	solution() {

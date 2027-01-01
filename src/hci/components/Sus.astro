@@ -1,0 +1,83 @@
+---
+// Calculadora de la escala SUS: las respuestas de cada persona a las diez preguntas, su puntuación y la media. No guarda ni envía nada.
+import { pickTexts } from '../../digital/texts.js';
+import '../../styles/hci-tools.css';
+
+const t = (key: string) => Astro.locals.t(`csp.hci.${key}` as any) as string;
+---
+
+<csp-sus class="hci-herramienta not-content" data-texts={pickTexts(Astro.locals.t as any, ['sus.person', 'sus.answer', 'sus.average', 'sus.none'], 'hci')}>
+	<div class="hci-rejilla" tabindex="0" role="group" aria-label={t('sus.caption')}>
+		<table class="hci-sus">
+			<caption>{t('sus.caption')}</caption>
+			<thead>
+				<tr>
+					<td></td>
+					{Array.from({ length: 10 }, (_, i) => <th scope="col">{t('sus.question').replace('{number}', String(i + 1))}</th>)}
+					<th scope="col">{t('sus.score')}</th>
+				</tr>
+			</thead>
+			<tbody></tbody>
+		</table>
+	</div>
+	<p class="hci-cifra" role="status" aria-live="polite"></p>
+	<div class="hci-botones">
+		<button type="button" data-do="add">{t('sus.add')}</button>
+		<button type="button" data-do="remove">{t('sus.remove')}</button>
+		<button type="button" data-do="clear">{t('sus.clear')}</button>
+	</div>
+	<p class="hci-privado">{t('private')}</p>
+</csp-sus>
+
+<script>
+	import { textsOf } from '../../digital/texts.js';
+	import { susScore } from '../sus.js';
+
+	class Sus extends HTMLElement {
+		text = textsOf(this);
+		body = this.querySelector('tbody') as HTMLElement;
+		format = new Intl.NumberFormat(document.documentElement.lang || 'es', { maximumFractionDigits: 1 });
+
+		connectedCallback() {
+			for (let i = 0; i < 3; i++) this.add();
+			this.addEventListener('input', () => this.update());
+			this.addEventListener('click', (event) => {
+				const action = (event.target as HTMLElement).closest<HTMLElement>('[data-do]')?.dataset.do;
+				if (action === 'add') this.add();
+				if (action === 'remove' && this.body.children.length > 1) this.body.lastElementChild!.remove();
+				if (action === 'clear') for (const field of this.querySelectorAll('input')) field.value = '';
+				if (action) this.update();
+			});
+			this.update();
+		}
+
+		add() {
+			const person = this.body.children.length + 1;
+			const row = document.createElement('tr');
+			const head = Object.assign(document.createElement('th'), { scope: 'row', textContent: this.text('sus.person', { number: person }) });
+			row.append(head);
+			for (let question = 1; question <= 10; question++) {
+				const field = Object.assign(document.createElement('input'), { inputMode: 'numeric', maxLength: 1, autocomplete: 'off', ariaLabel: this.text('sus.answer', { person, question }) });
+				const cell = document.createElement('td');
+				cell.append(field);
+				row.append(cell);
+			}
+			row.append(Object.assign(document.createElement('td'), { className: 'hci-puntos' }));
+			this.body.append(row);
+		}
+
+		update() {
+			const scores = [...this.body.querySelectorAll('tr')].map((row) => {
+				const fields = [...row.querySelectorAll('input')];
+				for (const field of fields) field.setAttribute('aria-invalid', String(Boolean(field.value) && !/^[1-5]$/.test(field.value)));
+				const score = susScore(fields.map((field) => (/^[1-5]$/.test(field.value) ? Number(field.value) : NaN)));
+				(row.querySelector('.hci-puntos') as HTMLElement).textContent = score === undefined ? '–' : this.format.format(score);
+				return score;
+			});
+			const done = scores.filter((score): score is number => score !== undefined);
+			(this.querySelector('.hci-cifra') as HTMLElement).textContent = done.length ? this.text('sus.average', { people: done.length, average: this.format.format(done.reduce((a, b) => a + b, 0) / done.length) }) : this.text('sus.none');
+		}
+	}
+
+	customElements.define('csp-sus', Sus);
+</script>

@@ -86,6 +86,21 @@ export function drawFinal(bank, counts, { topics, levels, random = Math.random }
 }
 
 /**
+ * Las preguntas de escribir de un examen: `count` al azar, de los temas elegidos si se dan y, mientras se pueda, de temas distintos.
+ * @template {{ topic: number }} T
+ * @param {T[]} bank
+ * @param {number} count
+ * @param {number[]} [topics]
+ * @param {() => number} [random]
+ * @returns {T[]}
+ */
+export function drawOpen(bank, count, topics, random = Math.random) {
+	const pool = shuffle(topics ? bank.filter((item) => topics.includes(item.topic)) : bank, random);
+	const first = pool.filter((item, i) => pool.findIndex((other) => other.topic === item.topic) === i);
+	return [...first, ...pool.filter((item) => !first.includes(item))].slice(0, count);
+}
+
+/**
  * Siguiente ejercicio de la práctica rápida: uno al azar de los temas y niveles elegidos que no
  * esté en `seen`. Primero se sortea el tema, para que los que tienen más ejercicios no salgan más.
  * Cuando ya se han visto todos, los quita de `seen` y vuelve a empezar, sin repetir el último.

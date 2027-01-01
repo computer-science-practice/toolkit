@@ -1,0 +1,106 @@
+---
+// Lista para revisar una web: cada punto se marca bien, con fallo o que no se aplica, y el resultado se copia. No guarda ni envía nada.
+//
+//   <Review puntos={[{ grupo: 'Teclado', texto: 'Se llega a todo con el tabulador', criterio: '2.1.1' }]} />
+import { pickTexts } from '../../digital/texts.js';
+import '../../styles/hci-tools.css';
+
+interface Props {
+	puntos: { grupo: string; texto: string; criterio: string }[];
+	id?: string;
+}
+
+const { puntos, id = 'revision' } = Astro.props;
+const t = (key: string) => Astro.locals.t(`csp.hci.${key}` as any) as string;
+const groups = [...new Set(puntos.map((p) => p.grupo))];
+---
+
+<csp-review class="hci-herramienta not-content" data-texts={pickTexts(Astro.locals.t as any, ['review.progress', 'review.ok', 'review.bad', 'review.na', 'review.pending', 'review.copied'], 'hci')}>
+	<p class="hci-cifra" role="status" aria-live="polite"></p>
+	{
+		groups.map((group) => (
+			<section>
+				<h3>{group}</h3>
+				{puntos.map((p, i) =>
+					p.grupo === group ? (
+						<fieldset class="hci-punto" data-text={`${p.texto} (${p.criterio})`}>
+							<legend>
+								{p.texto} <small>WCAG {p.criterio}</small>
+							</legend>
+							<div class="hci-campos">
+								{(['ok', 'bad', 'na'] as const).map((value) => (
+									<label>
+										<input type="radio" name={`${id}-${i}`} value={value} autocomplete="off" /> {t(`review.${value}`)}
+									</label>
+								))}
+							</div>
+						</fieldset>
+					) : null,
+				)}
+			</section>
+		))
+	}
+	<div class="hci-botones">
+		<button type="button" data-do="copy">{t('review.copy')}</button>
+		<button type="button" data-do="clear">{t('review.clear')}</button>
+	</div>
+	<p class="hci-copiado" role="status" aria-live="polite"></p>
+	<div class="hci-manual" hidden>
+		<label for={`${id}-copia`}>{t('review.manual')}</label>
+		<textarea id={`${id}-copia`} rows="8" readonly></textarea>
+	</div>
+	<p class="hci-privado">{t('private')}</p>
+</csp-review>
+
+<script>
+	import { textsOf } from '../../digital/texts.js';
+
+	class Review extends HTMLElement {
+		text = textsOf(this);
+		points = [...this.querySelectorAll<HTMLElement>('.hci-punto')];
+		copied = this.querySelector('.hci-copiado') as HTMLElement;
+		manual = this.querySelector('.hci-manual') as HTMLElement;
+
+		connectedCallback() {
+			this.addEventListener('change', () => this.update());
+			this.querySelector('[data-do="copy"]')?.addEventListener('click', () => this.copy());
+			this.querySelector('[data-do="clear"]')?.addEventListener('click', () => {
+				for (const input of this.querySelectorAll('input')) input.checked = false;
+				this.update();
+			});
+			this.update();
+		}
+
+		value(point: HTMLElement) {
+			return point.querySelector<HTMLInputElement>('input:checked')?.value ?? 'pending';
+		}
+
+		update() {
+			const values = this.points.map((point) => this.value(point));
+			const count = (value: string) => values.filter((v) => v === value).length;
+			(this.querySelector('.hci-cifra') as HTMLElement).textContent = this.text('review.progress', { done: values.length - count('pending'), total: values.length, ok: count('ok'), bad: count('bad'), na: count('na') });
+			this.copied.textContent = '';
+			this.manual.hidden = true;
+		}
+
+		async copy() {
+			const lines = ['bad', 'ok', 'na', 'pending'].flatMap((value) => {
+				const own = this.points.filter((point) => this.value(point) === value);
+				return own.length ? [`${this.text(`review.${value}`)}:`, ...own.map((point) => `- ${point.dataset.text}`), ''] : [];
+			});
+			const result = [(this.querySelector('.hci-cifra') as HTMLElement).textContent, '', ...lines].join('\n').trim();
+			try {
+				await navigator.clipboard.writeText(result);
+				this.copied.textContent = this.text('review.copied');
+			} catch {
+				const box = this.manual.querySelector('textarea') as HTMLTextAreaElement;
+				box.value = result;
+				this.manual.hidden = false;
+				box.focus();
+				box.select();
+			}
+		}
+	}
+
+	customElements.define('csp-review', Review);
+</script>

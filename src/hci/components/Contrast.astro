@@ -1,0 +1,105 @@
+---
+// Contraste entre dos colores, con lo que pide la WCAG 2.2 para cada uso. No guarda ni envía nada.
+//
+//   <Contrast />   o   <Contrast texto="#767676" fondo="#ffffff" />
+import { pickTexts } from '../../digital/texts.js';
+import '../../styles/hci-tools.css';
+
+interface Props {
+	texto?: string;
+	fondo?: string;
+}
+
+const { texto = '#767676', fondo = '#ffffff' } = Astro.props;
+const t = (key: string) => Astro.locals.t(`csp.hci.contrast.${key}` as any) as string;
+const USES = [['normalAA', 4.5], ['largeAA', 3], ['partsAA', 3], ['normalAAA', 7], ['largeAAA', 4.5]] as const;
+const ratio = (value: number) => `${value}:1`.replace('.', Astro.currentLocale === 'en' ? '.' : ',');
+---
+
+<csp-contrast class="hci-herramienta not-content" data-texts={pickTexts(Astro.locals.t as any, ['contrast.ratio', 'contrast.invalid', 'contrast.yes', 'contrast.no'], 'hci')}>
+	<div class="hci-campos">
+		{
+			([['text', texto], ['background', fondo]] as const).map(([name, value]) => (
+				<div class="hci-campo">
+					<label for={`hci-${name}`}>{t(name)}</label>
+					<span>
+						<input id={`hci-${name}`} data-field={name} value={value.toUpperCase()} maxlength="7" spellcheck="false" autocomplete="off" />
+						<input type="color" data-picker={name} value={value} autocomplete="off" aria-label={t('picker').replace('{which}', t(name).toLowerCase())} />
+					</span>
+				</div>
+			))
+		}
+		<button type="button" data-do="swap">{t('swap')}</button>
+	</div>
+	<div class="hci-muestra" aria-hidden="true">
+		<p>{t('sample')}</p>
+		<p class="hci-grande">{t('large')}</p>
+	</div>
+	<p class="hci-cifra" role="status" aria-live="polite"></p>
+	<table>
+		<thead>
+			<tr><th scope="col">{t('use')}</th><th scope="col">{t('needs')}</th><th scope="col">{t('result')}</th></tr>
+		</thead>
+		<tbody>
+			{USES.map(([name, needs]) => <tr data-needs={needs}><th scope="row">{t(name)}</th><td>{ratio(needs)}</td><td class="hci-llega" /></tr>)}
+		</tbody>
+	</table>
+	<p class="hci-privado">{Astro.locals.t('csp.hci.private' as any)}</p>
+</csp-contrast>
+
+<script>
+	import { textsOf } from '../../digital/texts.js';
+	import { contrast, formatRatio, parseColor } from '../contrast.js';
+
+	class Contrast extends HTMLElement {
+		text = textsOf(this);
+
+		connectedCallback() {
+			for (const name of ['text', 'background']) {
+				this.field(name).addEventListener('input', () => this.update());
+				this.picker(name).addEventListener('input', () => {
+					this.field(name).value = this.picker(name).value.toUpperCase();
+					this.update();
+				});
+			}
+			this.querySelector('[data-do="swap"]')?.addEventListener('click', () => {
+				const [a, b] = [this.field('text'), this.field('background')];
+				[a.value, b.value] = [b.value, a.value];
+				this.update();
+			});
+			this.update();
+		}
+
+		field(name: string) {
+			return this.querySelector(`[data-field="${name}"]`) as HTMLInputElement;
+		}
+
+		picker(name: string) {
+			return this.querySelector(`[data-picker="${name}"]`) as HTMLInputElement;
+		}
+
+		update() {
+			const colors = ['text', 'background'].map((name) => {
+				const rgb = parseColor(this.field(name).value);
+				this.field(name).setAttribute('aria-invalid', String(!rgb));
+				const hex = rgb && `#${rgb.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+				if (hex) this.picker(name).value = hex;
+				return hex;
+			});
+			const status = this.querySelector('.hci-cifra') as HTMLElement;
+			const ready = colors[0] && colors[1];
+			const ratio = ready ? contrast(colors[0]!, colors[1]!) : 0;
+			status.textContent = ready ? this.text('contrast.ratio', { ratio: formatRatio(ratio, document.documentElement.lang || 'es') }) : this.text('contrast.invalid');
+			const sample = this.querySelector('.hci-muestra') as HTMLElement;
+			if (ready) Object.assign(sample.style, { color: colors[0], background: colors[1] });
+			for (const row of this.querySelectorAll<HTMLElement>('tr[data-needs]')) {
+				const enough = ratio >= Number(row.dataset.needs);
+				const cell = row.querySelector('.hci-llega') as HTMLElement;
+				cell.textContent = ready ? this.text(enough ? 'contrast.yes' : 'contrast.no') : '';
+				cell.dataset.ok = ready ? String(enough) : '';
+			}
+		}
+	}
+
+	customElements.define('csp-contrast', Contrast);
+</script>

@@ -18,6 +18,8 @@ import aiEn from './ai/i18n/en.json' with { type: 'json' };
 import aiEs from './ai/i18n/es.json' with { type: 'json' };
 import architectureEn from './architecture/i18n/en.json' with { type: 'json' };
 import architectureEs from './architecture/i18n/es.json' with { type: 'json' };
+import hciEn from './hci/i18n/en.json' with { type: 'json' };
+import hciEs from './hci/i18n/es.json' with { type: 'json' };
 import systemEn from './system/i18n/en.json' with { type: 'json' };
 import systemEs from './system/i18n/es.json' with { type: 'json' };
 import digitalEn from './digital/i18n/en.json' with { type: 'json' };
@@ -117,6 +119,14 @@ const ARCHITECTURE = {
 	figures: `${ARCHITECTURE_PATH}/figures/figure.js`,
 };
 
+const HCI_PATH = '@computer-science-practice/toolkit/hci';
+/** Lo que añade la opción `hci`, además de los ejercicios y las figuras de `architecture`, que activa. */
+const HCI = {
+	exerciseTypes: { 'encontrar-fallos': `${HCI_PATH}/components/Faults.astro` },
+	// En los exámenes, dos preguntas de escribir al final, que no cuentan para la nota.
+	openInExams: 2,
+};
+
 const WRITING_PATH = '@computer-science-practice/toolkit/writing';
 
 /**
@@ -154,6 +164,9 @@ const WRITING_PATH = '@computer-science-practice/toolkit/writing';
  *   varios números) y `arbol-juego` (minimax y poda alfa-beta), y las figuras de árboles, tableros, redes y mapas.
  * @property {boolean} [architecture] Asignatura de arquitectura de software: los tipos de ejercicio `clasificar` y `ordenar`, el de escribir para
  *   justificar una decisión (activa `writing`), y las figuras de mapas de arquitectura, hexágonos y publicación.
+ * @property {boolean} [hci] Asignatura de interacción persona-ordenador: el tipo de ejercicio `encontrar-fallos` (en una pantalla dibujada), además de
+ *   los de `architecture`, que activa; las figuras de pantallas y recorridos, y las páginas de herramientas (`hci/components/`). Los de escribir salen
+ *   marcados "Sin nota", y los exámenes llevan dos al final, que no cuentan para la nota.
  * @property {boolean} [system] Asignatura de sistemas operativos: los tipos de ejercicio `orden` (escribir una orden o un guion de shell, que se
  *   ejecuta en la página), `muestra` y `ordenar`, además de los de `digital`, que activa. La terminal es `system/components/Terminal.astro`.
  * @property {Record<string, { es: string; en: string }>} [sectionNames] Otro nombre en el menú para una sección (p. ej. `{ tablas:
@@ -170,7 +183,7 @@ const WRITING_PATH = '@computer-science-practice/toolkit/writing';
  * Configuración completa de una asignatura: la usa su `astro.config.mjs`.
  * @param {SubjectOptions} options
  */
-export function defineSubject({ slug, name, description, headerControls, exerciseTypes = {}, notInExams = [], figures, calculator = false, programming = false, sql = false, writing = false, digital = false, physics = false, ai = false, architecture = false, system = false, sectionNames = {}, parts = [], starlight: free = {}, astro = {} }) {
+export function defineSubject({ slug, name, description, headerControls, exerciseTypes = {}, notInExams = [], figures, calculator = false, programming = false, sql = false, writing = false, digital = false, physics = false, ai = false, architecture = false, system = false, hci = false, sectionNames = {}, parts = [], starlight: free = {}, astro = {} }) {
 	if (programming) {
 		exerciseTypes = { ...PROGRAMMING.exerciseTypes, ...exerciseTypes };
 		notInExams = [...PROGRAMMING.notInExams, ...notInExams];
@@ -180,6 +193,10 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 		exerciseTypes = { sql: SQL_TYPE, ...exerciseTypes };
 		// Hay que pulsar "Ejecutar", y descarga PostgreSQL.
 		notInExams = ['sql', ...notInExams];
+	}
+	if (hci) {
+		architecture = true;
+		exerciseTypes = { ...HCI.exerciseTypes, ...exerciseTypes };
 	}
 	if (architecture) {
 		exerciseTypes = { ...ARCHITECTURE.exerciseTypes, ...exerciseTypes };
@@ -229,7 +246,7 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 	const icon = existsSync(resolve(publicDir, 'favicon.svg')) ? 'favicon.svg' : undefined;
 	const touchIcon = existsSync(resolve(publicDir, 'apple-touch-icon.png'));
 
-	const subject = { slug, name, description, icon, hasHeaderControls: Boolean(headerControls), calculator, notInExams, notInQuick: [...(writing ? ['redactar'] : []), ...(digital ? DIGITAL.slow : [])], sections: SECTIONS, parts, teamAnchor: TEAM_ANCHOR, repository: `https://github.com/${GITHUB_ORG}/${slug}` };
+	const subject = { slug, name, description, icon, hasHeaderControls: Boolean(headerControls), calculator, notInExams, notInQuick: [...(writing ? ['redactar'] : []), ...(digital ? DIGITAL.slow : [])], openInExams: hci ? HCI.openInExams : 0, sections: SECTIONS, parts, teamAnchor: TEAM_ANCHOR, repository: `https://github.com/${GITHUB_ORG}/${slug}` };
 
 	return defineConfig({
 		...astro,
@@ -262,6 +279,7 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 					...(ai ? ['uml', 'figures', 'grafos', 'physics', 'ai'].map((sheet) => `@computer-science-practice/toolkit/styles/${sheet}.css`) : []),
 					...(architecture ? ['uml', 'redes', 'figures', 'architecture'].map((sheet) => `@computer-science-practice/toolkit/styles/${sheet}.css`) : []),
 					...(architecture ? ['codigo', 'figuras'].map((sheet) => `${PROGRAMMING_PATH}/styles/${sheet}.css`) : []),
+					...(hci ? ['@computer-science-practice/toolkit/styles/hci.css'] : []),
 					...(free.customCss ?? []),
 				],
 				defaultLocale: 'root',
@@ -282,7 +300,7 @@ export function defineSubject({ slug, name, description, headerControls, exercis
 					Footer: '@computer-science-practice/toolkit/components/Footer.astro',
 					MobileMenuFooter: '@computer-science-practice/toolkit/components/MobileMenuFooter.astro',
 				},
-				plugins: [...(free.plugins ?? []), translations({ programming, sql, writing, digital, physics, ai, architecture, system })],
+				plugins: [...(free.plugins ?? []), translations({ programming, sql, writing, digital, physics, ai, architecture, system, hci })],
 			}),
 			subjectManifest(),
 			conceptPages(),
@@ -329,15 +347,15 @@ function straightQuotes() {
 	};
 }
 
-/** Textos de la interfaz del toolkit, disponibles en los componentes con `Astro.locals.t`. @param {{ programming: boolean; sql: boolean; writing: boolean; digital: boolean; physics: boolean; ai: boolean; architecture: boolean; system: boolean }} options */
-function translations({ programming, sql, writing, digital, physics, ai, architecture, system }) {
+/** Textos de la interfaz del toolkit, disponibles en los componentes con `Astro.locals.t`. @param {{ programming: boolean; sql: boolean; writing: boolean; digital: boolean; physics: boolean; ai: boolean; architecture: boolean; system: boolean; hci: boolean }} options */
+function translations({ programming, sql, writing, digital, physics, ai, architecture, system, hci }) {
 	return {
 		name: '@computer-science-practice/toolkit',
 		hooks: {
 			'i18n:setup'(/** @type {any} */ { injectTranslations }) {
 				injectTranslations({
-					es: { ...es, ...(programming ? programmingEs : {}), ...(sql ? sqlEs : {}), ...(writing ? writingEs : {}), ...(digital || ai ? digitalEs : {}), ...(physics ? physicsEs : {}), ...(digital || ai ? aiEs : {}), ...(architecture || system ? architectureEs : {}), ...(system ? systemEs : {}) },
-					en: { ...en, ...(programming ? programmingEn : {}), ...(sql ? sqlEn : {}), ...(writing ? writingEn : {}), ...(digital || ai ? digitalEn : {}), ...(physics ? physicsEn : {}), ...(digital || ai ? aiEn : {}), ...(architecture || system ? architectureEn : {}), ...(system ? systemEn : {}) },
+					es: { ...es, ...(programming ? programmingEs : {}), ...(sql ? sqlEs : {}), ...(writing ? writingEs : {}), ...(digital || ai ? digitalEs : {}), ...(physics ? physicsEs : {}), ...(digital || ai ? aiEs : {}), ...(architecture || system ? architectureEs : {}), ...(system ? systemEs : {}), ...(hci ? hciEs : {}) },
+					en: { ...en, ...(programming ? programmingEn : {}), ...(sql ? sqlEn : {}), ...(writing ? writingEn : {}), ...(digital || ai ? digitalEn : {}), ...(physics ? physicsEn : {}), ...(digital || ai ? aiEn : {}), ...(architecture || system ? architectureEn : {}), ...(system ? systemEn : {}), ...(hci ? hciEn : {}) },
 				});
 			},
 			'config:setup'() {},

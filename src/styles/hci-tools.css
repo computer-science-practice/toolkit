@@ -1,0 +1,202 @@
+/* Herramientas de Interacción Persona-Ordenador (hci/components): contraste, SUS y lista para revisar una web. */
+.hci-herramienta {
+	display: grid;
+	gap: 1rem;
+	margin-block: 1.5rem;
+	padding: 1rem;
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 0.75rem;
+}
+
+.hci-herramienta p,
+.hci-herramienta h3 {
+	margin: 0;
+}
+
+.hci-herramienta h3 {
+	margin-top: 0.5rem;
+	font-size: var(--sl-text-lg);
+}
+
+.hci-campos,
+.hci-botones {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6rem 1.2rem;
+	align-items: end;
+}
+
+.hci-campo {
+	display: grid;
+	gap: 0.25rem;
+}
+
+.hci-campo span {
+	display: flex;
+	gap: 0.4rem;
+}
+
+.hci-herramienta input:not([type]) {
+	width: 7.5rem;
+	padding: 0.35rem 0.5rem;
+	font: inherit;
+	color: var(--sl-color-white);
+	background: var(--sl-color-black);
+	border: 1px solid var(--sl-color-gray-3);
+	border-radius: 0.4rem;
+}
+
+.hci-herramienta input[aria-invalid='true'] {
+	border-color: var(--sl-color-red);
+}
+
+.hci-herramienta input[type='color'] {
+	width: 2.6rem;
+	height: auto;
+	padding: 0.15rem;
+	background: transparent;
+	border: 1px solid var(--sl-color-gray-3);
+	border-radius: 0.4rem;
+}
+
+.hci-herramienta button {
+	padding: 0.4rem 0.9rem;
+	font: inherit;
+	font-size: var(--sl-text-sm);
+	color: var(--sl-color-white);
+	background: transparent;
+	border: 1px solid var(--sl-color-gray-3);
+	border-radius: 0.5rem;
+	cursor: pointer;
+}
+
+.hci-herramienta button:hover {
+	border-color: var(--sl-color-text-accent);
+}
+
+.hci-herramienta :is(input, button, textarea, .hci-rejilla):focus-visible {
+	outline: 2px solid var(--sl-color-text-accent);
+	outline-offset: 2px;
+}
+
+.hci-muestra {
+	display: grid;
+	gap: 0.3rem;
+	padding: 1rem;
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 0.5rem;
+}
+
+.hci-grande {
+	font-size: 24px;
+}
+
+.hci-cifra {
+	font-weight: 600;
+	color: var(--sl-color-white);
+}
+
+.hci-herramienta table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.hci-herramienta :is(th, td) {
+	padding: 0.35rem 0.5rem;
+	font-weight: 400;
+	text-align: start;
+	border-bottom: 1px solid var(--sl-color-gray-5);
+}
+
+.hci-herramienta thead th {
+	font-weight: 600;
+	color: var(--sl-color-white);
+}
+
+.hci-llega {
+	font-weight: 600;
+}
+
+.hci-llega[data-ok='true']::before {
+	content: '✓ ';
+}
+
+.hci-llega[data-ok='false']::before {
+	content: '✕ ';
+}
+
+.hci-rejilla {
+	overflow-x: auto;
+}
+
+.hci-sus caption {
+	padding-bottom: 0.4rem;
+	font-size: var(--sl-text-sm);
+	text-align: start;
+}
+
+.hci-sus :is(th, td) {
+	white-space: nowrap;
+}
+
+.hci-sus input:not([type]) {
+	width: 2.4rem;
+	text-align: center;
+}
+
+.hci-puntos {
+	font-weight: 600;
+	color: var(--sl-color-white);
+}
+
+.hci-punto {
+	margin: 0 0 0.6rem;
+	padding: 0.6rem 0.75rem;
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 0.5rem;
+}
+
+.hci-punto legend {
+	float: left;
+	width: 100%;
+	margin-bottom: 0.4rem;
+	padding: 0;
+	color: var(--sl-color-white);
+}
+
+.hci-punto small {
+	color: var(--sl-color-gray-3);
+}
+
+.hci-punto .hci-campos {
+	clear: both;
+}
+
+.hci-punto input {
+	accent-color: var(--sl-color-text-accent);
+}
+
+.hci-manual {
+	display: grid;
+	gap: 0.4rem;
+}
+
+.hci-manual[hidden],
+.hci-copiado:empty {
+	display: none;
+}
+
+.hci-manual textarea {
+	width: 100%;
+	padding: 0.6rem;
+	font: inherit;
+	color: var(--sl-color-white);
+	background: var(--sl-color-black);
+	border: 1px solid var(--sl-color-gray-3);
+	border-radius: 0.5rem;
+}
+
+.hci-privado {
+	font-size: var(--sl-text-sm);
+	color: var(--sl-color-gray-3);
+}

@@ -52,6 +52,8 @@
     "./ai/*": "./src/ai/*",
     "./architecture": "./src/architecture/schema.js",
     "./architecture/*": "./src/architecture/*",
+    "./hci": "./src/hci/schema.js",
+    "./hci/*": "./src/hci/*",
     "./system": "./src/system/schema.js",
     "./system/*": "./src/system/*",
     "./calculator": "./src/calculator/engine.js"

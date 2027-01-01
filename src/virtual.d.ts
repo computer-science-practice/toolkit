@@ -8,6 +8,8 @@ declare module 'virtual:csp/subject' {
 		calculator: boolean;
 		notInExams: string[];
 		notInQuick: string[];
+		/** Preguntas de escribir al final de cada examen, que no cuentan para la nota. */
+		openInExams: number;
 		sections: readonly string[];
 		parts: { label: { es: string; en: string }; topics: number[] }[];
 		repository: string;

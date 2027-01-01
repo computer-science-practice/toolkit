@@ -1,0 +1,148 @@
+---
+// Encontrar los fallos de una pantalla: ver `faultsExercise` en `hci/schema.js`. Cada elemento se señala en el dibujo o en la lista de
+// debajo, que dice lo mismo con palabras y se maneja con el teclado; al señalarlo se elige su problema.
+import { pickTexts } from '../../digital/texts.js';
+import { drawScreen } from '../figures/screen.js';
+import '../../styles/hci-exercises.css';
+
+interface Props {
+	exercise: any;
+	lang: 'es' | 'en';
+	id: string;
+	inline: (text: string) => string;
+}
+
+const { exercise, lang, id, inline } = Astro.props;
+const t = (key: string) => Astro.locals.t(key as any) as string;
+const { svg, width, height, boxes } = drawScreen({ ...exercise.pantalla, fallos: true }, lang);
+const items = boxes.map((box) => ({ box, item: exercise.elementos.find((e: any) => e.id === box.id) }));
+const total = items.filter(({ item }) => item.problema).length;
+const percent = (value: number, of: number) => `${Math.round((value / of) * 10000) / 100}%`;
+---
+
+<csp-faults class="hci-fallos not-content" data-csp-answer data-texts={pickTexts(t, ['faults.right', 'faults.reason', 'faults.fine', 'faults.missing', 'faults.ok', 'faults.choose', 'faults.count', 'faults.extra'], 'hci')}>
+	<p class="hci-ayuda"><strong>{t(total === 1 ? 'csp.hci.faults.one' : 'csp.hci.faults.many').replace('{total}', String(total))}</strong> {t('csp.hci.faults.help')}</p>
+	<div class="hci-caja">
+		<div class="hci-dibujo" style={`max-width: ${width}px`}>
+			<Fragment set:html={svg} />
+			{
+				items.map(({ box }, i) => (
+					<button type="button" class="hci-zona" tabindex="-1" aria-hidden="true" data-i={i} style={`left: ${percent(box.x - 3, width)}; top: ${percent(box.y - 3, height)}; width: ${percent(box.w + 6, width)}; height: ${percent(box.h + 6, height)}`}>
+						<span>{i + 1}</span>
+					</button>
+				))
+			}
+		</div>
+		<ol class="hci-lista">
+			{
+				items.map(({ box, item }, i) => (
+					<li class="hci-elemento" data-problem={item.problema ?? ''}>
+						<label class="hci-senalar">
+							<input type="checkbox" />
+							<span>
+								{i + 1}. {box.name}
+							</span>
+						</label>
+						<div class="hci-problema" hidden>
+							<label for={`${id}-p${i}`}>{t('csp.hci.faults.problem')}</label>
+							<select id={`${id}-p${i}`}>
+								<option value="">{t('csp.hci.faults.choose')}</option>
+								{exercise.problemas.map((p: any) => (
+									<option value={p.id}>{p.texto[lang]}</option>
+								))}
+							</select>
+						</div>
+						<p class="hci-resultado" />
+						<p class="hci-porque" hidden set:html={inline(item.porque[lang])} />
+					</li>
+				))
+			}
+		</ol>
+	</div>
+</csp-faults>
+
+<script>
+	import { textsOf } from '../../digital/texts.js';
+	import { gradeFaults } from '../faults.js';
+
+	class Faults extends HTMLElement {
+		text = textsOf(this);
+		items = [...this.querySelectorAll<HTMLElement>('.hci-elemento')];
+		zones = [...this.querySelectorAll<HTMLButtonElement>('.hci-zona')];
+
+		connectedCallback() {
+			this.items.forEach((item, i) => {
+				this.box(item).addEventListener('change', () => this.point(i));
+				this.select(item).addEventListener('change', () => this.mark(i, ''));
+				this.zones[i].addEventListener('click', () => {
+					const box = this.box(item);
+					box.checked = !box.checked;
+					box.dispatchEvent(new Event('input', { bubbles: true }));
+					this.point(i);
+					if (box.checked) this.select(item).focus();
+				});
+			});
+		}
+
+		box(item: HTMLElement) {
+			return item.querySelector('input') as HTMLInputElement;
+		}
+
+		select(item: HTMLElement) {
+			return item.querySelector('select') as HTMLSelectElement;
+		}
+
+		point(i: number) {
+			const item = this.items[i];
+			const on = this.box(item).checked;
+			(item.querySelector('.hci-problema') as HTMLElement).hidden = !on;
+			this.zones[i].classList.toggle('hci-zona-puesta', on);
+			this.mark(i, '');
+		}
+
+		mark(i: number, result: string, why = false) {
+			for (const element of [this.items[i], this.zones[i]]) {
+				if (result) element.dataset.result = result;
+				else delete element.dataset.result;
+			}
+			(this.items[i].querySelector('.hci-resultado') as HTMLElement).textContent = result ? this.text(`faults.${result}`) : '';
+			(this.items[i].querySelector('.hci-porque') as HTMLElement).hidden = !why;
+		}
+
+		result() {
+			return gradeFaults(
+				this.items.map((item) => item.dataset.problem ?? ''),
+				this.items.map((item) => (this.box(item).checked ? this.select(item).value : undefined)),
+			);
+		}
+
+		check() {
+			if (this.items.every((item) => !this.box(item).checked)) return null;
+			const { results, found, total, extra, correct, score } = this.result();
+			// Los que faltan no se dicen todavía: se pueden seguir buscando.
+			results.forEach((result, i) => {
+				const noReason = result === 'reason' && !this.select(this.items[i]).value;
+				this.mark(i, noReason ? 'choose' : result === 'missing' ? '' : result, ['right', 'fine'].includes(result));
+			});
+			return { correct, score, message: `${this.text('faults.count', { found, total })}${extra ? ` ${this.text('faults.extra', { extra })}` : ''}` };
+		}
+
+		/** Al corregir un examen ya se enseña todo, también los que faltaban. */
+		graded() {
+			this.result().results.forEach((result, i) => this.mark(i, result || 'ok', true));
+		}
+
+		reveal() {
+			this.items.forEach((item, i) => {
+				const problem = item.dataset.problem ?? '';
+				this.box(item).checked = Boolean(problem);
+				this.select(item).value = problem;
+				this.point(i);
+				this.mark(i, problem ? 'right' : 'ok', true);
+				(item.querySelector('.hci-resultado') as HTMLElement).textContent = problem ? '' : this.text('faults.ok');
+			});
+		}
+	}
+
+	if (!customElements.get('csp-faults')) customElements.define('csp-faults', Faults);
+</script>

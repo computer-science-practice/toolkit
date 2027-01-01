@@ -67,6 +67,7 @@ if (open) messages.revealed = t('csp.writing.revealed');
 			<span class={`csp-exercise-difficulty csp-exercise-difficulty-${data.dificultad}`}>
 				{t(`csp.exercise.difficulty.${data.dificultad}`)}
 			</span>
+			{open && subject.openInExams > 0 && <span class="csp-exercise-ungraded">{t('csp.hci.ungraded')}</span>}
 			{
 				data.origen && (
 					<span class="csp-exercise-origin">
@@ -202,6 +203,13 @@ if (open) messages.revealed = t('csp.writing.revealed');
 
 	.csp-exercise-origin {
 		color: var(--sl-color-gray-3);
+	}
+
+	.csp-exercise-ungraded {
+		padding: 0 0.5rem;
+		color: var(--sl-color-white);
+		border: 1px solid var(--sl-color-gray-4);
+		border-radius: 1rem;
 	}
 
 	/* En modo claro, los tonos "high" (más oscuros) dan el contraste mínimo con el fondo. */
