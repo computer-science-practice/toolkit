@@ -573,6 +573,32 @@ Con `architecture: true` en `defineSubject`, para una asignatura de arquitectura
   `hexagono` (puertos y adaptadores), `linea-publicacion` y `versiones`. El mapa se para si una línea atraviesa una pieza o si dos se
   pisan. Las cuatro escriben solas su descripción. En los ejercicios valen también `{ java: … }` y `{ codigo: … }`.
 
+## Sistemas operativos
+
+Con `system: true` en `defineSubject` (`src/system/`; activa también `digital`):
+
+- **Ejercicios** (`systemExercises`): `orden` (escribir una orden o un guion de shell, que se ejecuta en la página y se
+  comprueba por lo que hace, no por cómo está escrita), `muestra` (qué sale en la pantalla) y `ordenar`.
+- **Terminal** (`system/components/Terminal.astro`): una shell propia con su sistema de archivos en memoria
+  (`shell.js`, `commands.js`, `files.js`). No hay procesos ni `awk`.
+- **Simuladores**, paso a paso: reparto del procesador (`Schedule.astro`, con `schedule.js`) y reemplazo de páginas
+  (`Paging.astro`, con `paging.js`). `test/system/simulator-cases.json` los compara con los modelos en Python de `generadores`.
+- **Figuras** (`system/figures/schema.js`): procesos, memoria y disco, por el camino de los diagramas de UML.
+
+## Interacción persona-ordenador
+
+Con `hci: true` en `defineSubject` (`src/hci/`; activa también `architecture` y `writing`):
+
+- **Figuras** (`hci/figures/schema.js`), por el camino de los diagramas de UML: `pantalla` (de móvil u ordenador; con `boceto`,
+  a mano), `pantallas` (antes y después) y `recorrido-persona`. Las pantallas llevan sus propios colores, iguales en modo claro y
+  oscuro, y su descripción sale de los datos; con `contraste` y `medidas`, dice también el contraste y el tamaño de cada cosa.
+- **Encontrar los fallos** (`encontrar-fallos`, en `hciExercises`): se señalan los elementos de una pantalla que tienen un
+  problema, en el dibujo o en la lista de debajo, y se dice cuál. Señalar algo que estaba bien resta, para que marcarlo todo no dé nota.
+- **Sin nota**: los de escribir llevan esa etiqueta. Los exámenes acaban con dos, que no cuentan para la nota y al entregar
+  enseñan el ejemplo, los criterios y "Copiar para la IA" (`openInExams` en la configuración, `drawOpen` en el sorteo).
+- **Herramientas** para una página propia, sin guardar ni enviar nada: `Contrast.astro`, `Sus.astro` y `Review.astro` (lista
+  para revisar una web).
+
 ## Escribir textos
 
 Con `writing: true` en `defineSubject`, para una asignatura que enseña a escribir:
