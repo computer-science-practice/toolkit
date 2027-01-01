@@ -1,0 +1,25 @@
+---
+// Los botones para ir paso a paso y lo que se cuenta de cada uno, comunes a los dos simuladores.
+interface Props {
+	id: string;
+}
+
+const { id } = Astro.props;
+const t = (key: string) => Astro.locals.t(`csp.system.${key}` as any) as string;
+---
+
+<p class="sis-error" data-part="error" role="status"></p>
+<div data-part="run">
+	<div class="sis-botones sis-pasos">
+		<button type="button" data-go="first">{t('steps.first')}</button>
+		<button type="button" data-go="-1">{t('steps.back')}</button>
+		<button type="button" data-go="1">{t('steps.next')}</button>
+		<button type="button" data-go="last">{t('steps.last')}</button>
+		<input id={`${id}-paso`} type="range" min="0" value="0" aria-label={t('steps.slider')} />
+	</div>
+	<div class="sis-suceso" role="status" aria-live="polite">
+		<strong data-part="time"></strong>
+		<span data-part="message"></span>
+	</div>
+	<slot />
+</div>

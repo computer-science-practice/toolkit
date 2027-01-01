@@ -1,0 +1,53 @@
+---
+// El simulador de reemplazo de páginas: la lista de accesos que se escriba, con cada algoritmo y paso a paso.
+//
+//   <Paging accesos="1 2 3 4 1 2 5" marcos={3} />      una w detrás de la página: se escribe en ella
+import '../../styles/system-exercises.css';
+import es from '../i18n/es.json';
+import { pickTexts } from '../../digital/texts.js';
+import { ALGORITHMS } from '../paging.js';
+import Steps from './Steps.astro';
+
+interface Props {
+	accesos?: string;
+	marcos?: number;
+	algoritmo?: string;
+	id?: string;
+}
+
+const { accesos = '1 2 3 4 1 2 5 1 2 3 4 5', marcos = 3, algoritmo = 'fifo', id = 'paginas' } = Astro.props;
+const t = (key: string) => Astro.locals.t(`csp.system.${key}` as any) as string;
+const keys = Object.keys(es).map((key) => key.replace('csp.system.', '')).filter((key) => /^(algorithm$|paging\.)/.test(key));
+---
+
+<csp-paging class="sis-simulador not-content" data-texts={pickTexts(Astro.locals.t as any, keys, 'system')}>
+	<div class="sis-campos">
+		<label>{t('algorithm')}
+			<select name="algorithm" autocomplete="off">
+				{ALGORITHMS.map((a) => <option value={a} selected={a === algoritmo}>{t(`paging.${a}`)}</option>)}
+			</select>
+		</label>
+		<label>{t('paging.frames')} <input name="frames" inputmode="numeric" autocomplete="off" value={marcos} /></label>
+		<label class="sis-ancho">{t('paging.accesses')} <input name="accesses" autocomplete="off" spellcheck="false" aria-describedby={`${id}-ayuda`} value={accesos} /></label>
+	</div>
+	<p class="sis-ayuda" id={`${id}-ayuda`}>{t('paging.help')}</p>
+	<Steps id={id}>
+		<div class="sis-rejilla" tabindex="0" role="group" aria-label={t('paging.grid')}>
+			<table class="sis-tabla" data-part="grid"></table>
+		</div>
+		<p class="sis-ayuda" data-part="hand"></p>
+		<p data-part="faults"></p>
+		<details>
+			<summary>{t('paging.compare')}</summary>
+			<div class="sis-rejilla" tabindex="0" role="group" aria-label={t('paging.compare')}>
+				<table class="sis-tabla" data-part="compare"></table>
+			</div>
+		</details>
+	</Steps>
+</csp-paging>
+
+<script>
+	import { Paging } from '../simulators.js';
+
+	if (!customElements.get('csp-paging')) customElements.define('csp-paging', Paging);
+</script>

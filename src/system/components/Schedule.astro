@@ -1,0 +1,75 @@
+---
+// El simulador de reparto del procesador: los procesos que se escriban, con cada algoritmo y paso a paso.
+//
+//   <Schedule procesos={[['0', '5', '2'], ['1', '3 2 1', '1']]} />      llegada, ráfagas (procesador, espera, procesador…) y prioridad
+import '../../styles/system-exercises.css';
+import es from '../i18n/es.json';
+import { pickTexts } from '../../digital/texts.js';
+import { ALGORITHMS } from '../schedule.js';
+import Steps from './Steps.astro';
+
+interface Props {
+	procesos?: [string, string, string][];
+	algoritmo?: string;
+	id?: string;
+}
+
+const { procesos = [['0', '5', '2'], ['1', '2 3 2', '1'], ['2', '4', '3']], algoritmo = 'round', id = 'reparto' } = Astro.props;
+const t = (key: string) => Astro.locals.t(`csp.system.${key}` as any) as string;
+const keys = Object.keys(es).map((key) => key.replace('csp.system.', '')).filter((key) => /^(algorithm$|schedule\.)/.test(key));
+---
+
+<csp-schedule class="sis-simulador not-content" data-start={JSON.stringify(procesos)} data-texts={pickTexts(Astro.locals.t as any, keys, 'system')}>
+	<div class="sis-campos">
+		<label>{t('algorithm')}
+			<select name="algorithm" autocomplete="off">
+				{ALGORITHMS.map((a) => <option value={a} selected={a === algoritmo}>{t(`schedule.${a}`)}</option>)}
+			</select>
+		</label>
+		<label data-for="round priority-round">{t('schedule.quantum')} <input name="quantum" inputmode="numeric" autocomplete="off" value="2" /></label>
+		<label data-for="feedback">{t('schedule.quantums')} <input name="quantums" autocomplete="off" value="1 2 4" /></label>
+		<label data-for="fcfs sjf hrrn round priority-round feedback">{t('schedule.cost')} <input name="cost" inputmode="numeric" autocomplete="off" value="0" /></label>
+		<label class="sis-marca" data-for="priority"><input name="preempt" type="checkbox" autocomplete="off" checked /> {t('schedule.preempt')}</label>
+	</div>
+	<table class="sis-tabla sis-procesos">
+		<thead>
+			<tr>
+				<th scope="col">{t('schedule.process')}</th>
+				<th scope="col">{t('schedule.arrives')}</th>
+				<th scope="col">{t('schedule.bursts')}</th>
+				<th scope="col" data-for="priority priority-round">{t('schedule.priority')}</th>
+			</tr>
+		</thead>
+		<tbody data-part="processes"></tbody>
+	</table>
+	<p class="sis-ayuda">{t('schedule.help')}</p>
+	<div class="sis-botones">
+		<button type="button" data-do="add">{t('schedule.add')}</button>
+		<button type="button" data-do="remove">{t('schedule.remove')}</button>
+	</div>
+	<Steps id={id}>
+		<div class="sis-rejilla" tabindex="0" role="group" aria-label={t('schedule.grid')}>
+			<table class="sis-tabla" data-part="grid"></table>
+		</div>
+		<p class="sis-ayuda">{t('schedule.legend')}</p>
+		<div class="sis-colas" data-part="queue"></div>
+		<div data-part="result" hidden>
+			<div class="sis-rejilla" tabindex="0" role="group" aria-label={t('schedule.times')}>
+				<table class="sis-tabla" data-part="times"></table>
+			</div>
+			<p class="sis-ayuda" data-part="use"></p>
+		</div>
+		<details>
+			<summary>{t('schedule.compare')}</summary>
+			<div class="sis-rejilla" tabindex="0" role="group" aria-label={t('schedule.compare')}>
+				<table class="sis-tabla" data-part="compare"></table>
+			</div>
+		</details>
+	</Steps>
+</csp-schedule>
+
+<script>
+	import { Schedule } from '../simulators.js';
+
+	if (!customElements.get('csp-schedule')) customElements.define('csp-schedule', Schedule);
+</script>

@@ -167,3 +167,186 @@
 	font-family: var(--__sl-font-mono);
 	color: var(--sl-color-gray-2);
 }
+
+/* Los simuladores de reparto del procesador y de reemplazo de páginas. */
+.sis-simulador {
+	display: block;
+	margin-top: 1rem;
+	padding: 1rem;
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 0.75rem;
+}
+
+.sis-campos {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6rem 1.25rem;
+	align-items: end;
+}
+
+.sis-campos label:not([hidden]) {
+	display: grid;
+	gap: 0.2rem;
+	font-size: var(--sl-text-sm);
+	font-weight: 600;
+}
+
+.sis-campos .sis-marca:not([hidden]) {
+	display: flex;
+	gap: 0.4rem;
+	align-items: center;
+	padding-block: 0.4rem;
+}
+
+.sis-campos .sis-ancho {
+	flex: 1 1 18rem;
+}
+
+.sis-simulador :is(select, input:not([type='checkbox'], [type='range'])) {
+	box-sizing: border-box;
+	padding: 0.35rem 0.6rem;
+	font: inherit;
+	font-weight: 400;
+	font-size: var(--sl-text-sm);
+	color: var(--sl-color-white);
+	background: var(--sl-color-black);
+	border: 1px solid var(--sl-color-gray-4);
+	border-radius: 0.5rem;
+}
+
+.sis-campos input:not([type='checkbox']) {
+	width: 7rem;
+}
+
+.sis-campos .sis-ancho input {
+	width: 100%;
+	font-family: var(--__sl-font-mono);
+}
+
+.sis-simulador :is(select, input, summary, .sis-rejilla):focus-visible {
+	outline: 2px solid var(--sl-color-text-accent);
+	outline-offset: 1px;
+}
+
+.sis-tabla {
+	border-collapse: collapse;
+	font-size: var(--sl-text-sm);
+}
+
+.sis-tabla :is(th, td) {
+	padding: 0.2rem 0.6rem;
+	text-align: start;
+	color: var(--sl-color-white);
+	border: 1px solid var(--sl-color-gray-5);
+}
+
+.sis-procesos {
+	margin-top: 0.9rem;
+}
+
+.sis-procesos :is(th, td) {
+	padding: 0.25rem 0.5rem 0.25rem 0;
+	border: 0;
+}
+
+.sis-procesos input {
+	width: 100%;
+	max-width: 11rem;
+	min-width: 3.5rem;
+}
+
+.sis-rejilla {
+	position: relative;
+	max-width: 100%;
+	margin-top: 0.75rem;
+	overflow-x: auto;
+}
+
+.sis-rejilla :is(th, td):not(:first-child) {
+	min-width: 1.9rem;
+	padding-inline: 0.25rem;
+	text-align: center;
+}
+
+.sis-rejilla tr > :first-child {
+	position: sticky;
+	inset-inline-start: -1px;
+	z-index: 1;
+	white-space: nowrap;
+	background: var(--sl-color-bg);
+}
+
+.sis-rejilla [data-state='E'] {
+	font-weight: 700;
+	color: var(--sl-color-text-invert);
+	background: var(--sl-color-text-accent);
+}
+
+.sis-rejilla [data-state='L'] {
+	background: var(--sl-color-gray-6);
+}
+
+.sis-rejilla [data-state='B'] {
+	background: var(--sl-color-accent-low);
+}
+
+.sis-rejilla [data-state='C'] {
+	font-style: italic;
+	border-style: dashed;
+}
+
+.sis-rejilla [data-now] {
+	box-shadow: inset 2px 0 0 var(--sl-color-text-accent), inset -2px 0 0 var(--sl-color-text-accent);
+}
+
+.sis-rejilla tr[aria-current] > * {
+	font-weight: 700;
+	background: var(--sl-color-accent-low);
+}
+
+.sis-pasos {
+	align-items: center;
+	margin-top: 1.25rem;
+	padding-top: 1.25rem;
+	border-top: 1px solid var(--sl-color-gray-5);
+}
+
+.sis-suceso strong {
+	margin-inline-end: 0.35em;
+}
+
+.sis-pasos input {
+	flex: 1 1 8rem;
+	min-width: 6rem;
+	accent-color: var(--sl-color-text-accent);
+}
+
+.sis-botones button:disabled {
+	color: var(--sl-color-gray-3);
+	border-color: var(--sl-color-gray-5);
+	cursor: default;
+}
+
+.sis-suceso {
+	min-height: 3.4em;
+	margin-top: 0.75rem;
+}
+
+.sis-colas p,
+.sis-simulador [data-part='faults'] {
+	margin: 0.4rem 0 0;
+}
+
+.sis-simulador [data-part='result'],
+.sis-simulador details {
+	margin-top: 1rem;
+}
+
+.sis-simulador summary {
+	cursor: pointer;
+	font-weight: 600;
+}
+
+.sis-error:empty {
+	display: none;
+}
